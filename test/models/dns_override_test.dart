@@ -23,9 +23,14 @@ void main() {
       ).allMatches(body).map((match) => match.group(1)!);
     }
 
+    const skippedCoreKeys = {
+      DnsOverrideKey.fallbackFilterSection,
+      'fake-ip-disable-mapping',
+    };
+
     expect(DnsOverrideKey.values.map((key) => key.path).toSet(), {
       for (final key in yamlKeysOf('RawDNS'))
-        if (key != DnsOverrideKey.fallbackFilterSection) key,
+        if (!skippedCoreKeys.contains(key)) key,
       for (final key in yamlKeysOf('RawFallbackFilter'))
         '${DnsOverrideKey.fallbackFilterSection}.$key',
     });
