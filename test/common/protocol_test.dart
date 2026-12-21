@@ -13,7 +13,11 @@ void main() {
     test('writes a hidden desktop entry claiming every scheme', () {
       expect(
         plan.desktopPath,
+<<<<<<< HEAD
         '/home/me/.local/share/applications/flclashhx-url-handler.desktop',
+=======
+        '/home/me/.local/share/applications/$linuxUrlHandlerDesktopId',
+>>>>>>> d488ab617865816df06690b39a98f5a14c9b7f46
       );
       expect(
         plan.desktopEntry,
@@ -30,7 +34,11 @@ void main() {
     test('makes the entry the default handler for every scheme', () {
       expect(plan.xdgMimeArguments, [
         'default',
+<<<<<<< HEAD
         'flclashhx-url-handler.desktop',
+=======
+        linuxUrlHandlerDesktopId,
+>>>>>>> d488ab617865816df06690b39a98f5a14c9b7f46
         'x-scheme-handler/clash',
         'x-scheme-handler/clashmeta',
         'x-scheme-handler/flclash',

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:fl_clash/common/constant.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 
@@ -18,10 +19,14 @@ void main() {
             .cast<String>();
 
         expect(scripts.first, contains('exit 0'));
+<<<<<<< HEAD
         expect(
           scripts,
           contains('rm -f /etc/systemd/system/flclashhx-helper.service'),
         );
+=======
+        expect(scripts, contains('rm -f $helperUnitPath'));
+>>>>>>> d488ab617865816df06690b39a98f5a14c9b7f46
         expect(
           scripts.any((script) => script.contains('systemctl daemon-reload')),
           isTrue,
