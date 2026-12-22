@@ -105,23 +105,8 @@ endif()
 # set's manifest lists. string(JSON) needs CMake 3.19 where this runs.
 set(CORE_ARTIFACTS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../libclash/${FLUTTER_TARGET_PLATFORM}")
 install(CODE "
-<<<<<<< HEAD
-  set(helper_src \"${CORE_ARTIFACTS_DIR}/FlClashHXHelperService.exe\")
-  set(helper_dst \"${INSTALL_BUNDLE_LIB_DIR}/FlClashHXHelperService.exe\")
-  if(\"\${CMAKE_INSTALL_CONFIG_NAME}\" STREQUAL \"Debug\" AND EXISTS \"\${helper_dst}\")
-    file(SHA256 \"\${helper_src}\" helper_src_hash)
-    file(SHA256 \"\${helper_dst}\" helper_dst_hash)
-    if(NOT helper_src_hash STREQUAL helper_dst_hash)
-      message(STATUS \"Stopping the Helper running from \${helper_dst} before installing the Debug build\")
-      file(TO_NATIVE_PATH \"\${helper_dst}\" helper_dst_native)
-      execute_process(COMMAND powershell -NoProfile -NonInteractive -Command
-        \"Get-Process -Name FlClashHXHelperService -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq '\${helper_dst_native}' } | Stop-Process -Force\"
-        OUTPUT_QUIET ERROR_QUIET)
-    endif()
-=======
   if(CMAKE_VERSION VERSION_LESS 3.19)
     message(FATAL_ERROR \"Installing the Core reads its manifest with string(JSON), which needs CMake 3.19 or later; this is CMake \${CMAKE_VERSION}\")
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
   endif()
   file(STRINGS \"${CORE_ARTIFACTS_DIR}/current\" core_set LIMIT_COUNT 1)
   set(core_set_dir \"${CORE_ARTIFACTS_DIR}/\${core_set}\")
@@ -142,15 +127,6 @@ install(CODE "
   endforeach()
   file(INSTALL \${core_set_files} DESTINATION \"${INSTALL_BUNDLE_LIB_DIR}\" USE_SOURCE_PERMISSIONS)
 " COMPONENT Runtime)
-<<<<<<< HEAD
-install(FILES
-  "${CORE_ARTIFACTS_DIR}/FlClashHXCore.exe"
-  "${CORE_ARTIFACTS_DIR}/FlClashHXHelperService.exe"
-  "${CORE_ARTIFACTS_DIR}/manifest.json"
-  DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
-  COMPONENT Runtime)
-=======
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
 
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")

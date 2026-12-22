@@ -46,11 +46,7 @@ use windows_service::{
     service_manager::{ServiceManager, ServiceManagerAccess},
 };
 
-<<<<<<< HEAD
-const SERVICE_NAME: &str = "FlClashHXHelperService";
-=======
 const SERVICE_NAME: &str = env!("HELPER_SERVICE_NAME");
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
 const SERVICE_TYPE: ServiceType = ServiceType::OWN_PROCESS;
 const SERVICE_OPERATION_TIMEOUT: Duration = Duration::from_secs(10);
 const SERVICE_POLL_INTERVAL: Duration = Duration::from_millis(100);

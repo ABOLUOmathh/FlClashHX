@@ -14,19 +14,10 @@ use tokio::net::{UnixListener, UnixStream};
 use tokio::runtime::Runtime;
 use tokio::signal::unix::{signal, SignalKind};
 
-<<<<<<< HEAD
-const SERVICE_NAME: &str = "flclashhx-helper";
-const UNIT_PATH: &str = "/etc/systemd/system/flclashhx-helper.service";
-const RUNTIME_DIR_NAME: &str = "flclashhx";
-const SOCKET_PATH: &str = "/run/flclashhx/helper.sock";
-const OWNER_UID_ENV: &str = "FLCLASHHX_HELPER_OWNER_UID";
-const OWNER_GID_ENV: &str = "FLCLASHHX_HELPER_OWNER_GID";
-=======
 const UNIT_PATH: &str = env!("HELPER_UNIT_PATH");
 const SOCKET_PATH: &str = env!("HELPER_SOCKET_PATH");
-const OWNER_UID_ENV: &str = "FLCLASH_HELPER_OWNER_UID";
-const OWNER_GID_ENV: &str = "FLCLASH_HELPER_OWNER_GID";
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
+const OWNER_UID_ENV: &str = "FLCLASHHX_HELPER_OWNER_UID";
+const OWNER_GID_ENV: &str = "FLCLASHHX_HELPER_OWNER_GID";
 const SOCKET_MODE: u32 = 0o660;
 const ACCEPT_RETRY_DELAY: Duration = Duration::from_secs(1);
 
@@ -411,17 +402,11 @@ mod tests {
 
         assert!(unit.contains("ExecStart=\"/opt/FlClashHX/FlClashHXHelperService\"\n"));
         assert!(unit.contains("Group=1001\n"));
-<<<<<<< HEAD
         assert!(unit.contains("Environment=FLCLASHHX_HELPER_OWNER_UID=1000\n"));
         assert!(unit.contains("Environment=FLCLASHHX_HELPER_OWNER_GID=1001\n"));
-        assert!(unit.contains("RuntimeDirectory=flclashhx\n"));
-=======
-        assert!(unit.contains("Environment=FLCLASH_HELPER_OWNER_UID=1000\n"));
-        assert!(unit.contains("Environment=FLCLASH_HELPER_OWNER_GID=1001\n"));
         let directory = Path::new(SOCKET_PATH).parent().unwrap();
         let directory = directory.strip_prefix("/run").unwrap().display();
         assert!(unit.contains(&format!("RuntimeDirectory={directory}\n")));
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
         assert!(unit.contains("Restart=on-failure\n"));
         assert!(unit.contains("StartLimitBurst=5\n"));
         assert!(!unit.contains("network-online.target"));

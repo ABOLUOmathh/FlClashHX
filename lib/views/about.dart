@@ -70,8 +70,8 @@ class AboutView extends ConsumerWidget {
         _buildLinkItem(
           leading: buildLeading(AppGlyphs.cpu),
           title: appLocalizations.core,
-          url: 'https://github.com/concord-net/concord',
-          label: 'github.com/concord-net/concord',
+          url: 'https://github.com/ABOLUOmathh/concord/tree/hx-dev',
+          label: 'github.com/ABOLUOmathh/concord',
         ),
         _buildLinkItem(
           leading: buildLeading(AppGlyphs.layers),
@@ -180,33 +180,7 @@ class AboutView extends ConsumerWidget {
               ),
             ],
           ),
-<<<<<<< HEAD
-          generateSection(
-            title: appLocalizations.more,
-            items: [
-              _buildLinkItem(
-                glyph: AppGlyphs.code,
-                title: appLocalizations.project,
-                url: 'https://github.com/$repository',
-                label: 'github.com/$repository',
-              ),
-              _buildLinkItem(
-                glyph: AppGlyphs.cpu,
-                title: appLocalizations.core,
-                url: 'https://github.com/ABOLUOmathh/mihomo/tree/FlClashHX',
-                label: 'github.com/ABOLUOmathh/mihomo',
-              ),
-              _buildLinkItem(
-                glyph: AppGlyphs.send,
-                title: 'Telegram',
-                url: 'https://t.me/FlClash',
-                label: 't.me/FlClash',
-              ),
-            ],
-          ),
-=======
           _buildMoreSection(context, buildLeading),
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
           generateSection(
             title: appLocalizations.otherContributors,
             items: [

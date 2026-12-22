@@ -19,14 +19,7 @@ void main() {
             .cast<String>();
 
         expect(scripts.first, contains('exit 0'));
-<<<<<<< HEAD
-        expect(
-          scripts,
-          contains('rm -f /etc/systemd/system/flclashhx-helper.service'),
-        );
-=======
         expect(scripts, contains('rm -f $helperUnitPath'));
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
         expect(
           scripts.any((script) => script.contains('systemctl daemon-reload')),
           isTrue,

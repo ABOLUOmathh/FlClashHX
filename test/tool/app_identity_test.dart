@@ -10,7 +10,7 @@ YamlMap _yaml(String path) => loadYaml(_read(path)) as YamlMap;
 
 void main() {
   test('the app keeps its name', () {
-    expect(appName, 'FlClash');
+    expect(appName, 'FlClashHX');
     final installer = _yaml('windows/packaging/exe/make_config.yaml');
     expect(
       installer['display_name'],
@@ -44,7 +44,7 @@ void main() {
   });
 
   test('Windows names the installer, folders and data directory', () {
-    const productDirectory = 'clash';
+    const productDirectory = 'clashhx';
     const binary = appName;
     expect(
       _read('windows/CMakeLists.txt'),
@@ -52,9 +52,9 @@ void main() {
     );
     final runner = _read('windows/runner/Runner.rc');
     expect(runner, contains('"FileDescription", "$appName"'));
-    expect(runner, contains('"ProductName", "$productDirectory"'));
+    expect(runner, contains('"ProductName", "$appName"'));
     expect(runner, contains('"OriginalFilename", "$binary.exe"'));
-    expect(runner, contains('"InternalName", "clash"'));
+    expect(runner, contains('"InternalName", "clashhx"'));
     expect(
       _read('windows/runner/main.cpp'),
       contains('window.Create(L"$appName"'),
@@ -64,7 +64,7 @@ void main() {
     expect(installer['app_name'], appName);
     expect(installer['display_name'], appName);
     expect(installer['executable_name'], '$binary.exe');
-    expect(installer['app_id'], '728B3532-C74B-4870-9068-BE70FE12A3E6');
+    expect(installer['app_id'], 'A8B01C02-HX01-4B70-9068-BE70FE12A3E6');
     expect(installer['install_dir_name'], isNull);
     expect(
       _read('windows/packaging/exe/inno_setup.iss'),

@@ -106,7 +106,7 @@ end;
 // protocolSchemes, both in lib/common.
 function ProtocolSchemes: TArrayOfString;
 begin
-  Result := ['clash', 'clashmeta', 'flclash'];
+  Result := ['clash', 'clashmeta', 'flclash', 'flclashhx'];
 end;
 
 // Formats match run_value and url_command in plugins/rust_api; the app rewrites
@@ -146,11 +146,7 @@ begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', '{{DISPLAY_NAME}}');
   end;
 
-<<<<<<< HEAD
-  Schemes := ['clash', 'clashmeta', 'flclash', 'flclashhx'];
-=======
   Schemes := ProtocolSchemes;
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
   for i := 0 to GetArrayLength(Schemes)-1 do
   begin
     if RegQueryStringValue(HKCU, 'Software\Classes\' + Schemes[i] + '\shell\open\command', '', Value) and PointsIntoApp(Value) then

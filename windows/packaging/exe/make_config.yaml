@@ -1,5 +1,4 @@
 script_template: inno_setup.iss
-<<<<<<< HEAD
 app_id: A8B01C02-HX01-4B70-9068-BE70FE12A3E6
 app_name: FlClashHX
 publisher: ABOLUOmathh
@@ -9,14 +8,6 @@ executable_name: FlClashHX.exe
 output_base_file_name: FlClashHX.exe
 # Resolved against the project root: flutter_distributor turns this into an
 # absolute path via Directory.current.
-=======
-app_id: 728B3532-C74B-4870-9068-BE70FE12A3E6
-app_name: FlClash
-publisher: chen08209
-publisher_url: https://github.com/concord-net/FlClash
-display_name: FlClash
-executable_name: FlClash.exe
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
 setup_icon_file: windows\runner\resources\app_icon.ico
 locales:
   # Written into the .iss verbatim, so this one stays relative to the generated

@@ -7,21 +7,12 @@ cask "flclashhx" do
     sha256 arm:   "ARM_SHA256",
            intel: "AMD_SHA256"
 
-<<<<<<< HEAD
     url "https://github.com/ABOLUOmathh/FlClashHX/releases/download/v#{version}/FlClashHX-#{version}-macos-#{arch}.dmg"
   end
 
   name "FlClashHX"
-  desc "Multi-platform proxy client based on ClashMeta"
-  homepage "https://github.com/ABOLUOmathh/FlClashHX"
-=======
-    url "https://github.com/concord-net/FlClash/releases/download/v#{version}/FlClash-#{version}-macos-#{arch}.dmg"
-  end
-
-  name "FlClash"
   desc "Multi-platform proxy client based on the Concord core"
-  homepage "https://github.com/concord-net/FlClash"
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
+  homepage "https://github.com/ABOLUOmathh/FlClashHX"
 
   livecheck do
     url :url

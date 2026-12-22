@@ -990,21 +990,8 @@ void main() {
     });
   });
 
-<<<<<<< HEAD
-  test('customProxyTypes lists every type the core parses', () {
-    final source = File('core/Clash.Meta/adapter/parser.go').readAsStringSync();
-    final types = [
-      for (final match in RegExp(
-        r'^\tcase "([^"]+)":',
-        multiLine: true,
-      ).allMatches(source))
-        match.group(1)!,
-    ]..removeWhere({'xhttp', 'os'}.contains);
-    expect(customProxyTypes, types);
-=======
   test('customProxyTypes names only types the core knows', () {
     expect(concordProxyTypes(), containsAll(customProxyTypes));
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
   });
 
   test('a plugin offers only the plugin-opts keys it reads', () {
@@ -1020,38 +1007,6 @@ void main() {
       optionsOf('shadow-tls'),
       containsAll([ProxyField.pluginPassword, ProxyField.pluginVersion]),
     );
-<<<<<<< HEAD
-    final embeddedPattern = RegExp(r'^\t(\w+Option)$', multiLine: true);
-    final bodies = {
-      for (final match in RegExp(
-        r'^\tcase "([^"]+)":\n\t\t\w+ := &outbound\.(\w+)\{',
-        multiLine: true,
-      ).allMatches(File('$root/parser.go').readAsStringSync()))
-        match.group(1)!: [
-          structs[match.group(2)]!,
-          for (final embedded in embeddedPattern.allMatches(
-            structs[match.group(2)]!,
-          ))
-            if (embedded.group(1) != 'BasicOption') structs[embedded.group(1)]!,
-          structs['BasicOption']!,
-        ].join('\n'),
-    };
-    Set<String> keysIn(String body, {bool required = false}) => {
-      for (final match in keyPattern.allMatches(body))
-        if (match.group(1) != '-' && (!required || match.group(2) == null))
-          match.group(1)!,
-    };
-    Set<String> keysOf(String type, {bool required = false}) =>
-        keysIn(bodies[type]!, required: required);
-
-    test('every type the core parses has its struct', () {
-      final types = bodies.keys.where((k) => k != 'xhttp' && k != 'os');
-      expect(types, customProxyTypes);
-    });
-
-    test('a plugin offers only the plugin-opts keys it reads', () {
-      List<ProxyField> optionsOf(String plugin) => CustomProxy(
-=======
     expect(
       optionsOf('restls'),
       containsAll([ProxyField.pluginPassword, ProxyField.pluginVersionHint]),
@@ -1071,7 +1026,6 @@ void main() {
         'kcptun',
       ],
       const CustomProxy(
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
         id: 0,
         definition: {'type': 'ss'},
       ).choicesOf(ProxyField.plugin),

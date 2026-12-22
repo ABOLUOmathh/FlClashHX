@@ -54,30 +54,10 @@ use tokio::sync::Semaphore;
     target_os = "linux"
 )))]
 const LISTEN_PORT: u16 = 47890;
-<<<<<<< HEAD
-#[cfg(not(target_os = "linux"))]
-const CORE_PIPE_PREFIX: &str = r"\\.\pipe\FlClashCore_";
-#[cfg(target_os = "linux")]
-const CORE_SOCKET_PREFIX: &str = "/tmp/FlClashSocket_";
-#[cfg(target_os = "linux")]
-const CORE_SOCKET_SUFFIX: &str = ".sock";
-const PROTOCOL_VERSION_HEADER: &str = "x-flclashhx-helper-protocol";
-#[cfg(windows)]
-const PROTOCOL_VERSION: &str = "8";
-#[cfg(not(windows))]
-const PROTOCOL_VERSION: &str = "6";
-const EXPECTED_CORE_SHA256: &str = env!("CORE_SHA256");
-const LOG_CAPACITY: usize = 100;
-const MAX_REQUEST_BODY_BYTES: u64 = 4096;
-const CORE_EXIT_TIMEOUT: Duration = Duration::from_millis(1500);
-const CORE_GRACEFUL_EXIT_TIMEOUT: Duration = Duration::from_millis(3000);
-const CORE_EXIT_POLL_INTERVAL: Duration = Duration::from_millis(20);
-=======
 const MAX_HEADER_BYTES: usize = 16 * 1024;
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(5);
 const SHUTDOWN_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_CONCURRENT_CONNECTIONS: usize = 32;
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
 
 type HttpResponse = http::Response<Full<Bytes>>;
 
@@ -94,339 +74,6 @@ fn with_header(mut response: HttpResponse, name: HeaderName, value: &'static str
     response
 }
 
-<<<<<<< HEAD
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PingParams {
-    #[serde(rename = "coreSha256")]
-    core_sha256: String,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct StartResponse {
-    session_id: String,
-    pid: u32,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct StopResponse {
-    session_id: String,
-    stopped: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    reason: Option<&'static str>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ErrorDetails {
-    os_error: i32,
-}
-
-#[derive(Serialize)]
-struct ErrorResponse {
-    code: &'static str,
-    message: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    details: Option<ErrorDetails>,
-}
-
-struct ManagedCore {
-    session_id: String,
-    child: Child,
-    #[cfg(windows)]
-    _job: CoreJob,
-}
-
-impl ManagedCore {
-    fn adopt(session_id: String, child: Child) -> Result<Self, Error> {
-        #[cfg(windows)]
-        let job = CoreJob::bind(&child)?;
-        Ok(Self {
-            session_id,
-            child,
-            #[cfg(windows)]
-            _job: job,
-        })
-    }
-
-    fn terminate(&mut self) -> Result<(), Error> {
-        if self.request_exit() && self.wait_for_exit(CORE_GRACEFUL_EXIT_TIMEOUT)? {
-            return Ok(());
-        }
-        let _ = self.child.kill();
-        if self.wait_for_exit(CORE_EXIT_TIMEOUT)? {
-            return Ok(());
-        }
-        Err(Error::other("Core did not exit after termination"))
-    }
-
-    fn wait_for_exit(&mut self, timeout: Duration) -> Result<bool, Error> {
-        let deadline = Instant::now() + timeout;
-        loop {
-            if self.child.try_wait()?.is_some() {
-                return Ok(true);
-            }
-            if Instant::now() >= deadline {
-                return Ok(false);
-            }
-            thread::sleep(CORE_EXIT_POLL_INTERVAL);
-        }
-    }
-
-    /// Only the TUN device dies with the process; SIGTERM lets the Core remove
-    /// the policy routes sing-tun installed for it.
-    #[cfg(target_os = "linux")]
-    fn request_exit(&mut self) -> bool {
-        // SAFETY: the child is unreaped, so its pid cannot have been recycled.
-        unsafe { libc::kill(self.child.id() as libc::pid_t, libc::SIGTERM) == 0 }
-    }
-
-    #[cfg(not(target_os = "linux"))]
-    fn request_exit(&mut self) -> bool {
-        false
-    }
-}
-
-/// Windows has no cgroup to take the Core down with a crashed Helper, so the
-/// Core lives in a job that the kernel kills when the Helper's handle closes.
-#[cfg(windows)]
-struct CoreJob(HANDLE);
-
-#[cfg(windows)]
-impl CoreJob {
-    fn bind(child: &Child) -> Result<Self, Error> {
-        // SAFETY: plain kernel32 calls on handles this process owns; the job
-        // handle is closed by Drop and the process handle stays with `child`.
-        unsafe {
-            let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
-            if job == 0 {
-                return Err(Error::last_os_error());
-            }
-            let job = Self(job);
-            let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
-            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-            if SetInformationJobObject(
-                job.0,
-                JobObjectExtendedLimitInformation,
-                &limits as *const _ as *const _,
-                std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
-            ) == 0
-            {
-                return Err(Error::last_os_error());
-            }
-            if AssignProcessToJobObject(job.0, child.as_raw_handle() as HANDLE) == 0 {
-                return Err(Error::last_os_error());
-            }
-            Ok(job)
-        }
-    }
-}
-
-#[cfg(windows)]
-impl Drop for CoreJob {
-    fn drop(&mut self) {
-        // SAFETY: the handle came from CreateJobObjectW and is closed once.
-        unsafe {
-            CloseHandle(self.0);
-        }
-    }
-}
-
-struct VerifiedCore {
-    path: PathBuf,
-    directory: PathBuf,
-    _handle: File,
-}
-
-impl VerifiedCore {
-    fn open() -> Result<Self, Error> {
-        let path = core_path()?;
-        let directory = path
-            .parent()
-            .ok_or_else(|| Error::other("Core executable has no parent directory"))?
-            .to_path_buf();
-        let handle = open_verified_core(&path, EXPECTED_CORE_SHA256)?;
-        Ok(Self {
-            path,
-            directory,
-            _handle: handle,
-        })
-    }
-
-    fn spawn(&self, address: &str) -> Result<Child, Error> {
-        let mut command = Command::new(&self.path);
-        command
-            .current_dir(&self.directory)
-            .stderr(Stdio::piped())
-            .arg(address);
-        #[cfg(target_os = "linux")]
-        adopt_core_owner(&mut command)?;
-        command.spawn()
-    }
-}
-
-/// The Core hands files back to its real UID only when that differs from its
-/// effective one, so the child needs a setuid Core's split credentials.
-#[cfg(target_os = "linux")]
-fn adopt_core_owner(command: &mut Command) -> Result<(), Error> {
-    use std::os::unix::process::CommandExt;
-
-    let (uid, gid) = super::linux::core_owner()?;
-    // SAFETY: async-signal-safe calls touching only this child, before exec.
-    unsafe {
-        command.pre_exec(move || {
-            if libc::setresgid(gid, 0, 0) != 0 || libc::setresuid(uid, 0, 0) != 0 {
-                return Err(Error::last_os_error());
-            }
-            Ok(())
-        });
-    }
-    Ok(())
-}
-
-#[derive(Debug, PartialEq, Eq)]
-enum StopDecision {
-    NotRunning,
-    Stop,
-    SessionMismatch,
-}
-
-fn core_path() -> Result<PathBuf, Error> {
-    let helper_path = std::env::current_exe()?;
-    let directory = helper_path
-        .parent()
-        .ok_or_else(|| Error::other("helper executable has no parent directory"))?;
-    Ok(directory.join(env!("CORE_NAME")))
-}
-
-fn open_core(path: &Path) -> Result<File, Error> {
-    let mut options = OpenOptions::new();
-    options.read(true);
-    #[cfg(windows)]
-    options.share_mode(FILE_SHARE_READ);
-    options.open(path)
-}
-
-fn sha256_file(file: &mut File) -> Result<String, Error> {
-    let mut hasher = Sha256::new();
-    let mut buffer = [0; 4096];
-
-    loop {
-        let bytes_read = file.read(&mut buffer)?;
-        if bytes_read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..bytes_read]);
-    }
-
-    Ok(format!("{:x}", hasher.finalize()))
-}
-
-fn open_verified_core(path: &Path, expected_sha256: &str) -> Result<File, Error> {
-    if expected_sha256.is_empty() {
-        return Err(Error::other("expected Core SHA256 is empty"));
-    }
-    let mut core_file = open_core(path)?;
-    if sha256_file(&mut core_file)? != expected_sha256 {
-        return Err(Error::other("Core executable SHA256 mismatch"));
-    }
-    Ok(core_file)
-}
-
-#[cfg(not(target_os = "linux"))]
-fn is_allowed_core_address(address: &str) -> bool {
-    let suffix = address
-        .strip_prefix(r"\\.\pipe\FlClashHXCore_")
-        .or_else(|| address.strip_prefix(CORE_PIPE_PREFIX));
-    let Some(suffix) = suffix else {
-        return false;
-    };
-    is_valid_session_id(suffix)
-}
-
-#[cfg(target_os = "linux")]
-fn is_allowed_core_address(address: &str) -> bool {
-    let suffix = address
-        .strip_prefix("/tmp/FlClashHXSocket_")
-        .or_else(|| address.strip_prefix(CORE_SOCKET_PREFIX));
-    let Some(suffix) = suffix else {
-        return false;
-    };
-    let Some(digits) = suffix.strip_suffix(CORE_SOCKET_SUFFIX) else {
-        return false;
-    };
-    !digits.is_empty() && digits.len() <= 10 && digits.bytes().all(|byte| byte.is_ascii_digit())
-}
-
-fn is_valid_session_id(value: &str) -> bool {
-    value.len() == 32
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-}
-
-fn stop_decision(current: Option<&str>, requested: &str) -> StopDecision {
-    match current {
-        None => StopDecision::NotRunning,
-        Some(session_id) if session_id == requested => StopDecision::Stop,
-        Some(_) => StopDecision::SessionMismatch,
-    }
-}
-
-static LOGS: Lazy<Mutex<VecDeque<String>>> =
-    Lazy::new(|| Mutex::new(VecDeque::with_capacity(LOG_CAPACITY)));
-static MANAGED_CORE: Lazy<Mutex<Option<ManagedCore>>> = Lazy::new(|| Mutex::new(None));
-
-fn lock_surviving_poison<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-/// A Core whose app went away exits on its own, and stays a zombie until it is
-/// waited on; without this nothing waits before the next start or stop.
-fn reap_exited_core(session_id: &str) {
-    let deadline = Instant::now() + CORE_EXIT_TIMEOUT;
-    loop {
-        {
-            let mut managed = lock_surviving_poison(&MANAGED_CORE);
-            let Some(core) = managed
-                .as_mut()
-                .filter(|core| core.session_id == session_id)
-            else {
-                return;
-            };
-            match core.child.try_wait() {
-                Ok(Some(status)) => {
-                    log_message(format!("Core exited on its own: {status}"));
-                    *managed = None;
-                    return;
-                }
-                Ok(None) => {}
-                Err(_) => return,
-            }
-        }
-        if Instant::now() >= deadline {
-            return;
-        }
-        thread::sleep(CORE_EXIT_POLL_INTERVAL);
-    }
-}
-
-fn release_managed_core(managed: &mut Option<ManagedCore>) -> Result<(), Error> {
-    let Some(core) = managed.as_mut() else {
-        return Ok(());
-    };
-    core.terminate()?;
-    *managed = None;
-    Ok(())
-}
-
-fn json_response<T: Serialize>(value: &T, status: StatusCode) -> warp::reply::Response {
-    warp::reply::with_status(warp::reply::json(value), status).into_response()
-=======
 fn json_response<T: Serialize>(value: &T, status: StatusCode) -> HttpResponse {
     let body = serde_json::to_vec(value).unwrap_or_default();
     with_header(
@@ -434,7 +81,6 @@ fn json_response<T: Serialize>(value: &T, status: StatusCode) -> HttpResponse {
         header::CONTENT_TYPE,
         "application/json",
     )
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
 }
 
 fn error_response(
@@ -917,27 +563,6 @@ async fn serve_incoming_with_limits<I, A, Fut, F>(
     let mut limit_logged = false;
     let mut shutdown = pin!(shutdown);
 
-<<<<<<< HEAD
-pub(super) fn routes() -> impl Filter<Extract = (impl Reply,), Error = Infallible> + Clone {
-    let native_client = warp::header::optional::<String>("origin")
-        .and(warp::header::optional::<String>("host"))
-        .and_then(|origin: Option<String>, host: Option<String>| async move {
-            let local_host = host.is_none_or(|host| {
-                host.parse::<warp::http::uri::Authority>()
-                    .is_ok_and(|authority| {
-                        [
-                            "127.0.0.1",
-                            "localhost",
-                            "FlClashHelperService",
-                            "FlClashHXHelperService",
-                        ]
-                        .iter()
-                        .any(|host| authority.host().eq_ignore_ascii_case(host))
-                    })
-            });
-            if origin.is_some() || !local_host {
-                return Err(warp::reject::custom(ForbiddenClient));
-=======
     loop {
         tokio::select! {
             biased;
@@ -968,7 +593,6 @@ pub(super) fn routes() -> impl Filter<Extract = (impl Reply,), Error = Infallibl
                     let _permit = permit;
                     let _ = watched.await;
                 });
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
             }
         }
     }
@@ -1029,10 +653,10 @@ mod tests {
     use std::io;
 
     #[cfg(not(target_os = "linux"))]
-    const ALLOWED_CORE_ADDRESS: &str = r"\\.\pipe\FlClashCore_0123456789abcdef0123456789abcdef";
+    const ALLOWED_CORE_ADDRESS: &str = r"\\.\pipe\FlClashHXCore_0123456789abcdef0123456789abcdef";
     #[cfg(target_os = "linux")]
     const ALLOWED_CORE_ADDRESS: &str =
-        "/run/user/1000/FlClash/0123456789abcdef0123456789abcdef.sock";
+        "/run/user/1000/FlClashHX/0123456789abcdef0123456789abcdef.sock";
 
     async fn response_bytes(response: HttpResponse) -> Bytes {
         response.into_body().collect().await.unwrap().to_bytes()
@@ -1060,7 +684,7 @@ mod tests {
 
     #[tokio::test]
     async fn ping_returns_running_helper_path_for_verified_core() {
-        let response = ping_response(Ok(PathBuf::from("FlClashHelperService.exe")));
+        let response = ping_response(Ok(PathBuf::from("FlClashHXHelperService.exe")));
 
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(
@@ -1069,7 +693,7 @@ mod tests {
         );
         assert_eq!(
             response_bytes(response).await,
-            Bytes::from_static(b"FlClashHelperService.exe")
+            Bytes::from_static(b"FlClashHXHelperService.exe")
         );
     }
 
@@ -1309,9 +933,9 @@ mod tests {
             let dir = {
                 let run_dir = PathBuf::from(format!("/run/user/{uid}"));
                 if run_dir.is_dir() {
-                    run_dir.join("FlClash")
+                    run_dir.join("FlClashHX")
                 } else {
-                    PathBuf::from("/tmp/FlClash")
+                    PathBuf::from("/tmp/FlClashHX")
                 }
             };
             std::fs::create_dir_all(&dir).expect("create Core socket directory");
@@ -1322,10 +946,10 @@ mod tests {
             let _ = std::fs::remove_file(&path);
             let listener =
                 std::os::unix::net::UnixListener::bind(&path).expect("bind test Core socket");
-            let prev_uid = std::env::var_os("FLCLASH_HELPER_OWNER_UID");
-            let prev_gid = std::env::var_os("FLCLASH_HELPER_OWNER_GID");
-            std::env::set_var("FLCLASH_HELPER_OWNER_UID", uid.to_string());
-            std::env::set_var("FLCLASH_HELPER_OWNER_GID", gid.to_string());
+            let prev_uid = std::env::var_os("FLCLASHHX_HELPER_OWNER_UID");
+            let prev_gid = std::env::var_os("FLCLASHHX_HELPER_OWNER_GID");
+            std::env::set_var("FLCLASHHX_HELPER_OWNER_UID", uid.to_string());
+            std::env::set_var("FLCLASHHX_HELPER_OWNER_GID", gid.to_string());
             Self {
                 path,
                 _listener: listener,
@@ -1344,12 +968,12 @@ mod tests {
         fn drop(&mut self) {
             let _ = std::fs::remove_file(&self.path);
             match &self.prev_uid {
-                Some(v) => std::env::set_var("FLCLASH_HELPER_OWNER_UID", v),
-                None => std::env::remove_var("FLCLASH_HELPER_OWNER_UID"),
+                Some(v) => std::env::set_var("FLCLASHHX_HELPER_OWNER_UID", v),
+                None => std::env::remove_var("FLCLASHHX_HELPER_OWNER_UID"),
             }
             match &self.prev_gid {
-                Some(v) => std::env::set_var("FLCLASH_HELPER_OWNER_GID", v),
-                None => std::env::remove_var("FLCLASH_HELPER_OWNER_GID"),
+                Some(v) => std::env::set_var("FLCLASHHX_HELPER_OWNER_GID", v),
+                None => std::env::remove_var("FLCLASHHX_HELPER_OWNER_GID"),
             }
         }
     }
@@ -1419,33 +1043,6 @@ mod tests {
         assert_eq!(body["code"], "invalidRequest");
     }
 
-<<<<<<< HEAD
-    #[test]
-    fn verifies_core_sha256_in_all_build_modes() {
-        let path = std::env::temp_dir().join(format!(
-            "flclashhx-helper-core-sha256-{}",
-            std::process::id()
-        ));
-        let mut file = File::create(&path).unwrap();
-        file.write_all(b"test").unwrap();
-        drop(file);
-
-        assert!(open_verified_core(
-            &path,
-            "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
-        )
-        .is_ok());
-        assert_eq!(
-            open_verified_core(&path, "invalid")
-                .unwrap_err()
-                .to_string(),
-            "Core executable SHA256 mismatch"
-        );
-        std::fs::remove_file(path).unwrap();
-    }
-
-=======
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
     #[tokio::test]
     #[allow(clippy::await_holding_lock)]
     async fn stop_is_available_without_authentication() {
@@ -1521,21 +1118,10 @@ mod tests {
         for host in [
             "127.0.0.1:47890",
             "localhost:47890",
-<<<<<<< HEAD
-            "FlClashHelperService",
-            "FlClashHXHelperService",
-        ] {
-            let response = warp::test::request()
-                .path("/logs")
-                .header("host", host)
-                .reply(&routes())
-                .await;
-=======
             env!("HELPER_SERVICE_NAME"),
         ] {
             let response =
                 handle_request(build_request("GET", "/logs", &[("host", host)], None)).await;
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
             assert_eq!(response.status(), StatusCode::OK);
         }
     }

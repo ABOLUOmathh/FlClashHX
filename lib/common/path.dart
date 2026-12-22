@@ -67,11 +67,7 @@ class AppPath {
   }
 
   String get corePath {
-<<<<<<< HEAD
-    return join(executableDirPath, 'FlClashHXCore$executableExtension');
-=======
     return join(executableDirPath, '$coreFileName$executableExtension');
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
   }
 
   String get helperPath {

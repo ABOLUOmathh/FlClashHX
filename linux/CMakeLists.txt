@@ -107,18 +107,6 @@ foreach(bundled_library ${PLUGIN_BUNDLED_LIBRARIES})
     COMPONENT Runtime)
 endforeach(bundled_library)
 
-<<<<<<< HEAD
-# Produced by the setup build hook during flutter_assemble.
-set(CORE_ARTIFACTS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../libclash/linux")
-install(PROGRAMS
-  "${CORE_ARTIFACTS_DIR}/FlClashHXCore"
-  "${CORE_ARTIFACTS_DIR}/FlClashHXHelperService"
-  DESTINATION "${CMAKE_INSTALL_PREFIX}"
-  COMPONENT Runtime)
-install(FILES "${CORE_ARTIFACTS_DIR}/manifest.json"
-  DESTINATION "${CMAKE_INSTALL_PREFIX}"
-  COMPONENT Runtime)
-=======
 # The setup build hook publishes one set of Core artifacts during
 # flutter_assemble and names it in `current`; read it once and copy what that
 # set's manifest lists. string(JSON) needs CMake 3.19 where this runs.
@@ -146,7 +134,6 @@ install(CODE "
   endforeach()
   file(INSTALL \${core_set_files} DESTINATION \"\${CMAKE_INSTALL_PREFIX}\" USE_SOURCE_PERMISSIONS)
 " COMPONENT Runtime)
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
 
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/linux/")

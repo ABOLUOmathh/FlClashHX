@@ -1,15 +1,4 @@
-<<<<<<< HEAD
-tags: with_gvisor
-go_ldflags: "-w -s"
-core_version: v1.19.34
-core_dir: core
-core_name: FlClashHXCore
-output_dir: libclash
-helper_dir: services/helper
-helper_name: FlClashHXHelperService
-=======
 concord_dir: concord
-core_bundle_id: com.follow.clash.core
-product_name: FlClash
+core_bundle_id: com.follow.clashhx.core
+product_name: FlClashHX
 helper_dir: services/helper
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42

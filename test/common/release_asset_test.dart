@@ -79,13 +79,6 @@ void main() {
         setup('v0.9.5-pre.1'),
         '$releaseFilePrefix-0.9.5-pre.1-windows-amd64-setup.exe',
       );
-<<<<<<< HEAD
-      expect(
-        setup('v0.9.5-rs.1'),
-        '$releaseFilePrefix-0.9.5-rs.1-windows-amd64-setup.exe',
-      );
-=======
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
     });
 
     test('names a nightly by commit date and short hash', () {
@@ -95,13 +88,8 @@ void main() {
 
       expect(nightly, '0.9.4-nightly.20261106.394f5bb');
       expect(
-<<<<<<< HEAD
-        name(ReleaseOs.linux, ReleaseArch.amd64, 'AppImage', version: rs),
-        '$releaseFilePrefix-0.9.4-rs.nightly.20261106.394f5bb-linux-amd64.AppImage',
-=======
         name(ReleaseOs.linux, ReleaseArch.amd64, 'AppImage', version: nightly),
-        'FlClash-0.9.4-nightly.20261106.394f5bb-linux-amd64.AppImage',
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
+        '$releaseFilePrefix-0.9.4-nightly.20261106.394f5bb-linux-amd64.AppImage',
       );
     });
 

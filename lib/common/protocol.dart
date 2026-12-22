@@ -21,11 +21,7 @@ class LinuxProtocolRegistrationPlan {
     required this.applicationsDir,
   });
 
-<<<<<<< HEAD
-  String get desktopId => 'flclashhx-url-handler.desktop';
-=======
   String get desktopId => linuxUrlHandlerDesktopId;
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
 
   String get desktopPath => '$applicationsDir/$desktopId';
 

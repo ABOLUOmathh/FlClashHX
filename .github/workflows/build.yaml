@@ -387,11 +387,7 @@ jobs:
   version:
     name: Version
     # Releases publish where the release links point: the public repository.
-<<<<<<< HEAD
     if: &release (github.repository == 'ABOLUOmathh/FlClashHX' || github.repository == 'chen08209/FlClash') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/tags/v')
-=======
-    if: &release github.repository == 'concord-net/FlClash' && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.tag.outputs.version }}
@@ -572,22 +568,8 @@ jobs:
       - name: Disable Impeller on Intel macOS
         if: matrix.platform == 'macos' && matrix.arch == 'amd64'
         run: plutil -replace FLTEnableImpeller -bool NO macos/Runner/Info.plist
-<<<<<<< HEAD
-      # The core embeds this bundle and FlClashHttpOverrides.trustCoreRoots loads it for Dart.
-      # Pinned by hash, so a new bundle from https://curl.se/docs/caextract.html is a reviewed bump.
-      - name: Fetch CA certificates
-        shell: bash
-        env:
-          CA_BUNDLE: cacert-2026-09-25.pem
-          CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
-        run: |
-          bundle=core/Clash.Meta/component/ca/ca-certificates.crt
-          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
-          echo "$CA_BUNDLE_SHA256  $bundle" | sha256sum -c -
-=======
 
       - *fetch-ca
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
 
       - name: Setup
         env:
@@ -605,21 +587,17 @@ jobs:
   upload:
     permissions:
       contents: write
-<<<<<<< HEAD
-    needs: [ version, build, dart, plugins, go, android, rust, windows-helper-test ]
+    needs: [ version, build, dart, plugins, android, rust, rust-core, windows-helper-test ]
     if: |
       !cancelled() &&
       needs.version.result == 'success' &&
       needs.dart.result == 'success' &&
       needs.plugins.result == 'success' &&
-      needs.go.result == 'success' &&
       needs.android.result == 'success' &&
       needs.rust.result == 'success' &&
+      needs['rust-core'].result == 'success' &&
       needs['windows-helper-test'].result == 'success' &&
       (needs.build.result == 'success' || needs.build.result == 'failure')
-=======
-    needs: [ version, build, dart, plugins, android, rust, rust-core, windows-helper-test ]
->>>>>>> dc3f620159197a3bfeb99f6d70185266d314de42
     runs-on: ubuntu-latest
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
