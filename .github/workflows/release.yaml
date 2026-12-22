@@ -41,6 +41,12 @@ jobs:
             echo "::error::请从分支运行本流程，当前为 ${GITHUB_REF_TYPE} ${GITHUB_REF_NAME}"
             exit 1
           fi
+          # 正式版会推送给 main 上所有稳定版用户，只能从 main 发布
+          if [[ "$VERSION" != *.pre.* && "$GITHUB_REF_NAME" != "main" ]]; then
+            echo "::error::正式版 ${VERSION} 只能从 main 发布，当前分支 ${GITHUB_REF_NAME} 只能发布测试版 X.Y.Z-hx.N.pre.M"
+            echo "::error::Stable version ${VERSION} can only be released from main; branch ${GITHUB_REF_NAME} may only release previews (X.Y.Z-hx.N.pre.M)"
+            exit 1
+          fi
           TAG="v${VERSION}"
           # 同时检查本地 tag 和远端 tag，防止 fetch-depth:0 未拉取全部 tags 时漏检
           git fetch --tags --quiet 2>/dev/null || true
