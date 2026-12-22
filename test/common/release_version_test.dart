@@ -174,8 +174,11 @@ void main() {
         'v0.9.6-hx.1-pre.1',
         'v0.9.6-hx.0.pre',
       ]) {
-        expect(ReleaseVersion.tryParse(tag)?.isPublished ?? false, isFalse,
-            reason: tag);
+        expect(
+          ReleaseVersion.tryParse(tag)?.isPublished ?? false,
+          isFalse,
+          reason: tag,
+        );
       }
     });
 
