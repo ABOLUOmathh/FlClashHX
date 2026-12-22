@@ -546,23 +546,36 @@ jobs:
           flutter --version
           flutter pub get
 
-      # Pre-install and pin Rust 1.99.0 toolchain to prevent on-the-fly DNS lookup failures during native asset hooks
+      # Retried here because rustup's on-the-fly installs fail DNS; the helper has no rust-toolchain.toml, so the default must meet its rust-version.
       - name: Setup Rust toolchain
         if: matrix.platform == 'macos' || matrix.platform == 'linux'
         shell: bash
         run: |
-          if command -v rustup >/dev/null 2>&1; then
+          command -v rustup >/dev/null 2>&1 || exit 0
+          channel() { sed -n 's/^channel = "\(.*\)"$/\1/p' "$1/rust-toolchain.toml"; }
+          core="$(channel concord)"
+          rust_api="$(channel plugins/rust_api/rust)"
+          if [[ -z "$core" || -z "$rust_api" ]]; then
+            echo "::error::No channel in concord's or rust_api's rust-toolchain.toml"
+            exit 1
+          fi
+          targets=()
+          if [[ "${{ matrix.platform }}" == macos ]]; then
+            targets=(--target aarch64-apple-darwin --target x86_64-apple-darwin)
+          fi
+          for toolchain in "$rust_api" "$core"; do
             for i in 1 2 3 4 5; do
-              echo "Attempt $i: Installing Rust 1.99.0 toolchain..."
-              if rustup toolchain install 1.99.0 --profile minimal; then
-                rustup default 1.99.0
-                echo "Rust 1.99.0 toolchain ready."
-                break
+              echo "Attempt $i: installing Rust $toolchain..."
+              if rustup toolchain install "$toolchain" --profile minimal "${targets[@]}"; then
+                continue 2
               fi
-              echo "Failed to install Rust 1.99.0, retrying in 5 seconds..."
               sleep 5
             done
-          fi
+            echo "::error::Rust $toolchain did not install after 5 attempts"
+            exit 1
+          done
+          rustup default "$core"
+          rustup toolchain list
 
       # See .agents/flutter-upgrade.md before bumping FLUTTER_VERSION.
       - name: Disable Impeller on Intel macOS
