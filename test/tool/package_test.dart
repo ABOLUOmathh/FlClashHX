@@ -180,10 +180,10 @@ hooks:
   });
 
   test('refuses a macOS binary that is not exactly the packaged slice', () {
-    checkMacosSlice('FlClashCore', 'x86_64\n', 'x86_64');
+    checkMacosSlice('FlClashHXCore', 'x86_64\n', 'x86_64');
     for (final archs in ['arm64\n', 'x86_64 arm64\n']) {
       expect(
-        () => checkMacosSlice('FlClashCore', archs, 'x86_64'),
+        () => checkMacosSlice('FlClashHXCore', archs, 'x86_64'),
         throwsA(isA<PackageError>()),
       );
     }

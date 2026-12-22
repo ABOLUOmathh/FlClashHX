@@ -262,7 +262,7 @@ void main() {
       await useAppPaths(home);
       globalState.packageInfo = PackageInfo(
         appName: 'FlClash',
-        packageName: 'com.follow.clash',
+        packageName: 'com.follow.clashhx',
         version: '1.0.0',
         buildNumber: '1',
       );

@@ -423,7 +423,7 @@ mod tests {
     #[test]
     fn reads_the_owner_back_out_of_an_installed_unit() {
         let unit = unit_contents(
-            Path::new("/opt/FlClash/FlClashHelperService"),
+            Path::new("/opt/FlClashHX/FlClashHXHelperService"),
             Owner {
                 uid: 1000,
                 gid: 1001,

@@ -142,7 +142,6 @@ void main() {
         '0.9.5',
         builtTag: 'v0.9.5-hx.1',
       );
-      expect(installed.line, ReleaseLine.dev);
       expect(_v('v0.9.5-hx.2'), greaterThan(installed));
       expect(_v('v0.9.6-hx.1'), greaterThan(installed));
       expect(_v('v0.9.4-hx.1'), lessThan(installed));

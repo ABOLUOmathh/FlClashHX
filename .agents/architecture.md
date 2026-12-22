@@ -25,12 +25,12 @@ Android lib mode:
 
 Desktop core mode:
 
-- The Concord core (`FlClashCore`) runs as a separate process.
+- The Concord core (`FlClashHXCore`) runs as a separate process.
 - `rust_api`'s `ipc` module provides the native local-IPC primitives: a Unix domain socket on macOS/Linux and a named pipe
   on Windows, served by an `IpcServer` handle. Dart owns the transport state, RPC correlation, process ownership, and
   lifecycle convergence above those primitives. The server is a byte pipe: the mutual HMAC that proves both ends hold
   the session token (`lib/core/desktop/ipc_auth.dart`, `IpcHandshake`) runs in Dart before `TransportConnected`, and the
-  Core side is `concord_ipc::initiate`. Unix sockets live in `<base>/FlClash/<128-bit hex>.sock`, where `<base>` is `$XDG_RUNTIME_DIR` on Linux only if it is `/run/user/<uid>` (otherwise `/tmp`, which the Helper's strict namespace requires) and `$XDG_RUNTIME_DIR` or the system temp directory on macOS;
+  Core side is `concord_ipc::initiate`. Unix sockets live in `<base>/FlClashHX/<128-bit hex>.sock`, where `<base>` is `$XDG_RUNTIME_DIR` on Linux only if it is `/run/user/<uid>` (otherwise `/tmp`, which the Helper's strict namespace requires) and `$XDG_RUNTIME_DIR` or the system temp directory on macOS;
   `ipc/access.rs` creates that directory `0700` and refuses one that is not the app user's alone.
 - `lib/core/service.dart` (`CoreService`) is the composition root. It wires the IPC transport, launcher selection,
   lifecycle controller, RPC client, and crash-event bridge, and holds no lifecycle logic of its own.
@@ -499,7 +499,7 @@ Quick Settings, notification, revoke, and Always-on VPN paths converge on the sa
 `concord/` is the Rust core: its own git repository (remote `concord-net/concord`), checked out in the FlClash root and not
 tracked by it. It reads Clash YAML and speaks JSON-RPC 2.0 on every platform. `concord_dir` in `build_config.yaml` names
 the workspace (default `concord`). Both platforms build the Core with Concord's `cargo run -p xtask -- dist`: on desktop
-`plugins/setup/setup_hooks/lib/src/dist.dart` runs it and the hook publishes the `concord` it builds as `FlClashCore`; on Android the `:core` module's `cargoCore` task runs it per ABI for `libconcord.so` and builds the JNI
+`plugins/setup/setup_hooks/lib/src/dist.dart` runs it and the hook publishes the `concord` it builds as `FlClashHXCore`; on Android the `:core` module's `cargoCore` task runs it per ABI for `libconcord.so` and builds the JNI
 glue in `android/core/jni` over its C ABI. Both builds set `CONCORD_PRODUCT_NAME` from `product_name`, the name Concord gives the MITM CA and the
 Android TUN device. `concord-api` (`concord/crates/api`) is the typed service crate over `concord-rpc`.
 
@@ -2071,8 +2071,8 @@ failed Helper build therefore leaves the last whole set installed. The rename is
 build is rerun. The hook never changes or removes a published set, since nothing knows when the last install reading
 it is done: it reuses a set whose members still have their bytes and permissions, as Concord's dist reuses its own
 output, and fails naming the directory to delete when they do not. Old sets stay until someone deletes
-`libclash/<target>/` (`.agents/commands.md`). The file names are fixed: `FlClashCore` (`coreFileName` in
-`lib/common/release_asset.dart`) and `FlClashHelperService` (`appHelperService`), which `artifact_set.dart` repeats;
+`libclash/<target>/` (`.agents/commands.md`). The file names are fixed: `FlClashHXCore` (`coreFileName` in
+`lib/common/release_asset.dart`) and `FlClashHXHelperService` (`appHelperService`), which `artifact_set.dart` repeats;
 `test/core/desktop/helper_service_key_test.dart` checks them, the layout root, `current` and `manifest.json` against
 the fields CMake, Xcode and the installer actually use. Every
 desktop platform also gets Concord's Tailscale library (`libconcord_tsnet.dylib`, `libconcord_tsnet.so`,
@@ -2084,7 +2084,7 @@ packaging checks the bundled Core still names the bundled library's hash:
   one `cargoCore` task, builds `libcore_jni.so` against it, and copies exactly the three named files of this run's ABIs
   into its cleared output, failing on a missing one, so an ABI left out of a later build leaves nothing behind. The library is unpinned there: the APK
   signature and the app-private library directory protect it.
-- macOS: a standalone `FlClashCore` and the library, both in `Contents/MacOS`, from the set `libclash/macos/current`
+- macOS: a standalone `FlClashHXCore` and the library, both in `Contents/MacOS`, from the set `libclash/macos/current`
   names; its `manifest.json` lists the two and stays out of the bundle. dist signs the
   library ad hoc before the Core hashes it, and `Copy Core` copies it without re-signing, so the bytes the Core pins are the ones it loads
   when TUN mode makes it setuid root. `Release.xcconfig` pins release and profile `ARCHS` to the host because
@@ -2095,7 +2095,7 @@ packaging checks the bundled Core still names the bundled library's hash:
   app and the Core. The hook builds the Core and library for whichever slice Flutter asks for, into the same
   `libclash/macos/`. The `Stage Core` phase copies the set after the hook may have published a new one and fails when none
   is published or a file lacks a slice for `ARCHS`, so a skipped hook cannot stage a stale Core silently.
-- Linux and Windows: `FlClashCore`, the library, the Rust `FlClashHelperService`, and a `manifest.json` holding
+- Linux and Windows: `FlClashHXCore`, the library, the Rust `FlClashHXHelperService`, and a `manifest.json` holding
   `coreSha256` and listing all four, in one set under `libclash/<Flutter target platform>/` (`libclash/windows-arm64/`), which CMake reads as
   `libclash/${FLUTTER_TARGET_PLATFORM}`, so building one architecture never rewrites another's artifacts and a skipped
   hook still finds its own; the Core builds before the Helper because the Helper embeds its hash, and the set is
@@ -2125,7 +2125,7 @@ Windows helper integrity/version check:
 - Flutter reads the Core SHA256 from the bundled `manifest.json` and sends it with `/ping`. Debug, Profile, and Release
   builds use the same Helper protocol and may use TUN through the same flow.
 - `/ping` is loopback-only and requires no request token. The Helper compares the requested SHA256 with its embedded value
-  and checks that the fixed `FlClashCore.exe` beside it exists; `/start` performs the actual Core SHA256 verification before
+  and checks that the fixed `FlClashHXCore.exe` beside it exists; `/start` performs the actual Core SHA256 verification before
   every launch. The response includes the running Helper path and protocol header; Dart checks both against the current
   installation (on Windows the path of the copy under Program Files, and that its bytes equal the packaged Helper's).
   The launcher selects the Helper only when `/ping` reports ready; any other readiness (missing manifest,
@@ -2141,7 +2141,7 @@ Windows helper integrity/version check:
   launch path did not already have. `manifestMissing` is the one readiness that is surfaced to the user, because it
   means the installation itself is incomplete.
 - Flutter creates a 128-bit lowercase-hex session ID and uses it as the random named-pipe suffix. `/start` receives only
-  that address and session ID, validates the fixed `FlClashCore_<session>` namespace, starts the fixed Core beside the
+  that address and session ID, validates the fixed `FlClashHXCore_<session>` namespace, starts the fixed Core beside the
   Helper, and returns the same session ID plus the spawned PID. Flutter verifies both the session and named-pipe peer PID.
 - `/stop` requires the same session ID. A missing process returns `notRunning`; a different owner returns
   `sessionMismatch` without terminating that process. Session IDs are ownership tokens for lifecycle safety, not a claim
@@ -2161,7 +2161,7 @@ Windows helper integrity/version check:
 Build configuration defaults live in `plugins/setup/setup_hooks/lib/src/options.dart` and can be overridden via the root
 `build_config.yaml`, which holds `concord_dir`, `core_bundle_id`, `product_name` and `helper_dir`. On macOS the hook hands dist a plist with `core_bundle_id`, which it links into the Core as its
 `__info_plist`, so codesign signs the
-Core under that identifier instead of `FlClashCore-<hash>`; macOS 27 shows a Core that is not root the sockets of other
+Core under that identifier instead of `FlClashHXCore-<hash>`; macOS 27 shows a Core that is not root the sockets of other
 processes, which `PROCESS-NAME` rules need, only when its identifier contains a dot.
 
 ### Packaging
@@ -2590,7 +2590,7 @@ after calculating the SHA256 of the Core produced for the active Flutter configu
 
 The helper owns its Windows Service Control Manager lifecycle through two elevated commands:
 
-- `FlClashHelperService.exe install --owner-pid <pid>` reads the account of that process (the app, which Dart names with
+- `FlClashHXHelperService.exe install --owner-pid <pid>` reads the account of that process (the app, which Dart names with
   its own PID because the elevated installer may be another administrator), stops and removes any stale registration,
   copies itself, the Core and the Core's library (the names the setup hook gives the Helper build beside the Core
   SHA256, so no manifest on disk is read) to `%ProgramFiles%\<service name>` (the shell's Program Files folder, not
@@ -2600,7 +2600,7 @@ The helper owns its Windows Service Control Manager lifecycle through two elevat
   the app was unpacked to is the user's to choose and other accounts may write it, so the SYSTEM service and the Core
   it starts never run from there; `verify_install_dir` checks the copy, which Program Files passes by inheritance,
   and nothing writes a custom ACL. A service started without an owner exits instead of serving anyone.
-- `FlClashHelperService.exe uninstall` stops the service, waits for shutdown, removes its registration and the copy
+- `FlClashHXHelperService.exe uninstall` stops the service, waits for shutdown, removes its registration and the copy
   under Program Files, and is also used by the Windows package installer and uninstaller. An update therefore
   unregisters the service and deletes the copy, and the next TUN authorization installs a fresh one; a portable copy
   has no such step, so `HelperClient` also compares the installed Helper with the packaged one and treats a
@@ -2615,8 +2615,8 @@ Elevation goes through `pkexec` so polkit raises the system prompt. When pkexec 
 polkit agent runs (common under tiling window managers), it falls back to `sudo`: cached credentials first, then a
 password the app asks for and hands to `sudo -S` on stdin. A 126 means the user dismissed the polkit dialog and is final.
 
-- `FlClashHelperService install`, run through `LinuxElevation` (`lib/common/linux_elevation.dart`), writes
-  `/etc/systemd/system/flclash-helper.service` for the current executable path and enables and restarts it. It reads
+- `FlClashHXHelperService install`, run through `LinuxElevation` (`lib/common/linux_elevation.dart`), writes
+  `/etc/systemd/system/flclashhx-helper.service` for the current executable path and enables and restarts it. It reads
   `PKEXEC_UID`/`SUDO_UID` to learn who asked, and refuses to install without one — there would be no account to grant
   the socket to. It also refuses a Helper whose binary or directory is not root-owned and non-writable (a unit runs it
   as root at every boot, so an unpacked bundle would be a standing escalation), and refuses to replace a unit already
@@ -2625,13 +2625,13 @@ password the app asks for and hands to `sudo -S` on stdin. A 126 means the user 
   `dpkg-deb`, `rpmbuild` and `appimagetool` run: they record modes verbatim, and Ubuntu's per-user default umask
   of 002 would otherwise ship `/opt/FlClash` as 0775, which the installer rejects as group-writable.
 - The rpm spec sets `debug_package` and `__os_install_post` to nil for the same reason: rpmbuild's find-debuginfo and
-  brp-strip rewrite `FlClashCore`, and a Core whose SHA256 no longer matches the Helper's embedded value is refused at
+  brp-strip rewrite `FlClashHXCore`, and a Core whose SHA256 no longer matches the Helper's embedded value is refused at
   `/start`, which silently degrades every launch to the direct Core.
-- `FlClashHelperService uninstall` disables the unit, removes it and reloads systemd.
+- `FlClashHXHelperService uninstall` disables the unit, removes it and reloads systemd.
 - The unit carries `Group=` (the owner's primary GID), `RuntimeDirectory=flclash`, the owner's UID/GID in
-  `FLCLASH_HELPER_OWNER_UID`/`_GID`, a double-quoted `ExecStart=` with `%` escaped, and `Restart=on-failure` under a
+  `FLCLASHHX_HELPER_OWNER_UID`/`_GID`, a double-quoted `ExecStart=` with `%` escaped, and `Restart=on-failure` under a
   start limit so a broken unit ends up failed instead of restarting forever. The helper serves
-  `/run/flclash/helper.sock` at mode `0660`, additionally drops any connection whose `SO_PEERCRED` UID is not the
+  `/run/flclashhx/helper.sock` at mode `0660`, additionally drops any connection whose `SO_PEERCRED` UID is not the
   owner's, logs and retries an `accept` failure instead of letting hyper end the server, and handles SIGTERM so
   `systemctl stop` still runs its own Core teardown.
 - `/start` additionally requires the Core address to be a socket owned by the owner UID before spawning, since the
@@ -2658,7 +2658,7 @@ validates it against the SHA256 embedded only in the Helper, and keeps that hand
 it never hashes the Core. Protocol version 7 (9 on Windows; the session ID doubles as the Core's IPC token, so an
 older Helper must be reinstalled) uses 32-character lowercase-hex session ownership:
 
-- `GET /ping?coreSha256=...` returns the current Helper executable path with `x-flclash-helper-protocol` when the
+- `GET /ping?coreSha256=...` returns the current Helper executable path with `x-flclashhx-helper-protocol` when the
   requested SHA matches.
 - `POST /start` rejects unknown JSON fields and validates `{address, sessionId}` and, on Linux, the socket owner, which
   leaves a running Core alone. Each independent launch attempt uses a fresh `sessionId`. Under the one manager lock it
@@ -2679,10 +2679,10 @@ older Helper must be reinstalled) uses 32-character lowercase-hex session owners
 `/start` and `/stop` take at most 4096 bytes and need a `Content-Length` (HTTP 413 and 411 otherwise); `HelperClient`
 always sends one. All endpoints reject `Origin` headers and non-local `Host` values, preventing browser requests and DNS
 rebinding through an owner-account browser, which would otherwise pass the Windows account check. The accepted
-authorities are `127.0.0.1`, `localhost` and the Linux Unix-socket placeholder `FlClashHelperService`. The Helper grants
+authorities are `127.0.0.1`, `localhost` and the Linux Unix-socket placeholder `FlClashHXHelperService`. The Helper grants
 no CORS access.
 
-Endpoints bind only to `127.0.0.1` on Windows and to `/run/flclash/helper.sock` on Linux, and do not use
+Endpoints bind only to `127.0.0.1` on Windows and to `/run/flclashhx/helper.sock` on Linux, and do not use
 request-token authentication. The Windows port is picked by the system, because Hyper-V and WinNAT reserve ranges that
 can cover any fixed one, and published as the `Port` DWORD of a volatile `Runtime` key under the service's own registry
 key, which only administrators can write; `HelperClient` reads it per request and falls back to 47890, where a Helper
@@ -2692,8 +2692,8 @@ connection through the TCP table to the process holding its client end and drops
 owner SID the service was registered with. The Windows Core runs as SYSTEM and dials whatever pipe `/start` names, so
 without that check any local account would host a SYSTEM Core. What no per-connection check closes is a process that
 runs as the owner itself, on either platform. Lifecycle safety also comes from the fixed executable/hash, the strict
-address namespace (`\\.\pipe\FlClashCore_<32 hex>` on Windows, `/run/user/<uid>/FlClash/<32 hex>.sock` or
-`/tmp/FlClash/<32 hex>.sock` on Linux, the directory owned by the Helper owner and closed to others), the session-scoped
+address namespace (`\\.\pipe\FlClashHXCore_<32 hex>` on Windows, `/run/user/<uid>/FlClashHX/<32 hex>.sock` or
+`/tmp/FlClashHX/<32 hex>.sock` on Linux, the directory owned by the Helper owner and closed to others), the session-scoped
 stop contract, Dart-side peer-PID verification on Windows and, on Unix, the Core socket that `plugins/rust_api` sets to
 mode `0600` in a `0700` directory so only the owning user (and the root-effective Core) can connect, and the transport
 handshake that a listener without the token cannot complete. When the Helper service itself shuts down, it marks shutdown monotonically so no new `/start` can commit, clears any

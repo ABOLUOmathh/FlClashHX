@@ -128,7 +128,7 @@ void main() {
     });
 
     test('passes a path containing spaces through untouched', () {
-      const path = '/Users/a b/FlClash.app/Contents/MacOS/FlClashCore';
+      const path = '/Users/a b/FlClashHX.app/Contents/MacOS/FlClashHXCore';
       for (final isMacOS in [true, false]) {
         final arguments = CorePrivilege.statArguments(path, isMacOS: isMacOS);
         expect(arguments.last, path);
@@ -168,7 +168,7 @@ void main() {
     });
 
     test('passes a path containing spaces through untouched', () {
-      const path = '/Users/a b/Library/Application Support/com.follow.clash';
+      const path = '/Users/a b/Library/Application Support/com.follow.clashhx';
 
       final arguments = System.aclArguments(path, 'alice');
 
@@ -326,17 +326,17 @@ void main() {
 
     test('Linux hands the Core to the requesting user\'s group', () {
       final shell = CorePrivilege.linuxElevationShell(
-        '/opt/FlClash/FlClashCore',
+        '/opt/FlClashHX/FlClashHXCore',
       );
 
       expect(
         shell,
         startsWith(r'group=$(id -g "${PKEXEC_UID:-$SUDO_UID}") && '),
       );
-      expect(shell, contains("[ -f '/opt/FlClash/FlClashCore' ]"));
-      expect(shell, contains("[ ! -L '/opt/FlClash/FlClashCore' ]"));
+      expect(shell, contains("[ -f '/opt/FlClashHX/FlClashHXCore' ]"));
+      expect(shell, contains("[ ! -L '/opt/FlClashHX/FlClashHXCore' ]"));
       expect(shell, contains(r'chown -h "root:$group" '));
-      expect(shell, endsWith("chmod 4750 '/opt/FlClash/FlClashCore'"));
+      expect(shell, endsWith("chmod 4750 '/opt/FlClashHX/FlClashHXCore'"));
     });
 
     test('neither leaves execute to others', () {

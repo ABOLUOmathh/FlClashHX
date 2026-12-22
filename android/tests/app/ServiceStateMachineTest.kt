@@ -372,7 +372,7 @@ private class FakeHost(
         log = { logs += it },
         onLost = { stillBound, release -> machine.handleBindingLost(stillBound, release) },
     )
-    override val homeDirPath = "/data/user/0/com.follow.clash/files"
+    override val homeDirPath = "/data/user/0/com.follow.clashhx/files"
     override val sdkInt = 34
 
     val runtime: ServiceRuntime?
