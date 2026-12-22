@@ -26,6 +26,11 @@ Future<void> main(List<String> arguments) async {
 
   parser.addCommand('render')
     ..addOption('tag', help: 'Version tag to render, defaults to the newest.')
+    ..addMultiOption(
+      'notice',
+      splitCommas: false,
+      help: 'Text to list first under Breaking Changes; repeatable.',
+    )
     ..addOption('out', help: 'Output file, defaults to stdout.');
 
   parser.addCommand('markdown');
@@ -124,7 +129,9 @@ int _render(String root, ArgResults command) {
         );
 
   final output = switch (rest.first) {
-    'release' => renderRelease(version),
+    'release' => renderRelease(
+      withNotices(version, command.multiOption('notice')),
+    ),
     _ => _fail('Unknown render target: ${rest.first}'),
   };
 
@@ -203,7 +210,7 @@ Commands:
   release --version X   Rewrite CHANGELOG.md and changelog.json.
   build [--unreleased]  Rewrite changelog.json only.
   markdown              Rewrite CHANGELOG.md from changelog.json.
-  render release [--tag vX] [--out file]
+  render release [--tag vX] [--notice text]... [--out file]
   verify                Check the committed changelog against git.
 
 ${parser.usage}''';

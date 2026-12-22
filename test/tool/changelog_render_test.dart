@@ -1,3 +1,5 @@
+import 'package:fl_clash/common/changelog.dart' as app;
+import 'package:fl_clash/models/changelog.dart' as app;
 import 'package:test/test.dart';
 
 import '../../tool/src/changelog/builder.dart';
@@ -194,6 +196,86 @@ void main() {
         ).versions.single.groups.single.entries.single.text,
         'Handle a --> sequence',
       );
+    });
+  });
+
+  group('withNotices', () {
+    const notices = ['Back up your configuration.', '安装前请先备份配置。'];
+
+    test('opens the payload the app reads with the notices', () {
+      final body = renderRelease(
+        withNotices(
+          version(
+            groups: [
+              entryGroup(ChangelogType.feat, [
+                ('1a2b3c4', 'profiles', 'Scripts'),
+              ]),
+            ],
+          ),
+          notices,
+        ),
+      );
+
+      final groups = app.parseReleaseChangelog(body)!.visibleGroups;
+      expect(groups.map((group) => group.type), [
+        app.ChangelogType.breaking,
+        app.ChangelogType.feat,
+      ]);
+      expect(
+        groups.first.entries.map((entry) => (entry.id, entry.text)),
+        [('preview-notice-1', notices[0]), ('preview-notice-2', notices[1])],
+      );
+      expect(
+        body,
+        contains('### Breaking Changes\n- ${notices[0]}\n- ${notices[1]}\n'),
+      );
+      expect(
+        body.indexOf('### Breaking Changes'),
+        lessThan(body.indexOf('### Features')),
+      );
+    });
+
+    test('joins an existing breaking group instead of adding one', () {
+      final body = renderRelease(
+        withNotices(
+          version(
+            groups: [
+              entryGroup(ChangelogType.breaking, [
+                ('af20769', 'lib', 'Backups need re-import'),
+              ]),
+              entryGroup(ChangelogType.feat, [
+                ('1a2b3c4', 'profiles', 'Scripts'),
+              ]),
+            ],
+          ),
+          notices,
+        ),
+      );
+
+      final groups = app.parseReleaseChangelog(body)!.visibleGroups;
+      expect(groups.map((group) => group.type), [
+        app.ChangelogType.breaking,
+        app.ChangelogType.feat,
+      ]);
+      expect(groups.first.entries.map((entry) => entry.id), [
+        'preview-notice-1',
+        'preview-notice-2',
+        'af20769',
+      ]);
+      expect('### Breaking Changes'.allMatches(body), hasLength(1));
+    });
+
+    test('leaves the release untouched without notices', () {
+      final plain = version(
+        groups: [
+          entryGroup(ChangelogType.breaking, [
+            ('af20769', 'lib', 'Backups need re-import'),
+          ]),
+        ],
+      );
+
+      expect(withNotices(plain, const []), same(plain));
+      expect(renderRelease(withNotices(plain, const [])), renderRelease(plain));
     });
   });
 

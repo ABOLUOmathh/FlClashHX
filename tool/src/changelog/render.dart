@@ -72,6 +72,34 @@ String renderRelease(ChangelogVersion version) {
   return buffer.toString();
 }
 
+/// Lists [notices] first under breaking changes, the group the dialog warns in.
+ChangelogVersion withNotices(ChangelogVersion version, List<String> notices) {
+  if (notices.isEmpty) {
+    return version;
+  }
+  final breaking = version.groups.where(
+    (group) => group.type == ChangelogType.breaking,
+  );
+  return ChangelogVersion(
+    version: version.version,
+    tag: version.tag,
+    date: version.date,
+    prerelease: version.prerelease,
+    omit: version.omit,
+    groups: [
+      ChangelogGroup(
+        type: ChangelogType.breaking,
+        entries: [
+          for (final (index, text) in notices.indexed)
+            ChangelogEntry(id: 'preview-notice-${index + 1}', text: text),
+          for (final group in breaking) ...group.entries,
+        ],
+      ),
+      ...version.groups.where((group) => group.type != ChangelogType.breaking),
+    ],
+  );
+}
+
 /// The same version as machine readable JSON, wrapped in an HTML comment so it
 /// travels with the release body without showing up on the release page.
 ///

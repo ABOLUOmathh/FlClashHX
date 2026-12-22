@@ -666,20 +666,30 @@ jobs:
           else
             dart run tool/changelog.dart build --unreleased || true
           fi
-          dart run tool/changelog.dart render release "${target[@]}" --out release.md || true
-          touch release.md
-          if [[ "$TAG" == *.pre.* ]]; then
-            {
-              cat <<'NOTICE'
-          > ⚠️ **Preview build on the new Concord core.** This build replaces the mihomo core used by the 0.9.5-hx releases. On Android, rolling back to a 0.9.5-hx release requires uninstalling first, which deletes your configuration — back it up before installing.
+          if [[ "$TAG" != *.pre.* ]]; then
+            dart run tool/changelog.dart render release "${target[@]}" --out release.md || true
+            touch release.md
+            exit 0
+          fi
+          # The update dialog shows only the JSON payload, so a preview ships only with the warning inside it.
+          dart run tool/changelog.dart render release "${target[@]}" \
+            --notice 'Preview build on the new Concord core, replacing the mihomo core of the 0.9.5-hx releases. Back up your configuration before installing. On Android, rolling back to a 0.9.5-hx release requires uninstalling first, which deletes your configuration.' \
+            --notice '基于新内核 Concord 的测试版，替换了 0.9.5-hx 系列的 mihomo 内核。安装前请先备份配置。在安卓上，退回 0.9.5-hx 版本需要先卸载，配置会被清除。' \
+            --out release.md
+          if ! grep -q '<!-- flclash:changelog:json' release.md || ! grep -q '"id":"preview-notice-1"' release.md; then
+            echo "::error::release.md lacks the changelog payload or its preview warning, so the update dialog would not show the warning"
+            exit 1
+          fi
+          {
+            cat <<'NOTICE'
+          > ⚠️ **Preview build on the new Concord core.** This build replaces the mihomo core used by the 0.9.5-hx releases. Back up your configuration before installing. On Android, rolling back to a 0.9.5-hx release requires uninstalling first, which deletes your configuration.
           >
-          > ⚠️ **基于新内核 Concord 的测试版。** 此版本替换了 0.9.5-hx 系列使用的 mihomo 内核。在安卓上，退回 0.9.5-hx 版本需要先卸载，配置会被清除，安装前请先备份配置。
+          > ⚠️ **基于新内核 Concord 的测试版。** 此版本替换了 0.9.5-hx 系列使用的 mihomo 内核。安装前请先备份配置。在安卓上，退回 0.9.5-hx 版本需要先卸载，配置会被清除。
 
           NOTICE
-              cat release.md
-            } > release.md.tmp
-            mv release.md.tmp release.md
-          fi
+            cat release.md
+          } > release.md.tmp
+          mv release.md.tmp release.md
 
       - name: Patch release.md
         env:
