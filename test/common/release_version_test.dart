@@ -85,6 +85,17 @@ void main() {
   });
 
   group('releaseTagsNewestFirst', () {
+    test('keeps hx tags and drops rs tags', () {
+      expect(
+        releaseTagsNewestFirst([
+          'v0.9.5-hx.2',
+          'v0.9.6-rs.3',
+          'v0.9.6-hx.0.pre.1',
+        ]),
+        ['v0.9.6-hx.0.pre.1', 'v0.9.5-hx.2'],
+      );
+    });
+
     const tags = [
       'v1.2.0',
       'v1.2.1-rs.3',
@@ -137,7 +148,7 @@ void main() {
       expect(_v('v1.2.0-pre.2'), lessThan(installed));
     });
 
-    test('orders -hx custom tags on the dev line', () {
+    test('offers newer -hx tags and not older ones', () {
       final installed = installedReleaseVersion(
         '0.9.5',
         builtTag: 'v0.9.5-hx.1',
@@ -145,6 +156,33 @@ void main() {
       expect(_v('v0.9.5-hx.2'), greaterThan(installed));
       expect(_v('v0.9.6-hx.1'), greaterThan(installed));
       expect(_v('v0.9.4-hx.1'), lessThan(installed));
+    });
+  });
+
+  group('hx tags', () {
+    test('hx and hx preview tags are published', () {
+      for (final tag in [
+        'v0.9.6-hx.1',
+        'v0.9.6-hx.0.pre.1',
+        'v0.9.6-hx.0.pre.12',
+      ]) {
+        expect(_v(tag).isPublished, isTrue, reason: tag);
+      }
+      for (final tag in [
+        'v0.9.6-rs.1',
+        'v0.9.6-hx.x',
+        'v0.9.6-hx.1-pre.1',
+        'v0.9.6-hx.0.pre',
+      ]) {
+        expect(ReleaseVersion.tryParse(tag)?.isPublished ?? false, isFalse,
+            reason: tag);
+      }
+    });
+
+    test('previews rank between the mihomo line and the final release', () {
+      expect(_v('v0.9.5-hx.2') < _v('v0.9.6-hx.0.pre.1'), isTrue);
+      expect(_v('v0.9.6-hx.0.pre.1') < _v('v0.9.6-hx.0.pre.2'), isTrue);
+      expect(_v('v0.9.6-hx.0.pre.2') < _v('v0.9.6-hx.1'), isTrue);
     });
   });
 

@@ -130,4 +130,12 @@ void main() {
       '$releaseFilePrefix-0.9.4-pre.2-SHA256SUMS',
     );
   });
+
+  test('an hx preview tag names its checksums and release files', () {
+    expect(
+      updateChecksumsName('v0.9.6-hx.0.pre.1'),
+      'FlClashHX-0.9.6-hx.0.pre.1-SHA256SUMS',
+    );
+    expect(namesReleaseFiles('v0.9.6-hx.0.pre.1'), isTrue);
+  });
 }

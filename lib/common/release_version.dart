@@ -36,10 +36,14 @@ final class ReleaseVersion implements Comparable<ReleaseVersion> {
   bool get isPrerelease => prerelease.isNotEmpty;
 
   /// The `-rs.N` tags of the Concord preview stay on GitHub, and semver ranks
-  /// them above `-pre.N`, so only the forms the release workflow tags count.
+  /// them above `-pre.N`, so only the forms the release workflow tags count:
+  /// `-pre.N`, `-hx.N` and the FlClashHX preview `-hx.N.pre.M` (N and M numeric).
   bool get isPublished => switch (prerelease) {
     [] => build == 0,
     ['pre', final number] => _numeric.hasMatch(number),
+    ['hx', final number] => _numeric.hasMatch(number),
+    ['hx', final number, 'pre', final preview] =>
+      _numeric.hasMatch(number) && _numeric.hasMatch(preview),
     _ => false,
   };
 
