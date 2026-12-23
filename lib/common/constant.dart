@@ -14,7 +14,7 @@ import 'system.dart';
 /// Subscription servers match it in the User-Agent and the Helper accepts a
 /// Core socket only under a directory of this name.
 const appName = 'FlClashHX';
-const appVersion = '0.9.6-hx.0.pre.1';
+const appVersion = '0.9.6-hx.1';
 
 /// The status card's glow while su is granted stays off until the card shows
 /// something that needs root again.
