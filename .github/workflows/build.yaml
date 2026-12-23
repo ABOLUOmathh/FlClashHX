@@ -666,27 +666,35 @@ jobs:
           else
             dart run tool/changelog.dart build --unreleased || true
           fi
-          if [[ "$TAG" != *.pre.* ]]; then
-            dart run tool/changelog.dart render release "${target[@]}" --out release.md || true
-            touch release.md
-            exit 0
-          fi
-          # The update dialog shows only the JSON payload, so a preview ships only with the warning inside it.
+          # 0.9.6 moves 0.9.5-hx users off the mihomo core, so its previews and stable releases carry the rollback warning.
+          case "$TAG" in
+            *.pre.*)
+              title_en='Preview build on the new Concord core.'
+              title_zh='基于新内核 Concord 的测试版。'
+              ;;
+            v0.9.6-hx.*)
+              title_en='This release switches to the new Concord core.'
+              title_zh='此版本切换到新内核 Concord。'
+              ;;
+            *)
+              dart run tool/changelog.dart render release "${target[@]}" --out release.md || true
+              touch release.md
+              exit 0
+              ;;
+          esac
+          body_en='It replaces the mihomo core of the 0.9.5-hx releases. Back up your configuration before installing. On Android, rolling back to a 0.9.5-hx release requires uninstalling first, which deletes your configuration.'
+          body_zh='它替换了 0.9.5-hx 系列的 mihomo 内核。安装前请先备份配置。在安卓上，退回 0.9.5-hx 版本需要先卸载，配置会被清除。'
+          # The update dialog shows only the JSON payload, so these releases ship only with the warning inside it.
           dart run tool/changelog.dart render release "${target[@]}" \
-            --notice 'Preview build on the new Concord core, replacing the mihomo core of the 0.9.5-hx releases. Back up your configuration before installing. On Android, rolling back to a 0.9.5-hx release requires uninstalling first, which deletes your configuration.' \
-            --notice '基于新内核 Concord 的测试版，替换了 0.9.5-hx 系列的 mihomo 内核。安装前请先备份配置。在安卓上，退回 0.9.5-hx 版本需要先卸载，配置会被清除。' \
+            --notice "$title_en $body_en" \
+            --notice "$title_zh$body_zh" \
             --out release.md
           if ! grep -q '<!-- flclash:changelog:json' release.md || ! grep -q '"id":"preview-notice-1"' release.md; then
-            echo "::error::release.md lacks the changelog payload or its preview warning, so the update dialog would not show the warning"
+            echo "::error::release.md lacks the changelog payload or its rollback warning, so the update dialog would not show the warning"
             exit 1
           fi
           {
-            cat <<'NOTICE'
-          > ⚠️ **Preview build on the new Concord core.** This build replaces the mihomo core used by the 0.9.5-hx releases. Back up your configuration before installing. On Android, rolling back to a 0.9.5-hx release requires uninstalling first, which deletes your configuration.
-          >
-          > ⚠️ **基于新内核 Concord 的测试版。** 此版本替换了 0.9.5-hx 系列使用的 mihomo 内核。安装前请先备份配置。在安卓上，退回 0.9.5-hx 版本需要先卸载，配置会被清除。
-
-          NOTICE
+            printf '> ⚠️ **%s** %s\n>\n> ⚠️ **%s** %s\n\n' "$title_en" "$body_en" "$title_zh" "$body_zh"
             cat release.md
           } > release.md.tmp
           mv release.md.tmp release.md
