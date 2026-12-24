@@ -557,16 +557,16 @@ jobs:
           command -v rustup >/dev/null 2>&1 || exit 0
           channel() { sed -n 's/^channel = "\(.*\)"$/\1/p' "$1/rust-toolchain.toml"; }
           core="$(channel concord)"
-          rust_api="$(channel plugins/rust_api/rust)"
-          if [[ -z "$core" || -z "$rust_api" ]]; then
-            echo "::error::No channel in concord's or rust_api's rust-toolchain.toml"
+          native="$(channel plugins/native/rust)"
+          if [[ -z "$core" || -z "$native" ]]; then
+            echo "::error::No channel in concord's or the native plugin's rust-toolchain.toml"
             exit 1
           fi
           targets=()
           if [[ "${{ matrix.platform }}" == macos ]]; then
             targets=(--target aarch64-apple-darwin --target x86_64-apple-darwin)
           fi
-          for toolchain in "$rust_api" "$core"; do
+          for toolchain in "$native" "$core"; do
             for i in 1 2 3 4 5; do
               echo "Attempt $i: installing Rust $toolchain..."
               if rustup toolchain install "$toolchain" --profile minimal "${targets[@]}"; then
