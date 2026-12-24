@@ -48,7 +48,7 @@ mod tests {
         "firewall",
         "delete",
         "rule",
-        "name=FlClashHelperService",
+        "name=FlClashHXHelperService",
         "dir=in",
         r"program=C:\Program Files\FlClashHelperService\FlClashCore.exe",
     ];
@@ -57,7 +57,7 @@ mod tests {
         "firewall",
         "add",
         "rule",
-        "name=FlClashHelperService",
+        "name=FlClashHXHelperService",
         "dir=in",
         "action=allow",
         "enable=yes",
@@ -134,7 +134,7 @@ mod tests {
     #[test]
     fn a_rule_of_the_same_name_for_another_program_survives_install_and_uninstall() {
         let other = rule(&[
-            "name=FlClashHelperService",
+            "name=FlClashHXHelperService",
             "dir=in",
             "action=block",
             r"program=C:\other.exe",
