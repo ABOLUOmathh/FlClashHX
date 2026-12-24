@@ -1,0 +1,50 @@
+# Probe profile. Fill in your own nodes; nothing here is a real server.
+mixed-port: 0
+allow-lan: false
+mode: rule
+log-level: info
+
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  # The system resolver is the tunnel itself while it is up, so name real servers.
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://223.5.5.5/dns-query
+    - https://doh.pub/dns-query
+
+proxies: []
+  # - { name: my-node, type: ..., server: ..., port: ... }
+
+proxy-groups:
+  - name: PROXY
+    type: select
+    proxies:
+      - DIRECT
+      # - my-node
+
+rules:
+  - GEOIP,CN,DIRECT
+  - MATCH,PROXY
+
+mitm:
+  # Turned on per run by the app's "开启 MITM" switch; the section itself stays as written.
+  enable: true
+  decrypt-tls: true
+  hostname: []
+  url-rewrite: []
+  script: []
+  # Every limit is set: zero or less falls back to the desktop defaults, far over 50 MiB.
+  limits:
+    script-concurrency: 1
+    max-body-size: 1048576
+    body-buffer: 2097152
+    script-memory: 16777216
+    certificate-cache: 64
+    max-sessions: 64
+    capture-entries: 1
+    capture-bytes: 65536
