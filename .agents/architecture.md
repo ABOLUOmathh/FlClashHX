@@ -2188,12 +2188,12 @@ password the app asks for and hands to `sudo -S` on stdin. A 126 means the user 
   installed for a different UID rather than restart the service out from under that account.
 - That ownership check is why `tool/package.dart` normalizes the packaging tree to 0755/0644 before
   `dpkg-deb`, `rpmbuild` and `appimagetool` run: they record modes verbatim, and Ubuntu's per-user default umask
-  of 002 would otherwise ship `/opt/FlClash` as 0775, which the installer rejects as group-writable.
+  of 002 would otherwise ship `/opt/FlClashHX` as 0775, which the installer rejects as group-writable.
 - The rpm spec sets `debug_package` and `__os_install_post` to nil for the same reason: rpmbuild's find-debuginfo and
   brp-strip rewrite `FlClashHXCore`, and a Core whose SHA256 no longer matches the Helper's embedded value is refused at
   `/start`, which silently degrades every launch to the direct Core.
 - `FlClashHXHelperService uninstall` disables the unit, removes it and reloads systemd.
-- The unit carries `Group=` (the owner's primary GID), `RuntimeDirectory=flclash`, the owner's UID/GID in
+- The unit carries `Group=` (the owner's primary GID), `RuntimeDirectory=flclashhx`, the owner's UID/GID in
   `FLCLASHHX_HELPER_OWNER_UID` and `FLCLASHHX_HELPER_OWNER_GID`, a double-quoted `ExecStart=` with `%` escaped, and `Restart=on-failure` under a
   start limit so a broken unit ends up failed instead of restarting forever. The helper serves
   `/run/flclashhx/helper.sock` at mode `0660`, additionally drops any connection whose `SO_PEERCRED` UID is not the
