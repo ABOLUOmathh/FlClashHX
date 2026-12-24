@@ -1,0 +1,62 @@
+name: Probe
+options:
+  bundleIdPrefix: io.github.aboluomathh.flclashhx
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ARCHS: arm64
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    ENABLE_BITCODE: "NO"
+targets:
+  Probe:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared/AppGroup.swift
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: FlClashHX Probe
+        CFBundleShortVersionString: "0.0.1"
+        CFBundleVersion: "1"
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.aboluomathh.flclashhx.probe
+        CODE_SIGN_ENTITLEMENTS: entitlements/App.entitlements
+    dependencies:
+      - target: ProbeTunnel
+        embed: true
+  ProbeTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Tunnel
+      - Shared/AppGroup.swift
+    info:
+      path: Tunnel/Info.plist
+      properties:
+        CFBundleDisplayName: ProbeTunnel
+        CFBundleShortVersionString: "0.0.1"
+        CFBundleVersion: "1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.packet-tunnel
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PacketTunnelProvider
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.aboluomathh.flclashhx.probe.tunnel
+        CODE_SIGN_ENTITLEMENTS: entitlements/Tunnel.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Shared/ConcordBridge.h
+        LIBRARY_SEARCH_PATHS: $(PROJECT_DIR)/build
+        OTHER_LDFLAGS: "-lconcord_ios -lresolv -lc++"
