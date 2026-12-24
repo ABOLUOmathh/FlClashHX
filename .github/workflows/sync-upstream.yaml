@@ -38,7 +38,7 @@ jobs:
       # ────────────────────────────────────────────────────────────────
       - name: Add upstream remote & fetch tags
         run: |
-          git remote add upstream https://github.com/chen08209/FlClash.git
+          git remote add upstream https://github.com/concord-net/FlClash.git
           git fetch upstream --tags --no-recurse-submodules
 
       - name: Determine target upstream tag
