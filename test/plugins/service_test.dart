@@ -234,6 +234,7 @@ void main() {
 
     test('a recording switch is sent only once the one before is '
         'answered', () async {
+      Service.resetInstance();
       final opened = Completer<void>();
       mockChannel((call) async {
         if (call.arguments == true) {
@@ -259,6 +260,7 @@ void main() {
 
     test('a switch the service could not carry out still lets the next '
         'one through', () async {
+      Service.resetInstance();
       mockChannel((call) async {
         if (call.arguments == true) {
           throw PlatformException(code: 'USAGE_SPOOL');
