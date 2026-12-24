@@ -144,7 +144,7 @@ void main() {
       expect(find.text('Suspended…'), findsOneWidget);
       expect(
         find.text(
-          'Tailscale will connect automatically when FlClash is no longer suspended.',
+          'Tailscale will connect automatically when FlClashHX is no longer suspended.',
         ),
         findsOneWidget,
       );

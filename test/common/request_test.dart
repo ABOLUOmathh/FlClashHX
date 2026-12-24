@@ -248,20 +248,15 @@ void main() {
       bool draft = false,
       String? body,
       bool uploaded = true,
-    }) {
-      return {
-        'tag_name': tag,
-        'draft': draft,
-        'body': ?body,
-        'assets': [
-          if (uploaded) {'name': updateChecksumsName(tag)},
-          {
-            'name':
-                '$releaseFilePrefix-${releaseVersionOfTag(tag)}-android-arm64.apk',
-          },
-        ],
-      };
-    }
+    }) => {
+      'tag_name': tag,
+      'draft': draft,
+      'body': ?body,
+      'assets': [
+        if (uploaded) {'name': updateChecksumsName(tag)},
+        {'name': 'FlClashHX-${releaseVersionOfTag(tag)}-android-arm64.apk'},
+      ],
+    };
 
     const api = 'api.github.com/repos/$repository/releases';
     const feed = 'github.com/$repository/releases.atom';
