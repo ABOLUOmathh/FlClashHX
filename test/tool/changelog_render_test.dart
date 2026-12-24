@@ -221,10 +221,10 @@ void main() {
         app.ChangelogType.breaking,
         app.ChangelogType.feat,
       ]);
-      expect(
-        groups.first.entries.map((entry) => (entry.id, entry.text)),
-        [('preview-notice-1', notices[0]), ('preview-notice-2', notices[1])],
-      );
+      expect(groups.first.entries.map((entry) => (entry.id, entry.text)), [
+        ('preview-notice-1', notices[0]),
+        ('preview-notice-2', notices[1]),
+      ]);
       expect(
         body,
         contains('### Breaking Changes\n- ${notices[0]}\n- ${notices[1]}\n'),

@@ -255,7 +255,10 @@ void main() {
         'body': ?body,
         'assets': [
           if (uploaded) {'name': updateChecksumsName(tag)},
-          {'name': '$releaseFilePrefix-${releaseVersionOfTag(tag)}-android-arm64.apk'},
+          {
+            'name':
+                '$releaseFilePrefix-${releaseVersionOfTag(tag)}-android-arm64.apk',
+          },
         ],
       };
     }

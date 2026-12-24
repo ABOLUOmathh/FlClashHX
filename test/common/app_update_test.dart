@@ -116,7 +116,10 @@ void main() {
         releaseChecksum('$digest  other.apk\n', '$releaseFilePrefix.apk'),
         isNull,
       );
-      expect(releaseChecksum('not a listing', '$releaseFilePrefix.apk'), isNull);
+      expect(
+        releaseChecksum('not a listing', '$releaseFilePrefix.apk'),
+        isNull,
+      );
     });
   });
 

@@ -505,7 +505,9 @@ hooks:
         ],
       );
       expect(
-        File(p.join(out, '$releaseFilePrefix-0.9.4-macos-arm64.dmg')).existsSync(),
+        File(
+          p.join(out, '$releaseFilePrefix-0.9.4-macos-arm64.dmg'),
+        ).existsSync(),
         isTrue,
       );
     });

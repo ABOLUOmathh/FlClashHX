@@ -132,10 +132,9 @@ void main() {
     );
     expect(
       () => homebrewAssetNames(
-        _read(homebrewCaskTemplate).replaceFirst(
-          '$releaseFilePrefix-',
-          '$releaseFilePrefix-LINE-',
-        ),
+        _read(
+          homebrewCaskTemplate,
+        ).replaceFirst('$releaseFilePrefix-', '$releaseFilePrefix-LINE-'),
         _version,
       ),
       throwsA(isA<PackageError>()),
