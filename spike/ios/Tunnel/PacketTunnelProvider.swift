@@ -1,0 +1,105 @@
+import NetworkExtension
+
+final class PacketTunnelProvider: NEPacketTunnelProvider {
+    private static let mtu = 9000
+    private static let address = "172.19.0.1"
+    private static let dns = "172.19.0.2"
+
+    private var sampler: MemorySampler?
+    private var core: CoreSession?
+
+    override func startTunnel(
+        options: [String: NSObject]?,
+        completionHandler: @escaping (Error?) -> Void
+    ) {
+        let mitm = (options?["mitm"] as? NSNumber)?.boolValue ?? false
+        Task {
+            do {
+                try await run(mitm: mitm)
+                ProbeLog.write("tunnel up")
+                completionHandler(nil)
+            } catch {
+                ProbeLog.write("start failed: \(error)")
+                completionHandler(error)
+            }
+        }
+    }
+
+    override func stopTunnel(
+        with reason: NEProviderStopReason,
+        completionHandler: @escaping () -> Void
+    ) {
+        ProbeLog.write("stop reason=\(reason.rawValue) footprint=\(MemorySampler.footprint() >> 20)MiB")
+        completionHandler()
+    }
+
+    private func run(mitm: Bool) async throws {
+        let sampler = MemorySampler(logURL: AppGroup.logURL)
+        self.sampler = sampler
+
+        let limit = MemoryLimit.raise(toMiB: 200)
+        ProbeLog.write("limit requested=\(limit.requested) result=\(limit.result) readBack=\(limit.readBack)")
+        var options = ConcordIosOptions()
+        if limit.readBack >= 100 {
+            options.memory_limit = UInt64(limit.readBack - 16) << 20
+            options.memory_safety_margin = 8 << 20
+        }
+        let shownLimit = options.memory_limit == 0 ? UInt64(44) << 20 : options.memory_limit
+        let shownMargin = options.memory_safety_margin == 0 ? UInt64(6) << 20 : options.memory_safety_margin
+        ProbeLog.write("budget limit=\(shownLimit) margin=\(shownMargin)")
+        sampler.start(every: 2)
+
+        let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
+        let ipv4 = NEIPv4Settings(addresses: [Self.address], subnetMasks: ["255.255.255.252"])
+        ipv4.includedRoutes = [NEIPv4Route.default()]
+        settings.ipv4Settings = ipv4
+        settings.dnsSettings = NEDNSSettings(servers: [Self.dns])
+        settings.mtu = NSNumber(value: Self.mtu)
+        try await setTunnelNetworkSettings(settings)
+
+        guard let fd = TunnelFD.find() else {
+            ProbeLog.write("utun not found in \(TunnelFD.scanned.lowerBound)...\(TunnelFD.scanned.upperBound)")
+            throw NEVPNError(.configurationInvalid)
+        }
+        ProbeLog.write("utun fd=\(fd)")
+
+        options.mitm = mitm ? 1 : 0
+        guard concord_start(&options) == 0 else { throw ProbeError("concord_start failed") }
+        ProbeLog.write("concord_start ok mitm=\(mitm)")
+
+        let core = CoreSession()
+        try core.open()
+        self.core = core
+        try await step(core, "core.hello", [
+            "protocol": ["min": 1, "max": 1],
+            "client": ["name": "probe", "version": "0"],
+        ])
+        try await step(core, "core.init", ["home": AppGroup.container.path])
+
+        guard FileManager.default.fileExists(atPath: AppGroup.configURL.path) else {
+            ProbeLog.write("config missing")
+            throw ProbeError("config.yaml is not in the app group")
+        }
+        try await step(core, "config.apply", ["source": ["whole": ["path": AppGroup.configURL.path]]])
+
+        let handle = concord_adopt_fd(fd)
+        guard handle != 0 else { throw ProbeError("concord_adopt_fd returned 0") }
+        try await step(core, "tun.start", [
+            "source": ["kind": "inherited", "handle": handle],
+            "mtu": Self.mtu,
+            "address": ["\(Self.address)/30"],
+            "dns": [Self.dns],
+        ])
+        try await step(core, "engine.start", [:])
+    }
+
+    private func step(_ core: CoreSession, _ method: String, _ params: [String: Any]) async throws {
+        do {
+            let result = try await core.call(method, params)
+            ProbeLog.write("\(method) ok \(String(describing: result).prefix(200))")
+        } catch {
+            ProbeLog.write("\(method) failed: \(error)")
+            throw error
+        }
+    }
+}
