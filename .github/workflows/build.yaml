@@ -669,9 +669,9 @@ jobs:
           else
             dart run tool/changelog.dart build --unreleased || true
           fi
-          # 0.9.6 moves 0.9.5-hx users off the mihomo core, so its previews and stable releases carry the rollback warning.
+          # 0.9.6 moves 0.9.5-hx users off the mihomo core, so only its previews and stable releases carry the rollback warning.
           case "$TAG" in
-            *.pre.*)
+            v0.9.6-hx.*.pre.*)
               title_en='Preview build on the new Concord core.'
               title_zh='基于新内核 Concord 的测试版。'
               ;;
