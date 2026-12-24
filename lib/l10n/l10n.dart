@@ -900,13 +900,13 @@ abstract class AppLocalizations {
   /// No description provided for @sendFromPhonePermissionDenied.
   ///
   /// In en, this message translates to:
-  /// **'Receiving a link from your phone needs the Nearby devices permission, which lets FlClash reach the local network. Turn it on in the app\'s settings.'**
+  /// **'Receiving a link from your phone needs the Nearby devices permission, which lets FlClashHX reach the local network. Turn it on in the app\'s settings.'**
   String get sendFromPhonePermissionDenied;
 
   /// No description provided for @sendFromPhonePageTitle.
   ///
   /// In en, this message translates to:
-  /// **'Send a link to FlClash'**
+  /// **'Send a link to FlClashHX'**
   String get sendFromPhonePageTitle;
 
   /// No description provided for @sendFromPhonePageHint.
@@ -936,7 +936,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareQrcodeTip.
   ///
   /// In en, this message translates to:
-  /// **'Scan with FlClash on another device to import this profile.'**
+  /// **'Scan with FlClashHX on another device to import this profile.'**
   String get shareQrcodeTip;
 
   /// No description provided for @qrcodeTooLongTip.
@@ -2688,7 +2688,7 @@ abstract class AppLocalizations {
   /// No description provided for @disclaimerDesc.
   ///
   /// In en, this message translates to:
-  /// **'Before using FlClash (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".'**
+  /// **'Before using FlClashHX (\"the Software\"), please read this statement carefully and make sure you understand it. Tapping \"Agree\" means you have read and understood what follows. If you do not want to continue, tap \"Exit\".'**
   String get disclaimerDesc;
 
   /// No description provided for @disclaimerSoftwareTitle.
@@ -4674,7 +4674,7 @@ abstract class AppLocalizations {
   /// No description provided for @helperCorruptTip.
   ///
   /// In en, this message translates to:
-  /// **'Helper service unavailable; TUN mode cannot be enabled. Reinstall FlClash to restore it.'**
+  /// **'Helper service unavailable; TUN mode cannot be enabled. Reinstall FlClashHX to restore it.'**
   String get helperCorruptTip;
 
   /// No description provided for @helperInsecureDirTip.
@@ -4698,13 +4698,13 @@ abstract class AppLocalizations {
   /// No description provided for @coreBlockedByPolicyTip.
   ///
   /// In en, this message translates to:
-  /// **'Windows refused to run FlClashHXCore.exe (error {code}). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow FlClash in that policy or turn it off, then try again.'**
+  /// **'Windows refused to run FlClashHXCore.exe (error {code}). An app control policy such as Smart App Control or AppLocker blocks unsigned programs; allow FlClashHX in that policy or turn it off, then try again.'**
   String coreBlockedByPolicyTip(Object code);
 
   /// No description provided for @coreBlockedBySmartAppControlTip.
   ///
   /// In en, this message translates to:
-  /// **'Windows Smart App Control blocked FlClashHXCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start FlClash again. Smart App Control cannot be turned back on without reinstalling Windows.'**
+  /// **'Windows Smart App Control blocked FlClashHXCore.exe because it is not signed. Open Windows Security → App & browser control → Smart App Control settings, choose Off, then start FlClashHX again. Smart App Control cannot be turned back on without reinstalling Windows.'**
   String get coreBlockedBySmartAppControlTip;
 
   /// No description provided for @hideFromList.
@@ -6192,7 +6192,7 @@ abstract class AppLocalizations {
   /// No description provided for @initFailedTip.
   ///
   /// In en, this message translates to:
-  /// **'FlClash ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.'**
+  /// **'FlClashHX ran into an error while starting and can\'t continue. Copy the details to report the problem. If it keeps happening, clearing the data usually lets the app start again.'**
   String get initFailedTip;
 
   /// No description provided for @errorDetails.
@@ -7656,7 +7656,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmEnableTip.
   ///
   /// In en, this message translates to:
-  /// **'FlClash will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.'**
+  /// **'FlClashHX will be able to read everything sent to the decrypted hosts, cookies and passwords included. Turn this on only for hosts you mean to rewrite.'**
   String get mitmEnableTip;
 
   /// No description provided for @generateCertificate.
@@ -7674,7 +7674,7 @@ abstract class AppLocalizations {
   /// No description provided for @regenerateCertificateTip.
   ///
   /// In en, this message translates to:
-  /// **'The new certificate replaces the current one, which FlClash takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.'**
+  /// **'The new certificate replaces the current one, which FlClashHX takes out of this device\'s trusted roots where it can. Every other device that trusts the current one has to install the new one.'**
   String get regenerateCertificateTip;
 
   /// No description provided for @exportCertificate.
@@ -7848,7 +7848,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmOldSystemCertificateLeftTip.
   ///
   /// In en, this message translates to:
-  /// **'The old certificate, {name}, is still among the system\'s trusted CAs. Allow FlClash root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.'**
+  /// **'The old certificate, {name}, is still among the system\'s trusted CAs. Allow FlClashHX root access in your root manager and regenerate, or remove the FlClash MITM CA module there and restart.'**
   String mitmOldSystemCertificateLeftTip(Object name);
 
   /// No description provided for @removeCertificate.
@@ -7890,7 +7890,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmRemoveSystemCertificateTip.
   ///
   /// In en, this message translates to:
-  /// **'The FlClash MITM CA root module added the certificate to the system. Allow FlClash root access in your root manager and try again, or remove the module there and restart.'**
+  /// **'The FlClash MITM CA root module added the certificate to the system. Allow FlClashHX root access in your root manager and try again, or remove the module there and restart.'**
   String get mitmRemoveSystemCertificateTip;
 
   /// No description provided for @mitmDecryptHost.
@@ -7902,7 +7902,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmDecryptHostTip.
   ///
   /// In en, this message translates to:
-  /// **'Add {host} to the hostname list? FlClash can then read what is sent to it, cookies and passwords included.'**
+  /// **'Add {host} to the hostname list? FlClashHX can then read what is sent to it, cookies and passwords included.'**
   String mitmDecryptHostTip(Object host);
 
   /// No description provided for @mitmClientRefusedCertificate.
@@ -8058,7 +8058,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmClientSourceRisk.
   ///
   /// In en, this message translates to:
-  /// **'It decrypts only for these clients: {addresses}. With TUN on, this device\'s apps reach FlClash from the TUN\'s address, so they may be left out.'**
+  /// **'It decrypts only for these clients: {addresses}. With TUN on, this device\'s apps reach FlClashHX from the TUN\'s address, so they may be left out.'**
   String mitmClientSourceRisk(Object addresses);
 
   /// No description provided for @mitmClientSourceTunTip.
@@ -8136,7 +8136,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmSkipDeviceRule.
   ///
   /// In en, this message translates to:
-  /// **'This rule needs device or network details FlClash cannot read'**
+  /// **'This rule needs device or network details FlClashHX cannot read'**
   String get mitmSkipDeviceRule;
 
   /// No description provided for @mitmSkipRequirement.
@@ -8148,7 +8148,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmSkipManagedCa.
   ///
   /// In en, this message translates to:
-  /// **'FlClash manages the CA certificate; a module cannot change it'**
+  /// **'FlClashHX manages the CA certificate; a module cannot change it'**
   String get mitmSkipManagedCa;
 
   /// No description provided for @mitmSkipProxies.
@@ -8160,13 +8160,13 @@ abstract class AppLocalizations {
   /// No description provided for @mitmSkipAppOnly.
   ///
   /// In en, this message translates to:
-  /// **'A feature of the app this was written for that FlClash does not have'**
+  /// **'A feature of the app this was written for that FlClashHX does not have'**
   String get mitmSkipAppOnly;
 
   /// No description provided for @mitmSkipReflect.
   ///
   /// In en, this message translates to:
-  /// **'FlClash cannot send packets back to their sender'**
+  /// **'FlClashHX cannot send packets back to their sender'**
   String get mitmSkipReflect;
 
   /// No description provided for @mitmSkipSkipVerifyAll.
@@ -8544,7 +8544,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateInstallPermissionDesc.
   ///
   /// In en, this message translates to:
-  /// **'FlClash is not allowed to install apps yet, so Android would block this update. Turn on \"Install unknown apps\" for FlClash in system settings, then come back and install the update.'**
+  /// **'FlClashHX is not allowed to install apps yet, so Android would block this update. Turn on \"Install unknown apps\" for FlClashHX in system settings, then come back and install the update.'**
   String get updateInstallPermissionDesc;
 
   /// No description provided for @updateNotVerified.
@@ -8556,7 +8556,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateRestartTip.
   ///
   /// In en, this message translates to:
-  /// **'FlClash closes to install the update and opens again when it is done.'**
+  /// **'FlClashHX closes to install the update and opens again when it is done.'**
   String get updateRestartTip;
 
   /// No description provided for @updateDownloadFailed.
@@ -8982,13 +8982,13 @@ abstract class AppLocalizations {
   /// No description provided for @tailnetStartHint.
   ///
   /// In en, this message translates to:
-  /// **'Tailscale will connect automatically when the FlClash service starts.'**
+  /// **'Tailscale will connect automatically when the FlClashHX service starts.'**
   String get tailnetStartHint;
 
   /// No description provided for @tailnetSuspendedDesc.
   ///
   /// In en, this message translates to:
-  /// **'Tailscale will connect automatically when FlClash is no longer suspended.'**
+  /// **'Tailscale will connect automatically when FlClashHX is no longer suspended.'**
   String get tailnetSuspendedDesc;
 
   /// No description provided for @tailnetRetryHint.
@@ -9486,7 +9486,7 @@ abstract class AppLocalizations {
   /// No description provided for @mitmNoCertificateTip.
   ///
   /// In en, this message translates to:
-  /// **'Decrypting HTTPS needs a root certificate that FlClash generates on this device.'**
+  /// **'Decrypting HTTPS needs a root certificate that FlClashHX generates on this device.'**
   String get mitmNoCertificateTip;
 
   /// No description provided for @generate.
