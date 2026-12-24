@@ -1,0 +1,101 @@
+name: spike-ios
+
+on:
+  push:
+    branches:
+      - spike/ios-memory
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner
+        type: choice
+        options:
+          - macos-15-intel
+          - macos-15
+        default: macos-15-intel
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 120
+    env:
+      RUSTUP_TOOLCHAIN: "1.100.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ABOLUOmathh/concord
+          ref: spike/ios-memory
+          path: concord
+
+      - name: Install Rust for iOS
+        run: |
+          for i in 1 2 3; do
+            rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-apple-ios && break
+            sleep 5
+          done
+          rustup target list --installed --toolchain "$RUSTUP_TOOLCHAIN"
+
+      # Without Go on PATH the tsnet build script only warns and links no Tailscale library.
+      - name: Build libconcord_ios.a
+        working-directory: concord
+        run: |
+          export PATH="$(echo "$PATH" | tr ':' '\n' | grep -vi '/go' | paste -sd: -)"
+          ! command -v go
+          cargo build --release --locked --target aarch64-apple-ios -p concord-ios --features script
+          mkdir -p ../spike/ios/build
+          cp target/aarch64-apple-ios/release/libconcord_ios.a ../spike/ios/build/
+          ls -lh ../spike/ios/build/libconcord_ios.a
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Install ldid (Procursus prebuilt)
+        env:
+          LDID_VERSION: v2.1.5-procursus8
+        run: |
+          case "$(uname -m)" in
+            arm64) asset=ldid_macosx_arm64; sum=99b8c3052c188184e259b9c512f8ceb7c40ca89e44c99bb96b38c4bd635ff4df ;;
+            x86_64) asset=ldid_macosx_x86_64; sum=d15baf446b7908b202210f3d852e8ba794c6fba4d7f83fe55f9db89b2a2ff9f6 ;;
+            *) echo "unsupported runner arch $(uname -m)"; exit 1 ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/ldid" \
+            "https://github.com/ProcursusTeam/ldid/releases/download/${LDID_VERSION}/${asset}"
+          echo "${sum}  $RUNNER_TEMP/bin/ldid" | shasum -a 256 -c -
+          chmod +x "$RUNNER_TEMP/bin/ldid"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Build the app
+        working-directory: spike/ios
+        run: |
+          xcodebuild -version
+          xcodegen generate
+          xcodebuild -project Probe.xcodeproj -scheme Probe -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Fakesign and package the IPA
+        working-directory: spike/ios
+        run: |
+          app="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/Probe.app"
+          appex="$app/PlugIns/ProbeTunnel.appex"
+          test -f "$appex/ProbeTunnel"
+          ldid -Sentitlements/Tunnel.entitlements "$appex/ProbeTunnel"
+          ldid -Sentitlements/App.entitlements "$app/Probe"
+          ldid -e "$appex/ProbeTunnel"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/FlClashHX-probe-trollstore.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/FlClashHX-probe-trollstore.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlClashHX-probe-trollstore
+          path: FlClashHX-probe-trollstore.ipa
+          retention-days: 7
