@@ -27,6 +27,8 @@ jobs:
     timeout-minutes: 120
     env:
       RUSTUP_TOOLCHAIN: "1.100.0"
+      # Without it cc builds the C in the core (BoringSSL among it) for the SDK's iOS, 18.5, not 16.0.
+      IPHONEOS_DEPLOYMENT_TARGET: "16.0"
     steps:
       - uses: actions/checkout@v4
 
