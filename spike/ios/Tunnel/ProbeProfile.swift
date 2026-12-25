@@ -12,6 +12,8 @@ enum ProbeProfile {
         patch += [
             ["op": "delete", "path": "/tun"],
             ["op": "delete", "path": "/tls/custom-certificates"],
+            // mihomo also reads the misspelling, so both go.
+            ["op": "delete", "path": "/tls/custom-certifactes"],
             ["op": "replace", "path": "/dns", "value": dns],
         ]
         if mitm {
@@ -26,7 +28,12 @@ enum ProbeProfile {
                 ] as [String: Any],
             ])
         }
-        return ["source": ["path": AppGroup.configURL.path], "patch": patch]
+        // Off, the core's own list takes the profile's inbounds, system changes and
+        // certificates out as well; the patch above repeats them for what that list leaves.
+        let source: [String: Any] = [
+            "path": AppGroup.configURL.path, "inbounds": false, "system": false,
+        ]
+        return ["source": source, "patch": patch]
     }
 
     /// What a subscription could open or change beyond its own nodes, closed the way
