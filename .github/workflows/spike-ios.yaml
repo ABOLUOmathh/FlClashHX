@@ -46,6 +46,19 @@ jobs:
           done
           rustup target list --installed --toolchain "$RUSTUP_TOOLCHAIN"
 
+      # The tunnel's config.apply requests, read with the core's own types before the long build.
+      - name: Check the probe's config.apply against the core
+        run: |
+          mkdir -p "$RUNNER_TEMP/apply" concord/crates/proto/examples
+          swiftc -o "$RUNNER_TEMP/dump-apply" spike/ios/Shared/AppGroup.swift \
+            spike/ios/Shared/ProbeModules.swift spike/ios/Tunnel/ProbeProfile.swift \
+            spike/ios/Check/main.swift
+          "$RUNNER_TEMP/dump-apply" "$RUNNER_TEMP/apply"
+          cp spike/ios/Check/probe_apply.rs concord/crates/proto/examples/
+          cd concord
+          cargo run --locked -q -p concord-proto --example probe_apply -- \
+            "$RUNNER_TEMP/apply/apply-plain.json" "$RUNNER_TEMP/apply/apply-mitm.json"
+
       # Without Go on PATH the tsnet build script only warns and links no Tailscale library.
       - name: Build libconcord_ios.a
         working-directory: concord

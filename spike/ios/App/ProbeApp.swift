@@ -65,6 +65,7 @@ final class ProbeModel: ObservableObject {
     @Published var pending: PendingInstall?
 
     private var manager: NETunnelProviderManager?
+    private var startFailure: String?
     private var timer: Timer?
     private let defaults = UserDefaults.standard
 
@@ -114,6 +115,9 @@ final class ProbeModel: ObservableObject {
         if let connection = manager?.connection {
             status = Self.describe(connection.status)
             connected = connection.status != .disconnected && connection.status != .invalid
+            if connection.status == .disconnected, let startFailure {
+                status = "启动失败：\(startFailure)"
+            }
         }
     }
 
@@ -124,6 +128,7 @@ final class ProbeModel: ObservableObject {
         limitLine = run.last { $0.contains("] limit ") }.map { Self.after("limit ", in: $0) }
         budgetLine = run.last { $0.contains("] budget ") }.map { Self.after("budget ", in: $0) }
         failure = run.last { $0.contains("failed") }.map { Self.after("] ", in: $0) }
+        startFailure = run.last { $0.contains("] start failed: ") }.map { Self.after("start failed: ", in: $0) }
         peak = run.compactMap { line -> Double? in
             guard let range = line.range(of: "peak=") else { return nil }
             return Double(line[range.upperBound...].prefix { $0.isNumber || $0 == "." })

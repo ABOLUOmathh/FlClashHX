@@ -5,7 +5,13 @@ import Foundation
 /// tunnel, and, with MITM on, the bounded limits and the imported modules. Measuring stays
 /// the same whatever was imported.
 enum ProbeProfile {
-    static func compose(mitm: Bool, modules: [ProbeModule]) -> [String: Any] {
+    /// The whole `config.apply` request: `ApplySource::Compose` is externally tagged and
+    /// holds the recipe in its own `compose` field, hence the key twice.
+    static func applyParams(mitm: Bool, modules: [ProbeModule]) -> [String: Any] {
+        ["source": ["compose": ["compose": compose(mitm: mitm, modules: modules)]]]
+    }
+
+    private static func compose(mitm: Bool, modules: [ProbeModule]) -> [String: Any] {
         var patch: [[String: Any]] = closed.map { path, value in
             ["op": "replace", "path": path, "value": value]
         }

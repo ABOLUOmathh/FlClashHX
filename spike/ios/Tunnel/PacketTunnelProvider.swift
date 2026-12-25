@@ -83,9 +83,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         if mitm { await prepareCertificate(core) }
         let modules = mitm ? ProbeModules.load() : []
         ProbeLog.write("modules=\(modules.map(\.name))")
-        try await step(core, "config.apply", [
-            "source": ["compose": ProbeProfile.compose(mitm: mitm, modules: modules)],
-        ])
+        try await step(core, "config.apply", ProbeProfile.applyParams(mitm: mitm, modules: modules))
 
         let handle = concord_adopt_fd(fd)
         guard handle != 0 else { throw ProbeError("concord_adopt_fd returned 0") }
