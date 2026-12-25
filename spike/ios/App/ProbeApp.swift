@@ -21,6 +21,25 @@ enum ImportTarget {
     case module
 }
 
+/// A link from outside asking to install something; it waits for the user to confirm.
+enum PendingInstall {
+    case config(URL)
+    case module(URL)
+
+    var url: URL {
+        switch self {
+        case .config(let url), .module(let url): return url
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .config: return "导入这个配置？"
+        case .module: return "添加这个模块？"
+        }
+    }
+}
+
 struct ShareItem: Identifiable {
     let url: URL
     var id: String { url.path }
@@ -43,6 +62,7 @@ final class ProbeModel: ObservableObject {
     @Published var budgetLine: String?
     @Published var peak: Double?
     @Published var failure: String?
+    @Published var pending: PendingInstall?
 
     private var manager: NETunnelProviderManager?
     private var timer: Timer?
@@ -230,12 +250,14 @@ final class ProbeModel: ObservableObject {
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { message = "模块内容为空或不是文本"; return }
         let name = Self.moduleName(text) ?? fallbackName
+        let replaced = modules.contains { $0.name == name }
         var list = modules.filter { $0.name != name }
         list.append(ProbeModule(name: name, url: source, text: text))
         do {
             try ProbeModules.save(list)
             modules = list
-            message = "已添加模块：\(name)" + (mitm ? "" : "（打开“开启 MITM”后才会生效）")
+            message = (replaced ? "已替换同名模块：" : "已添加模块：") + name
+                + (mitm ? "" : "（打开“开启 MITM”后才会生效）")
         } catch {
             message = "保存模块失败：\(error.localizedDescription)"
         }
@@ -284,16 +306,26 @@ final class ProbeModel: ObservableObject {
             return
         }
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
-        guard let link = query?.first(where: { $0.name == "url" })?.value else { return }
+        guard let link = query?.first(where: { $0.name == "url" })?.value,
+              let target = Self.webURL(link)
+        else { message = "链接无效：\(url.absoluteString)"; return }
+        // Any web page can open this scheme, so nothing is fetched until the user says so.
         switch url.host {
-        case "install-config":
-            subscriptionURL = link
+        case "install-config": pending = .config(target)
+        case "install-module": pending = .module(target)
+        default: message = "不认识的链接：\(url.absoluteString)"
+        }
+    }
+
+    func confirm(_ install: PendingInstall) async {
+        pending = nil
+        switch install {
+        case .config(let url):
+            subscriptionURL = url.absoluteString
             await downloadSubscription()
-        case "install-module":
-            moduleURL = link
+        case .module(let url):
+            moduleURL = url.absoluteString
             await downloadModule()
-        default:
-            message = "不认识的链接：\(url.absoluteString)"
         }
     }
 
@@ -407,6 +439,20 @@ struct ProbeView: View {
             }
         }
         .sheet(item: $share) { item in ActivityView(items: [item.url]) }
+        .alert(
+            model.pending?.title ?? "",
+            isPresented: Binding(
+                get: { model.pending != nil },
+                set: { if !$0 { model.pending = nil } }
+            ),
+            presenting: model.pending
+        ) { install in
+            Button("确认") { Task { await model.confirm(install) } }
+            Button("取消", role: .cancel) { model.pending = nil }
+        } message: { install in
+            Text("来源：\(install.url.host ?? "")\n\(install.url.absoluteString)\n\n"
+                + "配置和模块可以改变流量走向，开启 MITM 后模块还能解密和改写 HTTPS 内容。只导入你信任的来源。")
+        }
         .onAppear { model.appear() }
     }
 
