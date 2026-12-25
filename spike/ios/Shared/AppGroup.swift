@@ -10,4 +10,7 @@ enum AppGroup {
 
     static var configURL: URL { container.appendingPathComponent("config.yaml") }
     static var logURL: URL { container.appendingPathComponent("probe.log") }
+    static var modulesURL: URL { container.appendingPathComponent("modules.json") }
+    /// A copy of the MITM CA's certificate the tunnel writes for the app to hand out.
+    static var caURL: URL { container.appendingPathComponent("probe-ca.crt") }
 }

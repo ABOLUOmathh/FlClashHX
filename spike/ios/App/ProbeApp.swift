@@ -1,53 +1,137 @@
 import NetworkExtension
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 
 @main
 struct ProbeApp: App {
+    @StateObject private var model = ProbeModel()
+
     var body: some Scene {
-        WindowGroup { ProbeView() }
+        WindowGroup {
+            ProbeView(model: model)
+                .onOpenURL { url in Task { await model.open(url) } }
+        }
     }
+}
+
+/// What a file the user picks is for.
+enum ImportTarget {
+    case profile
+    case module
+}
+
+struct ShareItem: Identifiable {
+    let url: URL
+    var id: String { url.path }
 }
 
 @MainActor
 final class ProbeModel: ObservableObject {
     @Published var status = "未安装"
+    @Published var connected = false
     @Published var log = ""
     @Published var mitm = false
-    @Published var hasConfig = false
+    @Published var configName: String?
+    @Published var subscriptionURL: String
+    @Published var moduleURL = ""
+    @Published var modules: [ProbeModule] = []
+    @Published var message: String?
+    @Published var busy = false
+    @Published var hasCA = false
+    @Published var limitLine: String?
+    @Published var budgetLine: String?
+    @Published var peak: Double?
+    @Published var failure: String?
 
     private var manager: NETunnelProviderManager?
     private var timer: Timer?
+    private let defaults = UserDefaults.standard
 
     private static let tunnelBundle = "io.github.aboluomathh.flclashhx.probe.tunnel"
+
+    init() {
+        subscriptionURL = UserDefaults.standard.string(forKey: "subscription") ?? ""
+        configName = UserDefaults.standard.string(forKey: "configName")
+        modules = ProbeModules.load()
+    }
 
     private var documentsConfig: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("config.yaml")
     }
 
+    var hasConfig: Bool { FileManager.default.fileExists(atPath: AppGroup.configURL.path) }
+
     func appear() {
+        adoptDocumentsConfig()
         refresh()
+        timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
         Task { await load() }
     }
 
+    /// A config.yaml dropped in through the Files app is taken in once and then removed.
+    private func adoptDocumentsConfig() {
+        guard let data = try? Data(contentsOf: documentsConfig) else { return }
+        if importProfile(data, name: "config.yaml（文件 App）") {
+            try? FileManager.default.removeItem(at: documentsConfig)
+        }
+    }
+
     func refresh() {
-        hasConfig = FileManager.default.fileExists(atPath: documentsConfig.path)
+        hasCA = FileManager.default.fileExists(atPath: AppGroup.caURL.path)
         if let text = try? String(contentsOf: AppGroup.logURL, encoding: .utf8) {
-            log = text.split(separator: "\n", omittingEmptySubsequences: false)
-                .suffix(40).joined(separator: "\n")
+            let lines = text.split(separator: "\n", omittingEmptySubsequences: true)
+            log = lines.suffix(40).joined(separator: "\n")
+            summarize(lines)
+        } else {
+            log = ""
+            summarize([])
         }
         if let connection = manager?.connection {
             status = Self.describe(connection.status)
+            connected = connection.status != .disconnected && connection.status != .invalid
         }
     }
+
+    /// The numbers the probe is for, from the last run in the log.
+    private func summarize(_ lines: [Substring]) {
+        let start = lines.lastIndex { $0.contains("---- tunnel start") } ?? lines.startIndex
+        let run = lines[start...]
+        limitLine = run.last { $0.contains("] limit ") }.map { Self.after("limit ", in: $0) }
+        budgetLine = run.last { $0.contains("] budget ") }.map { Self.after("budget ", in: $0) }
+        failure = run.last { $0.contains("failed") }.map { Self.after("] ", in: $0) }
+        peak = run.compactMap { line -> Double? in
+            guard let range = line.range(of: "peak=") else { return nil }
+            return Double(line[range.upperBound...].prefix { $0.isNumber || $0 == "." })
+        }.max()
+    }
+
+    private static func after(_ marker: String, in line: Substring) -> String {
+        guard let range = line.range(of: marker) else { return String(line) }
+        return String(line[range.upperBound...])
+    }
+
+    var summaryText: String {
+        [
+            "limit \(limitLine ?? "-")",
+            "budget \(budgetLine ?? "-")",
+            "peak \(peak.map { String(format: "%.1f MiB", $0) } ?? "-")",
+            "mitm \(mitm) modules \(modules.count)",
+            failure.map { "last failure: \($0)" } ?? "",
+        ].filter { !$0.isEmpty }.joined(separator: "\n")
+    }
+
+    // MARK: VPN
 
     func load() async {
         let managers = (try? await NETunnelProviderManager.loadAllFromPreferences()) ?? []
         manager = managers.first
-        status = manager == nil ? "未安装" : Self.describe(manager!.connection.status)
+        refresh()
+        if manager == nil { status = "未安装" }
     }
 
     func install() async {
@@ -62,19 +146,17 @@ final class ProbeModel: ObservableObject {
             try await manager.saveToPreferences()
             try await manager.loadFromPreferences()
             self.manager = manager
-            status = Self.describe(manager.connection.status)
+            refresh()
         } catch {
             status = "安装失败：\(error.localizedDescription)"
         }
     }
 
-    func start() {
-        guard let manager else { status = "请先安装 VPN 配置"; return }
-        guard hasConfig else { status = "Documents 里没有 config.yaml"; return }
+    func start() async {
+        if manager == nil { await install() }
+        guard let manager else { return }
+        guard hasConfig else { message = "请先导入配置"; return }
         do {
-            let target = AppGroup.configURL
-            try? FileManager.default.removeItem(at: target)
-            try FileManager.default.copyItem(at: documentsConfig, to: target)
             try manager.connection.startVPNTunnel(options: ["mitm": NSNumber(value: mitm)])
         } catch {
             status = "启动失败：\(error.localizedDescription)"
@@ -85,9 +167,199 @@ final class ProbeModel: ObservableObject {
         manager?.connection.stopVPNTunnel()
     }
 
+    // MARK: Profiles
+
+    static func looksLikeProfile(_ text: String) -> Bool {
+        text.range(of: #"(?m)^(proxies|proxy-providers)\s*:"#, options: .regularExpression) != nil
+    }
+
+    @discardableResult
+    func importProfile(_ data: Data, name: String) -> Bool {
+        guard let text = String(data: data, encoding: .utf8), Self.looksLikeProfile(text) else {
+            message = "“\(name)”不是 Clash 配置（找不到 proxies 或 proxy-providers）。"
+                + "如果是节点链接或 Base64 订阅，请先用 Sub-Store 或订阅转换转成 Clash 格式。"
+            return false
+        }
+        do {
+            try data.write(to: AppGroup.configURL, options: .atomic)
+            configName = name
+            defaults.set(name, forKey: "configName")
+            let size = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
+            message = "已导入配置：\(name)（\(size)）" + (connected ? "，重新启动 VPN 后生效" : "")
+            return true
+        } catch {
+            message = "保存配置失败：\(error.localizedDescription)"
+            return false
+        }
+    }
+
+    func downloadSubscription() async {
+        let raw = subscriptionURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = Self.webURL(raw) else { message = "订阅链接无效"; return }
+        guard let fetched = await fetch(url, agent: "clash.meta") else { return }
+        let (data, response) = fetched
+        defaults.set(raw, forKey: "subscription")
+        importProfile(data, name: Self.filename(response) ?? url.host ?? "订阅")
+    }
+
+    func pasteFromClipboard() async {
+        guard let text = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty
+        else { message = "剪贴板是空的"; return }
+        if Self.webURL(text) != nil {
+            subscriptionURL = text
+            await downloadSubscription()
+        } else {
+            importProfile(Data(text.utf8), name: "剪贴板")
+        }
+    }
+
+    // MARK: Modules
+
+    static func moduleName(_ text: String) -> String? {
+        guard let range = text.range(of: #"(?m)^#!name\s*=\s*.+$"#, options: .regularExpression),
+              let equals = text[range].firstIndex(of: "=")
+        else { return nil }
+        let name = text[text.index(after: equals)..<range.upperBound]
+            .trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? nil : name
+    }
+
+    func addModule(_ data: Data, source: String, fallbackName: String) {
+        guard let text = String(data: data, encoding: .utf8),
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { message = "模块内容为空或不是文本"; return }
+        let name = Self.moduleName(text) ?? fallbackName
+        var list = modules.filter { $0.name != name }
+        list.append(ProbeModule(name: name, url: source, text: text))
+        do {
+            try ProbeModules.save(list)
+            modules = list
+            message = "已添加模块：\(name)" + (mitm ? "" : "（打开“开启 MITM”后才会生效）")
+        } catch {
+            message = "保存模块失败：\(error.localizedDescription)"
+        }
+    }
+
+    func downloadModule() async {
+        let raw = moduleURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = Self.webURL(raw) else { message = "模块链接无效"; return }
+        guard let fetched = await fetch(url, agent: nil) else { return }
+        let data = fetched.0
+        addModule(data, source: raw, fallbackName: url.deletingPathExtension().lastPathComponent)
+        moduleURL = ""
+    }
+
+    func removeModules(at offsets: IndexSet) {
+        var list = modules
+        list.remove(atOffsets: offsets)
+        try? ProbeModules.save(list)
+        modules = list
+    }
+
+    // MARK: Files and links
+
+    /// With no target, a file that reads as a Clash profile is one, anything else a module.
+    func importFile(_ url: URL, as target: ImportTarget?) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url) else {
+            message = "读取文件失败：\(url.lastPathComponent)"
+            return
+        }
+        let text = String(data: data, encoding: .utf8) ?? ""
+        switch target ?? (Self.looksLikeProfile(text) ? .profile : .module) {
+        case .profile: importProfile(data, name: url.lastPathComponent)
+        case .module:
+            addModule(data, source: url.lastPathComponent,
+                      fallbackName: url.deletingPathExtension().lastPathComponent)
+        }
+    }
+
+    /// A file opened in the app, or `flclashhx-probe://install-config?url=…` and
+    /// `flclashhx-probe://install-module?url=…`.
+    func open(_ url: URL) async {
+        if url.isFileURL {
+            importFile(url, as: nil)
+            return
+        }
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+        guard let link = query?.first(where: { $0.name == "url" })?.value else { return }
+        switch url.host {
+        case "install-config":
+            subscriptionURL = link
+            await downloadSubscription()
+        case "install-module":
+            moduleURL = link
+            await downloadModule()
+        default:
+            message = "不认识的链接：\(url.absoluteString)"
+        }
+    }
+
+    /// A copy under a plain name in the temporary directory, for the share sheet.
+    func shareCopy(of source: URL, as name: String) -> ShareItem? {
+        let target = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        try? FileManager.default.removeItem(at: target)
+        do {
+            try FileManager.default.copyItem(at: source, to: target)
+            return ShareItem(url: target)
+        } catch {
+            message = "导出失败：\(error.localizedDescription)"
+            return nil
+        }
+    }
+
+    func clearLog() {
+        guard !connected else { message = "请先停止 VPN 再清空日志"; return }
+        try? Data().write(to: AppGroup.logURL)
+        refresh()
+    }
+
+    private func fetch(_ url: URL, agent: String?) async -> (Data, URLResponse)? {
+        busy = true
+        defer { busy = false }
+        var request = URLRequest(url: url, timeoutInterval: 30)
+        if let agent { request.setValue(agent, forHTTPHeaderField: "User-Agent") }
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                message = "下载失败：HTTP \(http.statusCode)"
+                return nil
+            }
+            return (data, response)
+        } catch {
+            message = "下载失败：\(error.localizedDescription)"
+            return nil
+        }
+    }
+
+    private static func webURL(_ text: String) -> URL? {
+        guard let url = URL(string: text), let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https", url.host != nil
+        else { return nil }
+        return url
+    }
+
+    /// The name a subscription gives itself in `Content-Disposition`, if any.
+    private static func filename(_ response: URLResponse) -> String? {
+        guard let header = (response as? HTTPURLResponse)?
+            .value(forHTTPHeaderField: "Content-Disposition")
+        else { return nil }
+        for pattern in [#"filename\*=UTF-8''([^;]+)"#, #"filename="?([^";]+)"?"#] {
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+                  let match = regex.firstMatch(in: header, range: NSRange(header.startIndex..., in: header)),
+                  let range = Range(match.range(at: 1), in: header)
+            else { continue }
+            let name = String(header[range])
+            return name.removingPercentEncoding ?? name
+        }
+        return nil
+    }
+
     private static func describe(_ status: NEVPNStatus) -> String {
         switch status {
-        case .invalid: return "无效"
+        case .invalid: return "未安装"
         case .disconnected: return "已断开"
         case .connecting: return "连接中"
         case .connected: return "已连接"
@@ -99,35 +371,147 @@ final class ProbeModel: ObservableObject {
 }
 
 struct ProbeView: View {
-    @StateObject private var model = ProbeModel()
+    @ObservedObject var model: ProbeModel
+    @State private var picking = false
+    @State private var importTarget = ImportTarget.profile
+    @State private var share: ShareItem?
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("状态：\(model.status)")
-                if !model.hasConfig {
-                    Text("用“文件”App 把 config.yaml 放进“我的 iPhone → FlClashHX Probe”")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
+            Form {
+                if let message = model.message {
+                    Section {
+                        Text(message).font(.footnote)
+                        Button("知道了") { model.message = nil }
+                    }
                 }
-                Toggle("开启 MITM", isOn: $model.mitm)
-                HStack {
-                    Button("安装 VPN 配置") { Task { await model.install() } }
-                    Button("启动") { model.start() }
-                        .disabled(!model.hasConfig)
-                    Button("停止") { model.stop() }
-                }
-                .buttonStyle(.bordered)
-                ScrollView {
-                    Text(model.log)
+                vpnSection
+                profileSection
+                moduleSection
+                resultSection
+                Section("日志（最近 40 行）") {
+                    Text(model.log.isEmpty ? "还没有日志" : model.log)
                         .font(.system(.caption2, design: .monospaced))
-                        .frame(maxWidth: .infinity, alignment: .leading)
                         .textSelection(.enabled)
                 }
             }
-            .padding()
             .navigationTitle("FlClashHX Probe")
+            .toolbar {
+                ToolbarItem { if model.busy { ProgressView() } }
+            }
         }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { result in
+            switch result {
+            case .success(let url): model.importFile(url, as: importTarget)
+            case .failure(let error): model.message = "选择文件失败：\(error.localizedDescription)"
+            }
+        }
+        .sheet(item: $share) { item in ActivityView(items: [item.url]) }
         .onAppear { model.appear() }
     }
+
+    private var vpnSection: some View {
+        Section {
+            LabeledContent("状态", value: model.status)
+            Toggle("开启 MITM 和脚本", isOn: $model.mitm)
+                .disabled(model.connected)
+            if model.connected {
+                Button("停止", role: .destructive) { model.stop() }
+            } else {
+                Button("启动") { Task { await model.start() } }
+                    .disabled(!model.hasConfig)
+            }
+            Button("重新安装 VPN 配置") { Task { await model.install() } }
+        } header: {
+            Text("VPN")
+        } footer: {
+            Text("MITM 开关要在启动前选好；第 1 轮关着测，第 2 轮打开再测。")
+        }
+    }
+
+    private var profileSection: some View {
+        Section {
+            LabeledContent("当前配置", value: model.configName ?? "未导入")
+            TextField("订阅链接（Clash 格式）", text: $model.subscriptionURL)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button(model.configName == nil ? "下载订阅" : "下载 / 更新订阅") {
+                Task { await model.downloadSubscription() }
+            }
+            .disabled(model.subscriptionURL.isEmpty || model.busy)
+            Button("从文件导入配置") {
+                importTarget = .profile
+                picking = true
+            }
+            Button("从剪贴板导入（链接或 YAML）") { Task { await model.pasteFromClipboard() } }
+        } header: {
+            Text("配置")
+        } footer: {
+            Text("导入的配置原样保留；DNS、端口和 MITM 内存限制由探路版统一覆盖，保证测量结果可比。")
+        }
+    }
+
+    private var moduleSection: some View {
+        Section {
+            ForEach(model.modules) { module in
+                VStack(alignment: .leading) {
+                    Text(module.name)
+                    Text(module.url).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .onDelete { model.removeModules(at: $0) }
+            TextField("模块链接（Surge / Loon / 圈X）", text: $model.moduleURL)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("添加模块") { Task { await model.downloadModule() } }
+                .disabled(model.moduleURL.isEmpty || model.busy)
+            Button("从文件导入模块") {
+                importTarget = .module
+                picking = true
+            }
+            Button("导出 MITM 证书") {
+                share = model.shareCopy(of: AppGroup.caURL, as: "FlClashHX-Probe-CA.crt")
+            }
+            .disabled(!model.hasCA)
+        } header: {
+            Text("MITM 模块")
+        } footer: {
+            Text("模块只在开启 MITM 时生效，左滑可删除。证书在第一次开启 MITM 启动后生成；"
+                + "导出存到“文件”后点开安装，再到“设置 → 通用 → 关于本机 → 证书信任设置”里开启完全信任。")
+        }
+    }
+
+    private var resultSection: some View {
+        Section {
+            LabeledContent("内存上限", value: model.limitLine ?? "—")
+            LabeledContent("内存预算", value: model.budgetLine ?? "—")
+            LabeledContent("内存峰值", value: model.peak.map { String(format: "%.1f MiB", $0) } ?? "—")
+            if let failure = model.failure {
+                Text("最近的错误：\(failure)").font(.footnote).foregroundStyle(.red)
+            }
+            Button("复制结果摘要") {
+                UIPasteboard.general.string = model.summaryText
+                model.message = "结果摘要已复制，可以直接粘贴发回"
+            }
+            Button("分享完整日志") {
+                share = model.shareCopy(of: AppGroup.logURL, as: "probe.log")
+            }
+            Button("清空日志", role: .destructive) { model.clearLog() }
+                .disabled(model.connected)
+        } header: {
+            Text("测量结果（本次启动）")
+        }
+    }
+}
+
+struct ActivityView: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

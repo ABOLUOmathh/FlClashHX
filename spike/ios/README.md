@@ -5,10 +5,14 @@ takes inside an iOS Packet Tunnel extension, with and without MITM and
 scripts, and whether a TrollStore install can raise the extension's jetsam
 limit. The branch is deleted once the numbers are in.
 
-- `App/`: a SwiftUI page that installs the VPN profile, starts and stops it,
-  and shows the last lines of `probe.log`.
+- `App/`: a SwiftUI page that imports a profile (subscription link, file,
+  clipboard or a file shared to it) and Surge/Loon/Quantumult X modules,
+  starts and stops the tunnel, hands out the MITM CA and the log, and shows
+  the measured limit, budget and peak.
 - `Tunnel/`: the `NEPacketTunnelProvider` that raises its memory limit,
-  starts `libconcord_ios.a` and samples its footprint every 2 seconds.
+  starts `libconcord_ios.a` and samples its footprint every 2 seconds. It
+  applies the imported profile with the probe's DNS, port and MITM limits
+  laid over it (`ProbeProfile.swift`), so runs stay comparable.
 - `project.yml`: XcodeGen; `.github/workflows/spike-ios.yaml` builds the IPA.
 
 See `CHECKLIST.md` for the steps on the device.

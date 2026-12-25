@@ -1,36 +1,39 @@
 # 真机验证清单（iPhone 12 Pro，iOS 16.3.1，巨魔 + 越狱）
 
-每一步都记下 `probe.log` 里的这几行：`limit requested=…`、`budget limit=…`，以及 `mem … peak=…` 的最大值。
+App 的“测量结果”一栏会直接显示本次启动的内存上限、内存预算和内存峰值，点“复制结果摘要”就能粘贴发回。
 
 ## 准备
 
-1. 从 Actions 页面下载 `FlClashHX-probe-trollstore.ipa`，用巨魔安装。
-2. 复制 `config-template.yaml`，填入你自己的节点，改名为 `config.yaml`。
-   通过“文件 → 我的 iPhone → FlClashHX Probe”放进去。
-3. 打开 App，点“安装 VPN 配置”，系统弹窗选“允许”。
+1. 从 Actions 页面下载产物，解压出 `FlClashHX-probe-trollstore.ipa`，用巨魔安装。
+2. 打开 App，在“配置”里任选一种方式导入：
+   - 填入 Clash 格式的订阅链接，点“下载订阅”；
+   - “从文件导入配置”，选一个 Clash 配置文件；
+   - 复制订阅链接或配置全文后点“从剪贴板导入”；
+   - 也可以在“文件”App 里把配置分享给 FlClashHX Probe。
+
+   DNS、端口和 MITM 内存限制由探路版统一覆盖，不用改配置本身。
+3. 第一次点“启动”时系统会弹出添加 VPN 配置的提示，选“允许”。
 
 ## 第 1 轮：不开 MITM
 
-4. 关闭“开启 MITM”，点“启动”，静置 2 分钟。
+4. 关闭“开启 MITM 和脚本”，点“启动”，静置 2 分钟。
 5. 正常浏览网页 5 分钟，再看 3 分钟视频。
-6. 点“停止”。
+6. 点“复制结果摘要”保存下来，再点“停止”。
 
 ## 第 2 轮：开启 MITM 和脚本
 
-7. 第一次开启 MITM 时，内核会生成 CA。用 Filza 打开
-   `/var/mobile/Containers/Shared/AppGroup/<FlClashHX Probe 的目录>/mitm/ca.crt`，
-   分享 → 安装描述文件。然后在“设置 → 通用 → 关于本机 → 证书信任设置”里开启完全信任。
-8. 在 `config.yaml` 的 `mitm` 段里，填入一个你常用的带脚本模块的 `hostname`、`url-rewrite`、`script` 行。
-   重新放入后，打开“开启 MITM”，点“启动”。
-9. 重复第 5 步，期间访问会触发这些脚本的网站或 App。
-10. 点“停止”。
+7. 在“MITM 模块”里填入一个常用的带脚本模块的链接（Surge、Loon、圈X 格式都可以），点“添加模块”。
+8. 打开“开启 MITM 和脚本”，点“启动”。第一次会生成 MITM 证书。
+9. 点“导出 MITM 证书”，存到“文件”，再在“文件”里点开它安装描述文件。
+   然后到“设置 → 通用 → 关于本机 → 证书信任设置”里开启完全信任。
+10. 重复第 5 步，期间访问会触发这些脚本的网站或 App。
+11. 点“复制结果摘要”保存下来，再点“停止”。
 
 ## 如果中途断连或 VPN 自己掉了
 
-11. 通过 SSH 收集下面两样，发给我：
-    - `/var/mobile/Library/Logs/CrashReporter/` 下最新的 `JetsamEvent-*.ips`；
-    - App Group 目录下的 `probe.log`。
+12. 在 App 里点“分享完整日志”发给我。
+13. 如果方便，再通过 SSH 取 `/var/mobile/Library/Logs/CrashReporter/` 下最新的 `JetsamEvent-*.ips`。
 
 ## 回传
 
-把两轮的 `limit`、`budget` 两行和 `peak` 最大值，以及是否断连发给我。直接发整份 `probe.log` 也可以。
+两轮的结果摘要，以及是否断连。直接发整份 `probe.log` 也可以。

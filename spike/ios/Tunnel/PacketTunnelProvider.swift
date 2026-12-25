@@ -80,7 +80,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             ProbeLog.write("config missing")
             throw ProbeError("config.yaml is not in the app group")
         }
-        try await step(core, "config.apply", ["source": ["whole": ["path": AppGroup.configURL.path]]])
+        if mitm { await prepareCertificate(core) }
+        let modules = mitm ? ProbeModules.load() : []
+        ProbeLog.write("modules=\(modules.map(\.name))")
+        try await step(core, "config.apply", [
+            "source": ["compose": ProbeProfile.compose(mitm: mitm, modules: modules)],
+        ])
 
         let handle = concord_adopt_fd(fd)
         guard handle != 0 else { throw ProbeError("concord_adopt_fd returned 0") }
@@ -91,6 +96,39 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             "dns": [Self.dns],
         ])
         try await step(core, "engine.start", [:])
+        if mitm, !FileManager.default.fileExists(atPath: AppGroup.caURL.path) {
+            await prepareCertificate(core)
+        }
+        if !modules.isEmpty {
+            // Off the start path: the system gives up on a tunnel that takes too long to come up.
+            Task { [self] in
+                try? await step(core, "mitm.fetchModule", [:])
+                try? await step(core, "mitm.moduleStatus", [:])
+            }
+        }
+    }
+
+    /// Makes the CA on the first MITM run and leaves a copy of its certificate for the app;
+    /// a failure is logged and the run goes on, so the memory numbers still come in.
+    private func prepareCertificate(_ core: CoreSession) async {
+        do {
+            var pem = Self.pem(try await core.call("mitm.certificate", [:]))
+            if pem == nil {
+                pem = Self.pem(try await core.call("mitm.generateCertificate", [:]))
+                ProbeLog.write("mitm certificate generated")
+            }
+            guard let pem else { throw ProbeError("no certificate in the answer") }
+            try Data(pem.utf8).write(to: AppGroup.caURL, options: .atomic)
+            ProbeLog.write("mitm certificate ready")
+        } catch {
+            ProbeLog.write("mitm certificate failed: \(error)")
+        }
+    }
+
+    private static func pem(_ answer: Any) -> String? {
+        guard let object = answer as? [String: Any] else { return nil }
+        if let pem = object["pem"] as? String { return pem }
+        return (object["certificate"] as? [String: Any])?["pem"] as? String
     }
 
     private func step(_ core: CoreSession, _ method: String, _ params: [String: Any]) async throws {
