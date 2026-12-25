@@ -46,6 +46,7 @@ jobs:
         run: |
           export PATH="$(echo "$PATH" | tr ':' '\n' | grep -vi '/go' | paste -sd: -)"
           ! command -v go
+          export BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios="--target=arm64-apple-ios16.0 -isysroot $(xcrun --sdk iphoneos --show-sdk-path)"
           cargo build --release --locked --target aarch64-apple-ios -p concord-ios --features script
           mkdir -p ../spike/ios/build
           cp target/aarch64-apple-ios/release/libconcord_ios.a ../spike/ios/build/
