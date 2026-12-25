@@ -1,13 +1,17 @@
 import Foundation
 
 /// The user's own profile, imported as it came, with what the probe needs laid over it: no
-/// listening port, resolvers that do not loop back into the tunnel, and, with MITM on, the
-/// bounded limits and the imported modules. Measuring stays the same whatever was imported.
+/// listener or controller of the profile's own, resolvers that do not loop back into the
+/// tunnel, and, with MITM on, the bounded limits and the imported modules. Measuring stays
+/// the same whatever was imported.
 enum ProbeProfile {
     static func compose(mitm: Bool, modules: [ProbeModule]) -> [String: Any] {
-        var patch: [[String: Any]] = [
-            ["op": "replace", "path": "/mixed-port", "value": 0],
+        var patch: [[String: Any]] = closed.map { path, value in
+            ["op": "replace", "path": path, "value": value]
+        }
+        patch += [
             ["op": "delete", "path": "/tun"],
+            ["op": "delete", "path": "/tls/custom-certificates"],
             ["op": "replace", "path": "/dns", "value": dns],
         ]
         if mitm {
@@ -24,6 +28,33 @@ enum ProbeProfile {
         }
         return ["source": ["path": AppGroup.configURL.path], "patch": patch]
     }
+
+    /// What a subscription could open or change beyond its own nodes, closed the way
+    /// FlClashHX's sanitizeSubscriptionConfig and _applyControlAndInbound close it: no port,
+    /// inbound or controller the profile names, and no interface or mark bound to its dials.
+    private static let closed: [(String, Any)] = [
+        ("/mixed-port", 0),
+        ("/port", 0),
+        ("/socks-port", 0),
+        ("/redir-port", 0),
+        ("/tproxy-port", 0),
+        ("/allow-lan", false),
+        ("/listeners", [Any]()),
+        ("/tunnels", [Any]()),
+        ("/ss-config", ""),
+        ("/vmess-config", ""),
+        ("/tuic-server", ["enable": false]),
+        ("/iptables", ["enable": false]),
+        ("/external-controller", ""),
+        ("/external-controller-tls", ""),
+        ("/external-controller-unix", ""),
+        ("/external-controller-pipe", ""),
+        ("/secret", ""),
+        ("/external-ui", ""),
+        ("/external-ui-url", ""),
+        ("/interface-name", ""),
+        ("/routing-mark", 0),
+    ]
 
     private static let dns: [String: Any] = [
         "enable": true,
