@@ -19,7 +19,11 @@ permissions:
 
 jobs:
   probe:
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     env:
       RUSTUP_TOOLCHAIN: "1.100.0"
@@ -97,6 +101,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: FlClashHX-probe-trollstore
+          name: FlClashHX-probe-trollstore-${{ matrix.runner }}
           path: FlClashHX-probe-trollstore.ipa
           retention-days: 7
