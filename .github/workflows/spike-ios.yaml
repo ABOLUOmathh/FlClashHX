@@ -29,6 +29,9 @@ jobs:
       RUSTUP_TOOLCHAIN: "1.100.0"
       # Without it cc builds the C in the core (BoringSSL among it) for the SDK's iOS, 18.5, not 16.0.
       IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+      # The bundle build.yaml embeds: on iOS it is the core's only trust anchors.
+      CA_BUNDLE: cacert-2026-09-25.pem
+      CA_BUNDLE_SHA256: a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505
     steps:
       - uses: actions/checkout@v4
 
@@ -58,6 +61,15 @@ jobs:
           cd concord
           cargo run --locked -q -p concord-proto --example probe_apply -- \
             "$RUNNER_TEMP/apply/apply-plain.json" "$RUNNER_TEMP/apply/apply-mitm.json"
+
+      - name: Fetch CA certificates
+        run: |
+          bundle=concord/assets/ca-certificates.crt
+          curl -fsSL --retry 3 -o "$bundle" "https://curl.se/ca/$CA_BUNDLE"
+          echo "$CA_BUNDLE_SHA256  $bundle" | shasum -a 256 -c -
+          count=$(grep -c 'BEGIN CERTIFICATE' "$bundle" || true)
+          echo "$count certificates in $bundle"
+          test "$count" -ge 100
 
       # Without Go on PATH the tsnet build script only warns and links no Tailscale library.
       - name: Build libconcord_ios.a
@@ -106,6 +118,9 @@ jobs:
           app="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/Probe.app"
           appex="$app/PlugIns/ProbeTunnel.appex"
           test -f "$appex/ProbeTunnel"
+          embedded=$(grep -a -c 'BEGIN CERTIFICATE' "$appex/ProbeTunnel" || true)
+          echo "$embedded certificates in ProbeTunnel"
+          test "$embedded" -ge 100
           ldid -Sentitlements/Tunnel.entitlements "$appex/ProbeTunnel"
           ldid -Sentitlements/App.entitlements "$app/Probe"
           ldid -e "$appex/ProbeTunnel"
