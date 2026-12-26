@@ -566,6 +566,7 @@ struct ProbeView: View {
             }
             Button("分享内核日志") {
                 share = model.shareCopy(of: AppGroup.coreLogURL, as: "core.log")
+                model.message = "内核日志里有访问过的域名，只发给信任的人"
             }
             Button("清空日志", role: .destructive) { model.clearLog() }
                 .disabled(model.connected)

@@ -48,7 +48,7 @@ final class CoreLog {
         var lines = ""
         for entry in entries {
             let level = entry["level"] as? String ?? "?"
-            let text = entry["text"] as? String ?? ""
+            let text = Self.redacted(entry["text"] as? String ?? "")
             let time = (entry["time"] as? NSNumber)?.int64Value ?? 0
             lines += "\(time) \(level) \(text)\n"
             if starting, let file = Self.downloading(text) {
@@ -60,6 +60,21 @@ final class CoreLog {
         }
         guard let data = lines.data(using: .utf8) else { return }
         queue.async { self.append(data) }
+    }
+
+    private static let secrets = [
+        (try? NSRegularExpression(pattern: #"(?<=://)[^/\s@]+@"#), ""),
+        (try? NSRegularExpression(pattern: #"(://[^\s?#]*)\?[^\s#"']*"#), "$1?…"),
+    ]
+
+    /// Subscription links carry their token in the userinfo or the query.
+    private static func redacted(_ text: String) -> String {
+        var text = text
+        for case let (regex?, template) in secrets {
+            let range = NSRange(text.startIndex..., in: text)
+            text = regex.stringByReplacingMatches(in: text, range: range, withTemplate: template)
+        }
+        return text
     }
 
     /// `Can't find <file>, start download` is what the core logs for a geo file a config waits on.
