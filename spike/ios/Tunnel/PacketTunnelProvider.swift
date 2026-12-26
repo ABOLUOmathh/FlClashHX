@@ -4,9 +4,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private static let mtu = 9000
     private static let address = "172.19.0.1"
     private static let dns = "172.19.0.2"
+    /// The core gives a geo download 90 s and takes up to two rounds of them during an apply.
+    private static let applyTimeout: TimeInterval = 200
 
     private var sampler: MemorySampler?
     private var core: CoreSession?
+    private let coreLog = CoreLog()
 
     override func startTunnel(
         options: [String: NSObject]?,
@@ -49,6 +52,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         ProbeLog.write("budget limit=\(shownLimit) margin=\(shownMargin)")
         sampler.start(every: 2)
 
+        NetCheck.udpDNS("114.114.114.114", label: "before-routes")
         let settings = NEPacketTunnelNetworkSettings(tunnelRemoteAddress: "127.0.0.1")
         let ipv4 = NEIPv4Settings(addresses: [Self.address], subnetMasks: ["255.255.255.252"])
         ipv4.includedRoutes = [NEIPv4Route.default()]
@@ -56,6 +60,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         settings.dnsSettings = NEDNSSettings(servers: [Self.dns])
         settings.mtu = NSNumber(value: Self.mtu)
         try await setTunnelNetworkSettings(settings)
+        NetCheck.udpDNS("114.114.114.114", label: "after-routes")
 
         guard let fd = TunnelFD.find() else {
             ProbeLog.write("utun not found in \(TunnelFD.scanned.lowerBound)...\(TunnelFD.scanned.upperBound)")
@@ -75,6 +80,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             "client": ["name": "probe", "version": "0"],
         ])
         try await step(core, "core.init", ["home": AppGroup.container.path])
+        coreLog.open()
+        await coreLog.watch(core, level: "debug")
 
         guard FileManager.default.fileExists(atPath: AppGroup.configURL.path) else {
             ProbeLog.write("config missing")
@@ -83,7 +90,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         if mitm { await prepareCertificate(core) }
         let modules = mitm ? ProbeModules.load() : []
         ProbeLog.write("modules=\(modules.map(\.name))")
-        try await step(core, "config.apply", ProbeProfile.applyParams(mitm: mitm, modules: modules))
+        try await apply(core, ProbeProfile.applyParams(mitm: mitm, modules: modules))
 
         let handle = concord_adopt_fd(fd)
         guard handle != 0 else { throw ProbeError("concord_adopt_fd returned 0") }
@@ -94,6 +101,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             "dns": [Self.dns],
         ])
         try await step(core, "engine.start", [:])
+        coreLog.tunnelUp()
+        Task { [coreLog] in
+            try? await Task.sleep(nanoseconds: 60_000_000_000)
+            await coreLog.watch(core, level: "info")
+        }
         if mitm, !FileManager.default.fileExists(atPath: AppGroup.caURL.path) {
             await prepareCertificate(core)
         }
@@ -129,9 +141,31 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         return (object["certificate"] as? [String: Any])?["pem"] as? String
     }
 
-    private func step(_ core: CoreSession, _ method: String, _ params: [String: Any]) async throws {
+    private func apply(_ core: CoreSession, _ params: [String: Any]) async throws {
+        let started = Date()
+        let ticker = Task { [coreLog] in
+            while !Task.isCancelled {
+                let waited = Int(Date().timeIntervalSince(started))
+                if let file = coreLog.geoFile {
+                    ProbeLog.write("stage geo \(waited)s \(file)")
+                } else {
+                    ProbeLog.write("stage apply \(waited)s")
+                }
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+            }
+        }
+        defer { ticker.cancel() }
+        try await step(core, "config.apply", params, timeout: Self.applyTimeout)
+    }
+
+    private func step(
+        _ core: CoreSession,
+        _ method: String,
+        _ params: [String: Any],
+        timeout: TimeInterval = 30
+    ) async throws {
         do {
-            let result = try await core.call(method, params)
+            let result = try await core.call(method, params, timeout: timeout)
             ProbeLog.write("\(method) ok \(String(describing: result).prefix(200))")
         } catch {
             ProbeLog.write("\(method) failed: \(error)")

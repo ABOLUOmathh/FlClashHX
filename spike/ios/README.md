@@ -12,7 +12,9 @@ limit. The branch is deleted once the numbers are in.
 - `Tunnel/`: the `NEPacketTunnelProvider` that raises its memory limit,
   starts `libconcord_ios.a` and samples its footprint every 2 seconds. It
   applies the imported profile with the probe's DNS, port and MITM limits
-  laid over it (`ProbeProfile.swift`), so runs stay comparable.
+  laid over it (`ProbeProfile.swift`), so runs stay comparable. The core's
+  own log goes to `core.log` (`CoreLog.swift`): debug until a minute after
+  the tunnel is up, info after that.
 - `Check/`: CI writes the tunnel's `config.apply` requests on the macOS host
   (`main.swift`) and reads them with the core's `ConfigApplyParams`
   (`probe_apply.rs`), so a request the core refuses fails before the build.

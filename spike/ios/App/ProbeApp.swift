@@ -66,6 +66,7 @@ final class ProbeModel: ObservableObject {
 
     private var manager: NETunnelProviderManager?
     private var startFailure: String?
+    private var stage: String?
     private var timer: Timer?
     private let defaults = UserDefaults.standard
 
@@ -117,6 +118,8 @@ final class ProbeModel: ObservableObject {
             connected = connection.status != .disconnected && connection.status != .invalid
             if connection.status == .disconnected, let startFailure {
                 status = "启动失败：\(startFailure)"
+            } else if connection.status == .connecting, let stage {
+                status = Self.describe(stage: stage)
             }
         }
     }
@@ -129,6 +132,7 @@ final class ProbeModel: ObservableObject {
         budgetLine = run.last { $0.contains("] budget ") }.map { Self.after("budget ", in: $0) }
         failure = run.last { $0.contains("failed") }.map { Self.after("] ", in: $0) }
         startFailure = run.last { $0.contains("] start failed: ") }.map { Self.after("start failed: ", in: $0) }
+        stage = run.last { $0.contains("] stage ") }.map { Self.after("] stage ", in: $0) }
         peak = run.compactMap { line -> Double? in
             guard let range = line.range(of: "peak=") else { return nil }
             return Double(line[range.upperBound...].prefix { $0.isNumber || $0 == "." })
@@ -350,6 +354,7 @@ final class ProbeModel: ObservableObject {
     func clearLog() {
         guard !connected else { message = "请先停止 VPN 再清空日志"; return }
         try? Data().write(to: AppGroup.logURL)
+        try? Data().write(to: AppGroup.coreLogURL)
         refresh()
     }
 
@@ -392,6 +397,16 @@ final class ProbeModel: ObservableObject {
             return name.removingPercentEncoding ?? name
         }
         return nil
+    }
+
+    /// `geo <n>s <file>` or `apply <n>s`, as the tunnel writes them while the profile loads.
+    private static func describe(stage: String) -> String {
+        let parts = stage.split(separator: " ", maxSplits: 2).map(String.init)
+        let waited = parts.count > 1 ? parts[1].replacingOccurrences(of: "s", with: "") : "?"
+        if parts.first == "geo" {
+            return "连接中：正在下载 GeoIP（\(parts.count > 2 ? parts[2] : "")，已等 \(waited) 秒）"
+        }
+        return "连接中：正在加载配置（已等 \(waited) 秒）"
     }
 
     private static func describe(_ status: NEVPNStatus) -> String {
@@ -548,6 +563,9 @@ struct ProbeView: View {
             }
             Button("分享完整日志") {
                 share = model.shareCopy(of: AppGroup.logURL, as: "probe.log")
+            }
+            Button("分享内核日志") {
+                share = model.shareCopy(of: AppGroup.coreLogURL, as: "core.log")
             }
             Button("清空日志", role: .destructive) { model.clearLog() }
                 .disabled(model.connected)
