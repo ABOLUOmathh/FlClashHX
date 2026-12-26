@@ -64,10 +64,10 @@ final class CoreLog {
 
     private static let secrets = [
         (try? NSRegularExpression(pattern: #"(?<=://)[^/\s@]+@"#), ""),
-        (try? NSRegularExpression(pattern: #"(://[^\s?#]*)\?[^\s#"']*"#), "$1?…"),
+        (try? NSRegularExpression(pattern: #"(://[^/\s?#"']+)[/?#][^\s"']*"#), "$1/…"),
     ]
 
-    /// Subscription links carry their token in the userinfo or the query.
+    /// Only a link's scheme and host are kept: a subscription's token can sit anywhere after.
     private static func redacted(_ text: String) -> String {
         var text = text
         for case let (regex?, template) in secrets {
