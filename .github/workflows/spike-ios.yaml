@@ -118,6 +118,8 @@ jobs:
           app="$RUNNER_TEMP/dd/Build/Products/Release-iphoneos/Probe.app"
           appex="$app/PlugIns/ProbeTunnel.appex"
           test -f "$appex/ProbeTunnel"
+          test -s "$appex/GEOIP.metadb"
+          test -s "$appex/GEOSITE.dat"
           embedded=$(grep -a -c 'BEGIN CERTIFICATE' "$appex/ProbeTunnel" || true)
           echo "$embedded certificates in ProbeTunnel"
           test "$embedded" -ge 100

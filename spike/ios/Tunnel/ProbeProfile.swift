@@ -7,8 +7,16 @@ import Foundation
 enum ProbeProfile {
     /// The whole `config.apply` request: `ApplySource::Compose` is externally tagged and
     /// holds the recipe in its own `compose` field, hence the key twice.
-    static func applyParams(mitm: Bool, modules: [ProbeModule]) -> [String: Any] {
-        ["source": ["compose": ["compose": compose(mitm: mitm, modules: modules)]]]
+    static func applyParams(
+        mitm: Bool,
+        modules: [ProbeModule],
+        selection: [String: String]
+    ) -> [String: Any] {
+        let compose: [String: Any] = [
+            "compose": compose(mitm: mitm, modules: modules),
+            "selection": selection,
+        ]
+        return ["source": ["compose": compose]]
     }
 
     private static func compose(mitm: Bool, modules: [ProbeModule]) -> [String: Any] {

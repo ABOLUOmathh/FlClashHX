@@ -9,9 +9,10 @@ let module = ProbeModule(
     url: "https://example.com/check.sgmodule",
     text: "#!name=check\n[URL Rewrite]\n^https?://ad\\.example\\.com - reject\n"
 )
+let selection = ["Proxy": "node-a"]
 let rounds: [(String, [String: Any])] = [
-    ("plain", ProbeProfile.applyParams(mitm: false, modules: [])),
-    ("mitm", ProbeProfile.applyParams(mitm: true, modules: [module])),
+    ("plain", ProbeProfile.applyParams(mitm: false, modules: [], selection: selection)),
+    ("mitm", ProbeProfile.applyParams(mitm: true, modules: [module], selection: selection)),
 ]
 for (name, params) in rounds {
     let data = try JSONSerialization.data(withJSONObject: params, options: [.sortedKeys])

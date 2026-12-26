@@ -28,6 +28,36 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
     }
 
+    override func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)?) {
+        Task {
+            let reply = await answer(messageData)
+            completionHandler?(try? JSONSerialization.data(withJSONObject: reply))
+        }
+    }
+
+    private static let appMethods: Set<String> = ["proxy.groups", "proxy.select", "delay.test"]
+
+    private func answer(_ message: Data) async -> [String: Any] {
+        guard let request = try? JSONSerialization.jsonObject(with: message) as? [String: Any],
+              let method = request["method"] as? String, Self.appMethods.contains(method)
+        else { return ["error": "不支持的请求"] }
+        guard let core else { return ["error": "内核还没启动"] }
+        let params = request["params"] as? [String: Any] ?? [:]
+        do {
+            let result = try await core.call(method, params)
+            if method == "proxy.select", let group = params["group"] as? String,
+               let proxy = params["proxy"] as? String {
+                ProbeSelections.record(group: group, proxy: proxy)
+                ProbeLog.write("select \(group) -> \(proxy)")
+                // FlClash's default: connections already open would stay on the old node.
+                _ = try? await core.call("connection.close", ["all": true])
+            }
+            return ["result": result]
+        } catch {
+            return ["error": String(describing: error)]
+        }
+    }
+
     override func stopTunnel(
         with reason: NEProviderStopReason,
         completionHandler: @escaping () -> Void
@@ -79,6 +109,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             "protocol": ["min": 1, "max": 1],
             "client": ["name": "probe", "version": "0"],
         ])
+        GeoData.install(into: AppGroup.container)
         try await step(core, "core.init", ["home": AppGroup.container.path])
         coreLog.open()
         await coreLog.watch(core, level: "debug")
@@ -90,7 +121,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         if mitm { await prepareCertificate(core) }
         let modules = mitm ? ProbeModules.load() : []
         ProbeLog.write("modules=\(modules.map(\.name))")
-        try await apply(core, ProbeProfile.applyParams(mitm: mitm, modules: modules))
+        let selection = ProbeSelections.current()
+        ProbeLog.write("selection groups=\(selection.count)")
+        try await apply(
+            core,
+            ProbeProfile.applyParams(mitm: mitm, modules: modules, selection: selection)
+        )
 
         let handle = concord_adopt_fd(fd)
         guard handle != 0 else { throw ProbeError("concord_adopt_fd returned 0") }

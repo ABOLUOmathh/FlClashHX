@@ -63,8 +63,12 @@ final class ProbeModel: ObservableObject {
     @Published var peak: Double?
     @Published var failure: String?
     @Published var pending: PendingInstall?
+    @Published var groups: [ProbeGroup] = []
+    @Published var groupsError: String?
+    @Published var delays: [String: Int] = [:]
+    @Published var testing: Set<String> = []
 
-    private var manager: NETunnelProviderManager?
+    private(set) var manager: NETunnelProviderManager?
     private var startFailure: String?
     private var stage: String?
     private var timer: Timer?
@@ -213,6 +217,7 @@ final class ProbeModel: ObservableObject {
             try data.write(to: AppGroup.configURL, options: .atomic)
             configName = name
             defaults.set(name, forKey: "configName")
+            ProbeSelections.use(profile: name)
             let size = ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file)
             message = "已导入配置：\(name)（\(size)）" + (connected ? "，重新启动 VPN 后生效" : "")
             return true
@@ -438,6 +443,7 @@ struct ProbeView: View {
                     }
                 }
                 vpnSection
+                if model.connected { GroupsSection(model: model) }
                 profileSection
                 moduleSection
                 resultSection

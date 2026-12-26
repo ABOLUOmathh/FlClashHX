@@ -8,13 +8,19 @@ limit. The branch is deleted once the numbers are in.
 - `App/`: a SwiftUI page that imports a profile (subscription link, file,
   clipboard or a file shared to it) and Surge/Loon/Quantumult X modules,
   starts and stops the tunnel, hands out the MITM CA and the log, and shows
-  the measured limit, budget and peak.
+  the measured limit, budget and peak. While the tunnel runs it lists the
+  profile's groups, switches and tests their nodes through the tunnel's app
+  messages (`ProbeGroups.swift`); picks are kept per profile in the app
+  group (`Shared/ProbeSelections.swift`) and sent with each apply.
 - `Tunnel/`: the `NEPacketTunnelProvider` that raises its memory limit,
   starts `libconcord_ios.a` and samples its footprint every 2 seconds. It
   applies the imported profile with the probe's DNS, port and MITM limits
   laid over it (`ProbeProfile.swift`), so runs stay comparable. The core's
   own log goes to `core.log` (`CoreLog.swift`): debug until a minute after
-  the tunnel is up, info after that.
+  the tunnel is up, info after that. Before the core starts, the GeoIP and
+  GeoSite files from `assets/data/` are copied into its home when it has
+  none (`GeoData.swift`), as FlClash does, so a first start downloads
+  nothing.
 - `Check/`: CI writes the tunnel's `config.apply` requests on the macOS host
   (`main.swift`) and reads them with the core's `ConfigApplyParams`
   (`probe_apply.rs`), so a request the core refuses fails before the build.
