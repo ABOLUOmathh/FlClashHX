@@ -24,6 +24,10 @@ limit. The branch is deleted once the numbers are in.
 - `Check/`: CI writes the tunnel's `config.apply` requests on the macOS host
   (`main.swift`) and reads them with the core's `ConfigApplyParams`
   (`probe_apply.rs`), so a request the core refuses fails before the build.
-- `project.yml`: XcodeGen; `.github/workflows/spike-ios.yaml` builds the IPA.
+- `project.yml`: XcodeGen; `.github/workflows/spike-ios.yaml` builds the IPA
+  and fakesigns it with `entitlements/`. Both binaries carry an
+  `application-identifier` and `com.apple.developer.team-identifier` under
+  the same placeholder team: without them `nesessionmanager` drops the app's
+  messages to the tunnel, so the group list never loads.
 
 See `CHECKLIST.md` for the steps on the device.

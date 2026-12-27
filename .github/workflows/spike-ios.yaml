@@ -126,6 +126,13 @@ jobs:
           ldid -Sentitlements/Tunnel.entitlements "$appex/ProbeTunnel"
           ldid -Sentitlements/App.entitlements "$app/Probe"
           ldid -e "$appex/ProbeTunnel"
+          for bundle in "$app" "$appex"; do
+            exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Info.plist")
+            id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$bundle/Info.plist")
+            ldid -e "$bundle/$exe" > "$RUNNER_TEMP/ent.plist"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :application-identifier' "$RUNNER_TEMP/ent.plist")" = "FLCLASHHX0.$id"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.team-identifier' "$RUNNER_TEMP/ent.plist")" = FLCLASHHX0
+          done
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/FlClashHX-probe-trollstore.ipa" Payload)
