@@ -1,4 +1,5 @@
 import NetworkExtension
+import Security
 
 final class PacketTunnelProvider: NEPacketTunnelProvider {
     private static let mtu = 9000
@@ -16,6 +17,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         completionHandler: @escaping (Error?) -> Void
     ) {
         let mitm = (options?["mitm"] as? NSNumber)?.boolValue ?? false
+        ProbeLog.write("---- tunnel start \(Date()) pid=\(getpid()) mitm=\(mitm)")
         Task {
             do {
                 try await run(mitm: mitm)
@@ -35,13 +37,17 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
     }
 
-    private static let appMethods: Set<String> = ["proxy.groups", "proxy.select", "delay.test"]
+    private static let appMethods: Set<String> = [
+        "proxy.groups", "proxy.select", "delay.test", "mitm.moduleStatus", "mitm.fetchModule",
+    ]
 
     private func answer(_ message: Data) async -> [String: Any] {
         guard let request = try? JSONSerialization.jsonObject(with: message) as? [String: Any],
-              let method = request["method"] as? String, Self.appMethods.contains(method)
+              let method = request["method"] as? String,
+              Self.appMethods.contains(method) || method == "probe.caTrust"
         else { return ["error": "不支持的请求"] }
         guard let core else { return ["error": "内核还没启动"] }
+        if method == "probe.caTrust" { return await CATrust.check(core) }
         let params = request["params"] as? [String: Any] ?? [:]
         do {
             let result = try await core.call(method, params)
@@ -63,7 +69,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         completionHandler: @escaping () -> Void
     ) {
         ProbeLog.write("stop reason=\(reason.rawValue) footprint=\(MemorySampler.footprint() >> 20)MiB")
-        completionHandler()
+        Task {
+            if let core { _ = try? await core.call("engine.stop", [:], timeout: 3) }
+            ProbeLog.write("stopped, exiting")
+            completionHandler()
+            // A core left running in this process could hold the next start back.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { exit(0) }
+        }
     }
 
     private func run(mitm: Bool) async throws {
@@ -123,9 +135,15 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         ProbeLog.write("modules=\(modules.map(\.name))")
         let selection = ProbeSelections.current()
         ProbeLog.write("selection groups=\(selection.count)")
+        if mitm {
+            let limits = ProbeProfile.limits(budget: options.memory_limit)
+            ProbeLog.write("mitm limits \(limits["max-body-size"] ?? 0)/\(limits["body-buffer"] ?? 0)/\(limits["script-memory"] ?? 0)")
+        }
         try await apply(
             core,
-            ProbeProfile.applyParams(mitm: mitm, modules: modules, selection: selection)
+            ProbeProfile.applyParams(
+                mitm: mitm, modules: modules, selection: selection, budget: options.memory_limit
+            )
         )
 
         let handle = concord_adopt_fd(fd)
@@ -146,11 +164,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             await prepareCertificate(core)
         }
         if !modules.isEmpty {
-            // Off the start path: the system gives up on a tunnel that takes too long to come up.
-            Task { [self] in
-                try? await step(core, "mitm.fetchModule", [:])
-                try? await step(core, "mitm.moduleStatus", [:])
-            }
+            Task { await ModuleRetry.watch(core) }
         }
     }
 

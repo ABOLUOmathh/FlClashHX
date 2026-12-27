@@ -12,6 +12,8 @@ limit. The branch is deleted once the numbers are in.
   profile's groups, switches and tests their nodes through the tunnel's app
   messages (`ProbeGroups.swift`); picks are kept per profile in the app
   group (`Shared/ProbeSelections.swift`) and sent with each apply.
+  `ProbeMitm.swift` shows each module's files and the CA's trust, and restarts
+  the tunnel once the MITM switch or the modules change while it runs.
 - `Tunnel/`: the `NEPacketTunnelProvider` that raises its memory limit,
   starts `libconcord_ios.a` and samples its footprint every 2 seconds. It
   applies the imported profile with the probe's DNS, port and MITM limits
@@ -20,7 +22,11 @@ limit. The branch is deleted once the numbers are in.
   the tunnel is up, info after that. Before the core starts, the GeoIP and
   GeoSite files from `assets/data/` are copied into its home when it has
   none (`GeoData.swift`), as FlClash does, so a first start downloads
-  nothing.
+  nothing. The MITM limits follow the budget: with the raised TrollStore
+  limit a script reads bodies up to 8 MiB, else 1 MiB as a certificate build
+  would have to. `CATrust.swift` judges the CA as the system does, on a leaf
+  the core issues; `ModuleRetry.swift` asks again for modules' missing files.
+  A stop ends the core and the process, so the next start is a fresh one.
 - `Check/`: CI writes the tunnel's `config.apply` requests on the macOS host
   (`main.swift`) and reads them with the core's `ConfigApplyParams`
   (`probe_apply.rs`), so a request the core refuses fails before the build.

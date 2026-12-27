@@ -1,3 +1,4 @@
+import CryptoKit
 import NetworkExtension
 import SwiftUI
 import UIKit
@@ -50,7 +51,9 @@ final class ProbeModel: ObservableObject {
     @Published var status = "未安装"
     @Published var connected = false
     @Published var log = ""
-    @Published var mitm = false
+    @Published var mitm: Bool {
+        didSet { defaults.set(mitm, forKey: "mitm") }
+    }
     @Published var configName: String?
     @Published var subscriptionURL: String
     @Published var moduleURL = ""
@@ -67,10 +70,16 @@ final class ProbeModel: ObservableObject {
     @Published var groupsError: String?
     @Published var delays: [String: Int] = [:]
     @Published var testing: Set<String> = []
+    @Published var moduleStates: [ProbeModuleState] = []
+    @Published var moduleError: String?
+    @Published var caTrust: String?
+    @Published var restarting = false
+    @Published private(set) var vpnStatus = NEVPNStatus.invalid
 
     private(set) var manager: NETunnelProviderManager?
     private var startFailure: String?
     private var stage: String?
+    private var runStarted: Date?
     private var timer: Timer?
     private let defaults = UserDefaults.standard
 
@@ -79,7 +88,31 @@ final class ProbeModel: ObservableObject {
     init() {
         subscriptionURL = UserDefaults.standard.string(forKey: "subscription") ?? ""
         configName = UserDefaults.standard.string(forKey: "configName")
+        mitm = UserDefaults.standard.bool(forKey: "mitm")
         modules = ProbeModules.load()
+    }
+
+    /// When the user last asked for a start, kept across launches of the app.
+    private var startRequested: Date? {
+        get {
+            let stamp = defaults.double(forKey: "startRequested")
+            return stamp > 0 ? Date(timeIntervalSince1970: stamp) : nil
+        }
+        set { defaults.set(newValue?.timeIntervalSince1970 ?? 0, forKey: "startRequested") }
+    }
+
+    /// The MITM switch and the modules, as one value to compare with what the tunnel started with.
+    private var settings: String {
+        let encoded = (try? JSONEncoder().encode(modules)) ?? Data()
+        let digest = SHA256.hash(data: encoded).map { String(format: "%02x", $0) }.joined()
+        return "\(mitm)|\(digest)"
+    }
+
+    var runningMitm: Bool { defaults.string(forKey: "startedWith")?.hasPrefix("true|") == true }
+
+    var needsRestart: Bool {
+        vpnStatus == .connected && !restarting
+            && defaults.string(forKey: "startedWith").map { $0 != settings } == true
     }
 
     private var documentsConfig: URL {
@@ -118,20 +151,55 @@ final class ProbeModel: ObservableObject {
             summarize([])
         }
         if let connection = manager?.connection {
+            vpnStatus = connection.status
             status = Self.describe(connection.status)
             connected = connection.status != .disconnected && connection.status != .invalid
-            if connection.status == .disconnected, let startFailure {
+            if connection.status == .disconnected, runIsCurrent, let startFailure {
                 status = "启动失败：\(startFailure)"
-            } else if connection.status == .connecting, let stage {
-                status = Self.describe(stage: stage)
+            } else if connection.status == .connecting {
+                status = connectingText()
             }
         }
     }
+
+    /// Whether the last run in the log began after the last start the user asked for: the
+    /// system may take a while to launch the tunnel, and until then the log is the old run's.
+    private var runIsCurrent: Bool {
+        guard let runStarted, let startRequested else { return startRequested == nil }
+        return runStarted >= startRequested.addingTimeInterval(-2)
+    }
+
+    private func connectingText() -> String {
+        let waited = Int(Date().timeIntervalSince(startRequested ?? Date()))
+        var doing = "等待系统拉起隧道"
+        if runIsCurrent {
+            doing = "正在加载配置"
+            if let stage, stage.hasPrefix("geo ") {
+                doing = "正在下载 GeoIP（\(stage.split(separator: " ").dropFirst(2).joined(separator: " "))）"
+            }
+        }
+        var text = "连接中：\(doing)（已等 \(waited) 秒）"
+        if waited >= 30 {
+            text += "\n等太久了：点“停止”，等状态变成“已断开”后再启动。"
+        }
+        return text
+    }
+
+    private static let logTime: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss Z"
+        return formatter
+    }()
 
     /// The numbers the probe is for, from the last run in the log.
     private func summarize(_ lines: [Substring]) {
         let start = lines.lastIndex { $0.contains("---- tunnel start") } ?? lines.startIndex
         let run = lines[start...]
+        runStarted = run.first.flatMap { (line: Substring) -> Date? in
+            guard let range = line.range(of: "---- tunnel start ") else { return nil }
+            return Self.logTime.date(from: String(line[range.upperBound...].prefix(25)))
+        }
         limitLine = run.last { $0.contains("] limit ") }.map { Self.after("limit ", in: $0) }
         budgetLine = run.last { $0.contains("] budget ") }.map { Self.after("budget ", in: $0) }
         failure = run.last { $0.contains("failed") }.map { Self.after("] ", in: $0) }
@@ -189,6 +257,14 @@ final class ProbeModel: ObservableObject {
         if manager == nil { await install() }
         guard let manager else { return }
         guard hasConfig else { message = "请先导入配置"; return }
+        guard manager.connection.status != .disconnecting else {
+            message = "上一次的 VPN 还在断开，等状态变成“已断开”后再启动"
+            return
+        }
+        startRequested = Date()
+        defaults.set(settings, forKey: "startedWith")
+        caTrust = nil
+        moduleStates = []
         do {
             try manager.connection.startVPNTunnel(options: ["mitm": NSNumber(value: mitm)])
         } catch {
@@ -263,6 +339,7 @@ final class ProbeModel: ObservableObject {
         guard let text = String(data: data, encoding: .utf8),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { message = "模块内容为空或不是文本"; return }
+        guard !Self.looksLikeWebPage(data) else { message = "不是模块文件：内容是网页（HTML）"; return }
         let name = Self.moduleName(text) ?? fallbackName
         let replaced = modules.contains { $0.name == name }
         var list = modules.filter { $0.name != name }
@@ -272,18 +349,33 @@ final class ProbeModel: ObservableObject {
             modules = list
             message = (replaced ? "已替换同名模块：" : "已添加模块：") + name
                 + (mitm ? "" : "（打开“开启 MITM”后才会生效）")
+                + (connected ? "，重启 VPN 后生效" : "")
         } catch {
             message = "保存模块失败：\(error.localizedDescription)"
         }
     }
 
+    /// Some sites hand a module only to the app they name: the others get a web page.
+    private static let moduleAgents = ["Surge iOS/3000", "Quantumult%20X/1.5.0", "Loon/3.2.1"]
+
+    static func looksLikeWebPage(_ data: Data) -> Bool {
+        let head = String(decoding: data.prefix(1024), as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return head.hasPrefix("<!doctype html") || head.hasPrefix("<html") || head.contains("<head>")
+    }
+
     func downloadModule() async {
         let raw = moduleURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = Self.webURL(raw) else { message = "模块链接无效"; return }
-        guard let fetched = await fetch(url, agent: nil) else { return }
-        let data = fetched.0
-        addModule(data, source: raw, fallbackName: url.deletingPathExtension().lastPathComponent)
-        moduleURL = ""
+        for agent in Self.moduleAgents {
+            guard let fetched = await fetch(url, agent: agent) else { return }
+            if Self.looksLikeWebPage(fetched.0) { continue }
+            addModule(fetched.0, source: raw, fallbackName: url.deletingPathExtension().lastPathComponent)
+            moduleURL = ""
+            return
+        }
+        message = "不是模块文件：用 Surge、圈X、Loon 的身份下载，服务器返回的都是网页。"
+            + "请换成模块的原始链接（.sgmodule、.plugin、.conf 等）。"
     }
 
     func removeModules(at offsets: IndexSet) {
@@ -404,16 +496,6 @@ final class ProbeModel: ObservableObject {
         return nil
     }
 
-    /// `geo <n>s <file>` or `apply <n>s`, as the tunnel writes them while the profile loads.
-    private static func describe(stage: String) -> String {
-        let parts = stage.split(separator: " ", maxSplits: 2).map(String.init)
-        let waited = parts.count > 1 ? parts[1].replacingOccurrences(of: "s", with: "") : "?"
-        if parts.first == "geo" {
-            return "连接中：正在下载 GeoIP（\(parts.count > 2 ? parts[2] : "")，已等 \(waited) 秒）"
-        }
-        return "连接中：正在加载配置（已等 \(waited) 秒）"
-    }
-
     private static func describe(_ status: NEVPNStatus) -> String {
         switch status {
         case .invalid: return "未安装"
@@ -442,8 +524,10 @@ struct ProbeView: View {
                         Button("知道了") { model.message = nil }
                     }
                 }
+                if model.needsRestart { RestartBanner(model: model) }
                 vpnSection
                 if model.connected { GroupsSection(model: model) }
+                if model.connected, model.runningMitm { MitmStatusSection(model: model) }
                 profileSection
                 moduleSection
                 resultSection
@@ -486,7 +570,6 @@ struct ProbeView: View {
         Section {
             LabeledContent("状态", value: model.status)
             Toggle("开启 MITM 和脚本", isOn: $model.mitm)
-                .disabled(model.connected)
             if model.connected {
                 Button("停止", role: .destructive) { model.stop() }
             } else {
@@ -497,7 +580,7 @@ struct ProbeView: View {
         } header: {
             Text("VPN")
         } footer: {
-            Text("MITM 开关要在启动前选好；第 1 轮关着测，第 2 轮打开再测。")
+            Text("运行中改了 MITM 开关或模块，要重启 VPN 才生效，上面会出现重启按钮。")
         }
     }
 
@@ -545,13 +628,14 @@ struct ProbeView: View {
             }
             Button("导出 MITM 证书") {
                 share = model.shareCopy(of: AppGroup.caURL, as: "FlClashHX-Probe-CA.crt")
+                model.message = "证书安装步骤：\n" + ProbeModel.caSteps
             }
             .disabled(!model.hasCA)
         } header: {
             Text("MITM 模块")
         } footer: {
-            Text("模块只在开启 MITM 时生效，左滑可删除。证书在第一次开启 MITM 启动后生成；"
-                + "导出存到“文件”后点开安装，再到“设置 → 通用 → 关于本机 → 证书信任设置”里开启完全信任。")
+            Text("模块只在开启 MITM 时生效，左滑可删除。证书在第一次开启 MITM 启动后生成。\n"
+                + ProbeModel.caSteps)
         }
     }
 

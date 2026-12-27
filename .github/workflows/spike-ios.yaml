@@ -60,7 +60,8 @@ jobs:
           cp spike/ios/Check/probe_apply.rs concord/crates/proto/examples/
           cd concord
           cargo run --locked -q -p concord-proto --example probe_apply -- \
-            "$RUNNER_TEMP/apply/apply-plain.json" "$RUNNER_TEMP/apply/apply-mitm.json"
+            "$RUNNER_TEMP/apply/apply-plain.json" "$RUNNER_TEMP/apply/apply-mitm.json" \
+            "$RUNNER_TEMP/apply/apply-mitm-tight.json"
 
       - name: Fetch CA certificates
         run: |

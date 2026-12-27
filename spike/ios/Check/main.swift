@@ -10,9 +10,11 @@ let module = ProbeModule(
     text: "#!name=check\n[URL Rewrite]\n^https?://ad\\.example\\.com - reject\n"
 )
 let selection = ["Proxy": "node-a"]
+let raised: UInt64 = 184 << 20
 let rounds: [(String, [String: Any])] = [
-    ("plain", ProbeProfile.applyParams(mitm: false, modules: [], selection: selection)),
-    ("mitm", ProbeProfile.applyParams(mitm: true, modules: [module], selection: selection)),
+    ("plain", ProbeProfile.applyParams(mitm: false, modules: [], selection: selection, budget: raised)),
+    ("mitm", ProbeProfile.applyParams(mitm: true, modules: [module], selection: selection, budget: raised)),
+    ("mitm-tight", ProbeProfile.applyParams(mitm: true, modules: [module], selection: selection, budget: 0)),
 ]
 for (name, params) in rounds {
     let data = try JSONSerialization.data(withJSONObject: params, options: [.sortedKeys])

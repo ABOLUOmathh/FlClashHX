@@ -10,16 +10,21 @@ enum ProbeProfile {
     static func applyParams(
         mitm: Bool,
         modules: [ProbeModule],
-        selection: [String: String]
+        selection: [String: String],
+        budget: UInt64
     ) -> [String: Any] {
         let compose: [String: Any] = [
-            "compose": compose(mitm: mitm, modules: modules),
+            "compose": compose(mitm: mitm, modules: modules, limits: limits(budget: budget)),
             "selection": selection,
         ]
         return ["source": ["compose": compose]]
     }
 
-    private static func compose(mitm: Bool, modules: [ProbeModule]) -> [String: Any] {
+    private static func compose(
+        mitm: Bool,
+        modules: [ProbeModule],
+        limits: [String: Any]
+    ) -> [String: Any] {
         var patch: [[String: Any]] = closed.map { path, value in
             ["op": "replace", "path": path, "value": value]
         }
@@ -86,15 +91,20 @@ enum ProbeProfile {
         "nameserver": ["https://223.5.5.5/dns-query", "https://doh.pub/dns-query"],
     ]
 
-    /// Every limit is set: zero or less would fall back to the desktop defaults.
-    private static let limits: [String: Any] = [
-        "script-concurrency": 1,
-        "max-body-size": 1_048_576,
-        "body-buffer": 2_097_152,
-        "script-memory": 16_777_216,
-        "certificate-cache": 64,
-        "max-sessions": 64,
-        "capture-entries": 1,
-        "capture-bytes": 65536,
-    ]
+    static let roomy: UInt64 = 128 << 20
+
+    /// None is zero (the desktop defaults); only a raised limit reads YouTube's answers whole.
+    static func limits(budget: UInt64) -> [String: Any] {
+        let body = budget >= roomy ? 8 << 20 : 1 << 20
+        return [
+            "script-concurrency": 1,
+            "max-body-size": body,
+            "body-buffer": 2 * body,
+            "script-memory": budget >= roomy ? 12 * body : 16 << 20,
+            "certificate-cache": 64,
+            "max-sessions": 64,
+            "capture-entries": 1,
+            "capture-bytes": 65536,
+        ]
+    }
 }

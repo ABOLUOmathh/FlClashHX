@@ -34,7 +34,7 @@ final class MemorySampler {
     private let started = Date()
 
     init(logURL: URL) {
-        ProbeLog.write("---- tunnel start \(Date()) log=\(logURL.lastPathComponent)")
+        ProbeLog.write("sampling to \(logURL.lastPathComponent)")
     }
 
     func start(every interval: TimeInterval) {
