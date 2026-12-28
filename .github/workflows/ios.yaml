@@ -1,0 +1,124 @@
+name: ios
+
+on:
+  push:
+    branches:
+      - feat/ios
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+  LDID_VERSION: v2.1.5-procursus8
+
+jobs:
+  trollstore:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Several pools: the hosted macOS runners are often out of capacity.
+        runner: [macos-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app 2>/dev/null || sudo xcode-select -s /Applications/Xcode_26.2.app 2>/dev/null || true
+          xcodebuild -version
+
+      - name: Setup Rust toolchains
+        run: |
+          channel() { sed -n 's/^channel = "\(.*\)"$/\1/p' "$1/rust-toolchain.toml"; }
+          for toolchain in "$(channel concord)" "$(channel plugins/native/rust)"; do
+            for i in 1 2 3 4 5; do
+              rustup toolchain install "$toolchain" --profile minimal --target aarch64-apple-ios && continue 2
+              sleep 5
+            done
+            echo "::error::Rust $toolchain did not install after 5 attempts"
+            exit 1
+          done
+          echo "CORE_TOOLCHAIN=$(channel concord)" >> "$GITHUB_ENV"
+          echo "CORE_COMMIT=$(git -C concord rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Restore the core xcframework
+        id: core
+        uses: actions/cache@v4
+        with:
+          path: ios/Frameworks/ConcordIos.xcframework
+          key: ios-core-${{ env.CORE_COMMIT }}-${{ env.CORE_TOOLCHAIN }}-${{ hashFiles('tool/ios/build_core.sh', 'ios/Shared/concord_ios.h', '.github/workflows/build.yaml') }}
+
+      - name: Build the core xcframework
+        if: steps.core.outputs.cache-hit != 'true'
+        run: bash tool/ios/build_core.sh ios/Frameworks
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Build the app
+        run: |
+          flutter --version
+          flutter pub get
+          flutter build ios --release --no-codesign
+
+      - name: Install ldid
+        run: |
+          case "$(uname -m)" in
+            arm64) asset=ldid_macosx_arm64; sum=99b8c3052c188184e259b9c512f8ceb7c40ca89e44c99bb96b38c4bd635ff4df ;;
+            x86_64) asset=ldid_macosx_x86_64; sum=d15baf446b7908b202210f3d852e8ba794c6fba4d7f83fe55f9db89b2a2ff9f6 ;;
+            *) echo "unsupported runner arch $(uname -m)"; exit 1 ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/bin/ldid" \
+            "https://github.com/ProcursusTeam/ldid/releases/download/${LDID_VERSION}/${asset}"
+          echo "${sum}  $RUNNER_TEMP/bin/ldid" | shasum -a 256 -c -
+          chmod +x "$RUNNER_TEMP/bin/ldid"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Check, fakesign and package the IPA
+        run: |
+          app=build/ios/iphoneos/Runner.app
+          exe="$app/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+          id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+          test "$id" = io.github.aboluomathh.flclashhx
+          # Dart looks these up in the app with DynamicLibrary.process().
+          for symbol in concord_init_dart_api concord_open concord_send concord_close concord_start; do
+            nm -gU "$exe" | grep -q " _${symbol}$" || { echo "::error::$exe does not export _$symbol"; exit 1; }
+          done
+          embedded=$(grep -a -c 'BEGIN CERTIFICATE' "$exe" || true)
+          echo "$embedded certificates in $exe"
+          test "$embedded" -ge 100
+          for framework in "$app"/Frameworks/*.framework; do
+            ldid -S "$framework/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$framework/Info.plist")"
+          done
+          ldid -Sios/Runner/Runner.entitlements "$exe"
+          ldid -e "$exe" > "$RUNNER_TEMP/ent.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :application-identifier' "$RUNNER_TEMP/ent.plist")" = "FLCLASHHX0.$id"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.team-identifier' "$RUNNER_TEMP/ent.plist")" = FLCLASHHX0
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/FlClashHX-ios-trollstore.ipa" Payload)
+          ls -lh "$GITHUB_WORKSPACE/FlClashHX-ios-trollstore.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlClashHX-ios-trollstore-${{ matrix.runner }}
+          path: FlClashHX-ios-trollstore.ipa
+          retention-days: 7
