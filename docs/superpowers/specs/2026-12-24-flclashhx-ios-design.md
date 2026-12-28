@@ -80,11 +80,16 @@
 ```
 
 - **App 和扩展之间的通信**直接用 Concord 已有的“内核在扩展里监听、App 去连接”方式：
-  - 扩展调用 `concord_listen(path, token)`，在 App Group 目录里开一个 Unix socket；
-  - 每次启动隧道时由 App 生成新的令牌，随启动参数传给扩展；
-  - Dart 端复用桌面端已有的 `SocketFrameChannel` 和 `IpcHandshake`。
+  - 扩展调用 `concord_listen(path, token)`，在 App Group 目录里开一个 Unix socket。路径要在 103 字节以内，App Group 目录约 85 字节，所以 socket 用很短的文件名。
+  - 令牌是 32 位十六进制数，由 App 第一次启动时生成，存进 App 和扩展共享的钥匙串。不能只随启动参数传：从系统“设置 → VPN”、按需连接或开机后拉起的隧道没有启动参数。
+  - **共享钥匙串在证书版重签后可能不可用（用户提醒）。** 第 3 阶段要在 Sideloadly、ESign、LCsign 重签后再确认。不可用时退回到 App Group 目录里的令牌文件：这个目录只有 App 和扩展能读。
+  - Dart 端用 `dart:io` 直接连 Unix socket，之上复用桌面端已有的 `SocketFrameChannel`。桌面端的 `IpcHandshake` 现在只有应答方，iOS 要补上发起方：内核在 `concord_listen` 里是应答方。
+  - App 退到后台时连接可能断开，内核在扩展里照常运行，App 回到前台后重连。
+  - 不用 `sendProviderMessage`：它只能一问一答，没有事件流。
 - **开关隧道**用 `NETunnelProviderManager`：由一个 Swift 写的 iOS 平台插件实现，在 Dart 端接到现有的 `CoreController`，作为新的 iOS 分支。
 - **配置和模块文件**放在 App Group 共享目录里。扩展启动时就能读到，所以 App 不在前台时隧道也能独立启动。
+- **独立启动：** App 每次下发配置时，把这次 `config.apply` 的参数和隧道的网络设置（路由、DNS、MTU）存一份进 App Group。扩展启动时按这份记录加载，App 连上后发现版本不同再重新下发。第 0 阶段的探路包已经这样从 App Group 加载过配置。
+- **扩展自己记下启动时用的设置**（第 0 阶段验证过）：App 用这份记录判断运行中的隧道要不要重启。没有记录时，比如旧版拉起的隧道，也提示重启。
 
 ### 5.2 Concord 侧的改动（hx-dev）
 
@@ -149,6 +154,8 @@
 | 会话上限 | 64 | 64 |
 | 抓包 | 1 条，64 KiB | 1 条，64 KiB |
 
+**严格档的真机验证：** 第 0 阶段补测一轮。在巨魔包里关掉放宽内存上限，内存上限保持系统给扩展的值，MITM 用严格档限额，看峰值离上限还有多远、会不会被系统杀掉。结果出来后补进这里。
+
 **取舍：**
 
 - **证书版保守：** 证书版只有约 50 MiB，第 2 轮的峰值已经到 27 MiB。再给一次 8 MiB 的报文，加上解码和脚本里的副本，就可能被系统杀掉，所以严格档保持 1 MiB。代价是 YouTube 这类大响应会被跳过：请求原样放行，广告可能漏出来，日志会写明跳过原因、报文长度和 Content-Encoding。证书版要在界面或说明里告诉用户这一点。
@@ -175,6 +182,10 @@
   - **要兼容的重签工具（用户决定）：** Sideloadly、ESign 和 LCsign 是必测组合（三个都是用户常用的工具）。App 和扩展在运行时从自身签名的权限里读取实际的 App Group，读不到时退回到按 Bundle ID 推算的约定名称，并在界面上提示重签可能有问题。其他工具（AltStore、zsign 等）尽量兼容，但不列入必测。
 - **内置根证书（第 0 阶段发现）：** Concord 在 iOS 上读不到系统根证书，只信任编译时嵌入的 `concord/assets/ca-certificates.crt`。这个文件在仓库里是空的占位文件，所以 iOS 构建必须像 `build.yaml` 那样先取回固定版本的证书包（`CA_BUNDLE` 加 sha256 校验）。证书包为空时构建要直接失败，否则 GeoIP 下载、带 TLS 的节点和订阅下载都会报 UnknownIssuer。
 - **权限文件（第 0 阶段发现）：** App 和扩展的权限都必须带 `application-identifier` 和 `com.apple.developer.team-identifier`，值与 Bundle ID 对应。缺了这两项，nesessionmanager 会丢弃 App 发给扩展的消息（`sendProviderMessage`），策略组读不出来。巨魔版用占位团队号，证书版由签名替换成真实值。
+- **内核静态库的构建（第 1 阶段定）：** 由脚本用 cargo 预先编译，打包成 xcframework，扩展直接链接，不在 Xcode 的构建阶段里调用 cargo。
+  - 脚本做的事：开启 `script` 特性；设置 `IPHONEOS_DEPLOYMENT_TARGET=16.0`；给 QuickJS 的 bindgen 指定 iPhoneOS 的系统头文件目录；取回根证书包并校验，取不到就失败。
+  - CI 按内核子模块的提交号缓存这个 xcframework。只改 Dart 或 Swift 的构建可以跳过 20 多分钟的 Rust 编译，这在 macOS 机器紧张时最管用。
+  - App 本体不链接内核：内核只在扩展里运行。现有构建钩子在 iOS 上要跳过内核，`native` 插件里只能在桌面用的部分也要跳过。
 - 使用独立的 Bundle ID 前缀，可以和 SFI-HX 同时安装。
 - 最低版本 iOS 16.0，设备支持 iPhone 和 iPad。
 - 发布说明保持现有规则：英文加中文，不出现私有协议名。
