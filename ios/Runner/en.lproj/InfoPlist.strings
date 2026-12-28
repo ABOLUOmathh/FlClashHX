@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "Scan a QR code to import a profile or a node.";
+"NSPhotoLibraryUsageDescription" = "Pick an image with a QR code to import a profile or a node.";

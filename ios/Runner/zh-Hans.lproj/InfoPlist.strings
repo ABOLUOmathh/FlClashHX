@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "扫描二维码以导入配置或节点。";
+"NSPhotoLibraryUsageDescription" = "选择带二维码的图片以导入配置或节点。";
