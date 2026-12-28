@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/plugins/ios_tunnel.dart';
 
 import 'api/errors.dart';
 import 'desktop/launch_policy.dart';
@@ -39,6 +40,14 @@ String _message(Object error, AppLocalizations appLocalizations) {
   return networkErrorMessage(error, appLocalizations) ??
       coreLaunchBlockedMessage(error, appLocalizations) ??
       switch (error) {
+        IosTunnelException(permissionDenied: true) =>
+          appLocalizations.iosTunnelPermissionDenied,
+        IosTunnelException(code: 'home_not_shared') =>
+          appLocalizations.iosTunnelHomeNotShared,
+        IosTunnelException(code: 'timeout') =>
+          appLocalizations.iosTunnelStartFailed(appLocalizations.timeout),
+        IosTunnelException(:final code, :final message) =>
+          appLocalizations.iosTunnelStartFailed(message ?? code),
         AgeSecretKeyRequiredException() =>
           appLocalizations.ageSecretKeyRequiredTip,
         ReleaseNotVerifiedException() => appLocalizations.updateNotVerified,

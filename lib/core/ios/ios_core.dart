@@ -59,6 +59,7 @@ final class IosCore extends CoreBackend {
   /// to be asked again.
   Stream<void> get reattached => _reattached.stream;
 
+  @override
   bool get carriesTraffic => _tunnel != null;
 
   @override

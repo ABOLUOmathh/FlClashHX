@@ -5303,16 +5303,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mitmTrustNotGenerated => '생성되지 않음';
 
   @override
-  String get iosVpnPendingTip =>
-      'VPN은 다음 iOS 빌드에서 지원됩니다. 프로필 가져오기와 편집은 지금 사용할 수 있습니다.';
-
-  @override
   String get iosNetworkAccessTip =>
       '\"무선 데이터 사용 허용\" 확인이 표시되면 \"WLAN 및 셀룰러 데이터\"를 선택하세요.';
 
   @override
   String get iosTunnelPermissionDenied =>
       '연결하려면 VPN 구성 추가를 허용해야 합니다. 시작을 다시 탭하면 다시 묻습니다.';
+
+  @override
+  String get iosTunnelHomeNotShared =>
+      '앱 데이터를 공유 폴더로 옮기지 못해 아직 VPN에 연결할 수 없습니다. 앱을 다시 시작한 뒤 다시 시도하세요.';
 
   @override
   String iosTunnelStartFailed(String reason) {

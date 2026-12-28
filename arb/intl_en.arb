@@ -1821,9 +1821,9 @@
   "mitmNoCertificateTip": "Decrypting HTTPS needs a root certificate that FlClashHX generates on this device.",
   "generate": "Generate",
   "mitmTrustNotGenerated": "Not generated",
-  "iosVpnPendingTip": "The VPN comes in the next iOS build. Profiles can already be imported and edited.",
   "iosNetworkAccessTip": "If iOS asks whether FlClashHX may use wireless data, choose WLAN & Cellular Data.",
   "iosTunnelPermissionDenied": "Connecting needs the VPN configuration allowed. Tap start again to be asked once more.",
+  "iosTunnelHomeNotShared": "The app data didn't move into the shared folder, so the VPN can't connect yet. Restart the app and try again.",
   "iosTunnelStartFailed": "The VPN didn't start: {reason}",
   "@iosTunnelStartFailed": {
     "placeholders": {

@@ -48,7 +48,7 @@ class OutboundIpProbe extends _$OutboundIpProbe
         : target;
     final kept = state.entryOf(target).kept;
     final core = ref.read(coreHandlerProvider);
-    final result = proxyName == directOutbound && !core.startsVpn
+    final result = proxyName == directOutbound && !core.carriesTraffic
         ? (await ref.read(systemOutboundIpLookupProvider)()).copyWith(
             coreEpoch: route.coreEpoch,
             routeVersion: route.routeVersion,

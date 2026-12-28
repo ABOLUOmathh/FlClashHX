@@ -297,7 +297,7 @@ void main() {
     'a Core that carries no traffic leaves the address to the system',
     () async {
       answer(_answer);
-      when(() => mocks.backend.startsVpn).thenReturn(false);
+      when(() => mocks.backend.carriesTraffic).thenReturn(false);
       final container = build(
         proxied: false,
         overrides: [

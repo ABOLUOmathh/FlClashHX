@@ -34,14 +34,21 @@ void main() {
 
   late ProviderContainer container;
 
-  void useContainer({bool routeSynced = false}) {
+  void useContainer({
+    bool routeSynced = false,
+    void Function(bool running)? setRunning,
+    bool connected = false,
+  }) {
     final mocks = coreMocks();
-    when(() => mocks.backend.startsVpn).thenReturn(false);
+    when(() => mocks.backend.carriesTraffic).thenReturn(false);
+    when(() => mocks.api.watchRoute()).thenAnswer((_) => const Stream.empty());
     container = ProviderContainer(
       overrides: [
         initProvider.overrideWithBuild((_, _) => true),
         profilesProvider.overrideWith(TestProfiles.new),
         coreHandlerProvider.overrideWithValue(mocks.controller),
+        if (setRunning != null)
+          setupActionProvider.overrideWith(() => _AskedSetup(setRunning)),
         systemOutboundIpLookupProvider.overrideWithValue(
           () async => const OutboundIpResult(error: probeErrorTimeout),
         ),
@@ -58,6 +65,9 @@ void main() {
       ],
     );
     globalState.container = container;
+    if (connected) {
+      container.read(coreStatusProvider.notifier).value = CoreStatus.connected;
+    }
   }
 
   setUp(useContainer);
@@ -79,34 +89,21 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets(
-    'the start button on an iPhone says for five seconds that the VPN '
-    'comes later',
-    (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      await pumpPhone(tester, const Size(390, 844));
+  testWidgets('the start button on an iPhone asks for the vpn', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final asked = <bool>[];
+    container.dispose();
+    useContainer(setRunning: asked.add, connected: true);
+    await pumpPhone(tester, const Size(390, 844));
 
-      await tester.tap(find.bySemanticsLabel(currentAppLocalizations.start));
-      for (var waited = 0; waited < 4500; waited += 300) {
-        await tester.pump(const Duration(milliseconds: 300));
-      }
+    await tester.tap(find.bySemanticsLabel(currentAppLocalizations.start));
+    await tester.pump(const Duration(milliseconds: 300));
 
-      expect(
-        find.text(currentAppLocalizations.iosVpnPendingTip),
-        findsOneWidget,
-      );
-      expect(container.read(isStartProvider), isFalse);
-
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-
-      expect(find.text(currentAppLocalizations.iosVpnPendingTip), findsNothing);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(seconds: 5));
-    },
-  );
+    expect(asked, [true]);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+  });
 
   tearDown(() => container.dispose());
 
@@ -153,5 +150,17 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(const Duration(seconds: 5));
     });
+  }
+}
+
+class _AskedSetup extends SetupAction {
+  final void Function(bool running) asked;
+
+  _AskedSetup(this.asked);
+
+  @override
+  Future<bool> setRunning(bool running, {bool initialize = false}) async {
+    asked(running);
+    return true;
   }
 }

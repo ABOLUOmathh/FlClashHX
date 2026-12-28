@@ -5167,13 +5167,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mitmTrustNotGenerated => '未生成';
 
   @override
-  String get iosVpnPendingTip => 'VPN 将在下一版 iOS 构建中接入，现在已可导入和编辑配置。';
-
-  @override
   String get iosNetworkAccessTip => '如果弹出“允许使用无线数据”的询问，请选择“无线局域网与蜂窝网络”。';
 
   @override
   String get iosTunnelPermissionDenied => '需要允许添加 VPN 配置才能连接，再点一次启动会重新询问。';
+
+  @override
+  String get iosTunnelHomeNotShared =>
+      'App 数据没能迁移到共享目录，暂时无法连接 VPN。请重新打开 App 后再试。';
 
   @override
   String iosTunnelStartFailed(String reason) {

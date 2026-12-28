@@ -11,7 +11,9 @@ void main() {
   const events = EventChannel('$packageName/tunnel/status');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  const tunnel = IosTunnel();
+  late IosTunnel tunnel;
+
+  setUp(() => tunnel = IosTunnel());
 
   tearDown(() {
     messenger.setMockMethodCallHandler(methods, null);
@@ -99,4 +101,36 @@ void main() {
       ),
     );
   });
+
+  test(
+    'every listener shares one system watch and starts with the latest',
+    () async {
+      var listens = 0;
+      late MockStreamHandlerEventSink system;
+      messenger.setMockStreamHandler(
+        events,
+        MockStreamHandler.inline(
+          onListen: (_, sink) {
+            listens++;
+            system = sink..success('connected');
+          },
+        ),
+      );
+      final first = <TunnelStatus>[];
+      final second = <TunnelStatus>[];
+
+      final one = tunnel.statuses.listen(first.add);
+      await pumpEventQueue();
+      final two = tunnel.statuses.listen(second.add);
+      await pumpEventQueue();
+      system.success('disconnecting');
+      await pumpEventQueue();
+
+      expect(listens, 1);
+      expect(first, [TunnelStatus.connected, TunnelStatus.disconnecting]);
+      expect(second, [TunnelStatus.connected, TunnelStatus.disconnecting]);
+      await one.cancel();
+      await two.cancel();
+    },
+  );
 }

@@ -1,70 +1,10 @@
 import 'dart:async';
 
-import 'package:fl_clash/core/api/core_api.dart';
-import 'package:fl_clash/core/api/dto.dart';
-import 'package:fl_clash/core/backend.dart';
-import 'package:fl_clash/core/desktop/model.dart';
 import 'package:fl_clash/core/ios/ios_core.dart';
 import 'package:fl_clash/core/ios/tunnel_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Api implements CoreApi {
-  final List<Symbol> asked = [];
-  bool reachable = true;
-
-  @override
-  Future<EngineStatus> engineStatus() async {
-    asked.add(#engineStatus);
-    return reachable
-        ? const EngineStatus(state: EngineState.running)
-        : throw StateError('no session');
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) {
-    asked.add(invocation.memberName);
-    return null;
-  }
-}
-
-final class _Core extends CoreBackend {
-  @override
-  final _Api api = _Api();
-  final StreamController<String> lost = StreamController<String>.broadcast();
-  int starts = 0;
-  int restarts = 0;
-  int closes = 0;
-
-  @override
-  Stream<String> get crashes => lost.stream;
-
-  @override
-  int get lifecycleRevision => 0;
-
-  CoreLifecycleResult get _applied => const CoreLifecycleResult(
-    revision: 0,
-    outcome: CoreLifecycleOutcome.applied,
-  );
-
-  @override
-  Future<CoreLifecycleResult> start() async {
-    starts++;
-    return _applied;
-  }
-
-  @override
-  Future<CoreLifecycleResult> restart() async {
-    restarts++;
-    return _applied;
-  }
-
-  @override
-  Future<CoreLifecycleResult> close() async {
-    closes++;
-    await lost.close();
-    return _applied;
-  }
-}
+import '../../helpers/ios_cores.dart';
 
 void _ask(void Function() call) {
   try {
@@ -75,8 +15,8 @@ void _ask(void Function() call) {
 }
 
 void main() {
-  late _Core app;
-  late List<_Core> tunnels;
+  late FakeCoreBackend app;
+  late List<FakeCoreBackend> tunnels;
   late StreamController<TunnelStatus> status;
   late StreamController<void> resumed;
   late IosCore core;
@@ -85,14 +25,14 @@ void main() {
   late int reattached;
 
   setUp(() {
-    app = _Core();
+    app = FakeCoreBackend();
     tunnels = [];
     status = StreamController<TunnelStatus>.broadcast();
     resumed = StreamController<void>.broadcast();
     core = IosCore(
       app: app,
       tunnel: () {
-        final tunnel = _Core();
+        final tunnel = FakeCoreBackend();
         tunnels.add(tunnel);
         return tunnel;
       },

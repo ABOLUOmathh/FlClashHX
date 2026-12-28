@@ -1,0 +1,250 @@
+import 'dart:async';
+
+import 'package:fl_clash/core/error_message.dart';
+import 'package:fl_clash/core/ios/ios_core.dart';
+import 'package:fl_clash/core/ios/tunnel_status.dart';
+import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/plugins/ios_tunnel.dart';
+import 'package:fl_clash/providers/actions/setup_ios.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/ios_cores.dart';
+
+final class _Tunnel implements IosTunnel {
+  final StreamController<TunnelStatus> changes =
+      StreamController<TunnelStatus>.broadcast();
+  TunnelStatus now = TunnelStatus.disconnected;
+  List<TunnelStatus> onStart = [
+    TunnelStatus.connecting,
+    TunnelStatus.connected,
+  ];
+  Exception? refusal;
+  int starts = 0;
+  int stops = 0;
+
+  void become(TunnelStatus next) {
+    now = next;
+    changes.add(next);
+  }
+
+  @override
+  Future<void> start() async {
+    starts++;
+    if (refusal case final refusal?) {
+      throw refusal;
+    }
+    for (final next in onStart) {
+      scheduleMicrotask(() => become(next));
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    stops++;
+    scheduleMicrotask(() => become(TunnelStatus.disconnected));
+  }
+
+  @override
+  Future<TunnelStatus> status() async => now;
+
+  @override
+  Stream<TunnelStatus> get statuses => changes.stream;
+
+  @override
+  Future<void> close() async {}
+}
+
+void main() {
+  late _Tunnel tunnel;
+  late IosCore core;
+  late List<FakeCoreBackend> tunnels;
+  late bool running;
+  late bool shared;
+  late List<String> asked;
+  late IosRun run;
+
+  setUp(() {
+    tunnel = _Tunnel();
+    tunnels = [];
+    core = IosCore(
+      app: FakeCoreBackend(),
+      tunnel: () {
+        final backend = FakeCoreBackend();
+        tunnels.add(backend);
+        return backend;
+      },
+      status: tunnel.statuses,
+      resumed: const Stream.empty(),
+      onApplied: (_) async {},
+      onPatched: (_) async {},
+    );
+    running = false;
+    shared = true;
+    asked = [];
+    run = IosRun(
+      tunnel: tunnel,
+      core: core,
+      restartCore: () async {
+        asked.add('restartCore');
+        await core.restart();
+        return true;
+      },
+      setRunning: (on) async {
+        asked.add('setRunning($on)');
+        running = on;
+        return true;
+      },
+      wantsRunning: () => running,
+      resubscribe: () => asked.add('resubscribe'),
+      homeShared: () async => shared,
+      connectTimeout: const Duration(seconds: 1),
+      stopTimeout: const Duration(seconds: 1),
+    )..observe();
+  });
+
+  tearDown(() async {
+    await run.close();
+    await tunnel.changes.close();
+  });
+
+  Future<void> engine(bool on) async => asked.add('engine($on)');
+
+  test('a start brings the tunnel up and moves the core onto it', () async {
+    running = true;
+
+    await run.listen(true, engine);
+    await pumpEventQueue();
+
+    expect(tunnel.starts, 1);
+    expect(asked, ['restartCore']);
+    expect(core.carriesTraffic, isTrue);
+    await run.listen(true, engine);
+    expect(tunnel.starts, 1);
+    expect(asked, ['restartCore', 'engine(true)']);
+  });
+
+  test(
+    'a tunnel refused by the user is the start failure with its reason',
+    () async {
+      tunnel.refusal = const IosTunnelException('permission_denied');
+
+      final failure = run.listen(true, engine);
+
+      await expectLater(failure, throwsA(isA<IosTunnelException>()));
+      final error = await failure.then<Object?>(
+        (_) => null,
+        onError: (Object e) => e,
+      );
+      final l10n = lookupAppLocalizations(const Locale('zh'));
+      expect(
+        userFacingErrorMessage(error!, l10n),
+        l10n.iosTunnelPermissionDenied,
+      );
+      expect(asked, isEmpty);
+    },
+  );
+
+  test('a tunnel that stops while starting is a start failure', () async {
+    tunnel.onStart = [TunnelStatus.connecting, TunnelStatus.disconnected];
+
+    await expectLater(
+      run.listen(true, engine),
+      throwsA(
+        isA<IosTunnelException>().having(
+          (it) => it.code,
+          'code',
+          'start_failed',
+        ),
+      ),
+    );
+    expect(asked, isEmpty);
+  });
+
+  test('a tunnel that never connects is a timeout of the start', () async {
+    tunnel.onStart = [TunnelStatus.connecting];
+
+    await expectLater(
+      run.listen(true, engine),
+      throwsA(
+        isA<IosTunnelException>().having((it) => it.code, 'code', 'timeout'),
+      ),
+    );
+  });
+
+  test(
+    'a home outside the app group refuses the start before the tunnel',
+    () async {
+      shared = false;
+
+      await expectLater(
+        run.listen(true, engine),
+        throwsA(
+          isA<IosTunnelException>().having(
+            (it) => it.code,
+            'code',
+            'home_not_shared',
+          ),
+        ),
+      );
+      expect(tunnel.starts, 0);
+    },
+  );
+
+  test('a stop takes the tunnel down', () async {
+    tunnel.become(TunnelStatus.connected);
+    await pumpEventQueue();
+
+    await run.listen(false, engine);
+
+    expect(tunnel.stops, 1);
+    expect(tunnel.now, TunnelStatus.disconnected);
+  });
+
+  test('a stop with the tunnel down asks the system nothing', () async {
+    await run.listen(false, engine);
+
+    expect(tunnel.stops, 0);
+  });
+
+  test('a tunnel the system turns off ends the run', () async {
+    tunnel.become(TunnelStatus.connected);
+    running = true;
+    await core.start();
+    asked.clear();
+
+    tunnel.become(TunnelStatus.disconnected);
+    await pumpEventQueue();
+
+    expect(asked, ['setRunning(false)', 'restartCore']);
+    expect(core.carriesTraffic, isFalse);
+  });
+
+  test('a tunnel turned on outside the app starts the run', () async {
+    tunnel.become(TunnelStatus.connected);
+    await pumpEventQueue();
+
+    expect(asked, ['setRunning(true)']);
+  });
+
+  test('a tunnel already up at launch is taken over as running', () async {
+    expect(await run.restore(false), isNull);
+    expect(await run.restore(true), 0);
+    tunnel.now = TunnelStatus.connected;
+    expect(await run.restore(false), 0);
+  });
+
+  test('a session found again resubscribes the feeds', () async {
+    tunnel.become(TunnelStatus.connected);
+    running = true;
+    await core.start();
+    asked.clear();
+    tunnels.single.lost.add('lost');
+    await pumpEventQueue();
+
+    tunnel.become(TunnelStatus.connected);
+    await pumpEventQueue();
+
+    expect(asked, ['resubscribe']);
+  });
+}

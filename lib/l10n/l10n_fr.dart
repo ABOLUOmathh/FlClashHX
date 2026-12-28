@@ -5520,16 +5520,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get mitmTrustNotGenerated => 'Non généré';
 
   @override
-  String get iosVpnPendingTip =>
-      'Le VPN arrive dans la prochaine version iOS. Les profils peuvent déjà être importés et modifiés.';
-
-  @override
   String get iosNetworkAccessTip =>
       'Si iOS demande si FlClashHX peut utiliser les données sans fil, choisissez « WLAN et données cellulaires ».';
 
   @override
   String get iosTunnelPermissionDenied =>
       'Pour se connecter, autorisez l\'ajout de la configuration VPN. Touchez Démarrer à nouveau pour qu\'on vous le redemande.';
+
+  @override
+  String get iosTunnelHomeNotShared =>
+      'Les données de l\'app n\'ont pas pu être déplacées dans le dossier partagé, le VPN ne peut donc pas encore se connecter. Redémarrez l\'app et réessayez.';
 
   @override
   String iosTunnelStartFailed(String reason) {

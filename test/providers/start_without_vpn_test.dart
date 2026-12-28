@@ -1,4 +1,3 @@
-import 'package:fl_clash/common/app_localizations.dart';
 import 'package:fl_clash/common/app_ports.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/enum/enum.dart';
@@ -38,56 +37,47 @@ class _CountingSetupAction extends SetupAction {
 
 void main() {
   for (final status in [CoreStatus.disconnected, CoreStatus.connected]) {
-    testWidgets(
-      'a start on a core that runs no VPN says so and starts nothing ($status)',
-      (tester) async {
-        final logs = <String>[];
-        final previous = logPort;
-        addTearDown(() => logPort = previous);
-        logPort = (log) => logs.add(log.payload);
-        final mocks = coreMocks();
-        when(() => mocks.backend.startsVpn).thenReturn(false);
-        final container = ProviderContainer(
-          overrides: [
-            coreHandlerProvider.overrideWithValue(mocks.controller),
-            coreActionProvider.overrideWith(_CountingCoreAction.new),
-            setupActionProvider.overrideWith(_CountingSetupAction.new),
-          ],
-        );
-        addTearDown(container.dispose);
-        globalState.container = container;
-        container.read(coreStatusProvider.notifier).value = status;
-        await tester.pumpWidget(
-          UncontrolledProviderScope(
-            container: container,
-            child: const TestApp(child: SizedBox.shrink()),
-          ),
-        );
+    testWidgets('a start is asked of the setup, or of a core restart when none runs ($status)', (
+      tester,
+    ) async {
+      final logs = <String>[];
+      final previous = logPort;
+      addTearDown(() => logPort = previous);
+      logPort = (log) => logs.add(log.payload);
+      final mocks = coreMocks();
+      when(() => mocks.backend.startsVpn).thenReturn(true);
+      final container = ProviderContainer(
+        overrides: [
+          coreHandlerProvider.overrideWithValue(mocks.controller),
+          coreActionProvider.overrideWith(_CountingCoreAction.new),
+          setupActionProvider.overrideWith(_CountingSetupAction.new),
+        ],
+      );
+      addTearDown(container.dispose);
+      globalState.container = container;
+      container.read(coreStatusProvider.notifier).value = status;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const TestApp(child: SizedBox.shrink()),
+        ),
+      );
 
-        container.read(commonActionProvider.notifier).toggleRunning();
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 500));
+      container.read(commonActionProvider.notifier).toggleRunning();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
-        final coreAction =
-            container.read(coreActionProvider.notifier) as _CountingCoreAction;
-        final setupAction =
-            container.read(setupActionProvider.notifier)
-                as _CountingSetupAction;
-        expect(coreAction.restarts, 0);
-        expect(setupAction.calls, isEmpty);
-        expect(
-          find.text(currentAppLocalizations.iosVpnPendingTip),
-          findsOneWidget,
-        );
-
-        await tester.pump(const Duration(seconds: 6));
-        expect(
-          logs,
-          contains(
-            endsWith('banner: ${currentAppLocalizations.iosVpnPendingTip}'),
-          ),
-        );
-      },
-    );
+      final coreAction =
+          container.read(coreActionProvider.notifier) as _CountingCoreAction;
+      final setupAction =
+          container.read(setupActionProvider.notifier) as _CountingSetupAction;
+      if (status == CoreStatus.connected) {
+        expect(setupAction.calls, ['setRunning']);
+      } else {
+        expect(setupAction.calls, ['resumeOnRestart']);
+        expect(coreAction.restarts, 1);
+      }
+      expect(logs.where((log) => log.contains('banner:')), isEmpty);
+    });
   }
 }

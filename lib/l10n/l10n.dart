@@ -9555,12 +9555,6 @@ abstract class AppLocalizations {
   /// **'Not generated'**
   String get mitmTrustNotGenerated;
 
-  /// No description provided for @iosVpnPendingTip.
-  ///
-  /// In en, this message translates to:
-  /// **'The VPN comes in the next iOS build. Profiles can already be imported and edited.'**
-  String get iosVpnPendingTip;
-
   /// No description provided for @iosNetworkAccessTip.
   ///
   /// In en, this message translates to:
@@ -9572,6 +9566,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connecting needs the VPN configuration allowed. Tap start again to be asked once more.'**
   String get iosTunnelPermissionDenied;
+
+  /// No description provided for @iosTunnelHomeNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'The app data didn\'t move into the shared folder, so the VPN can\'t connect yet. Restart the app and try again.'**
+  String get iosTunnelHomeNotShared;
 
   /// No description provided for @iosTunnelStartFailed.
   ///

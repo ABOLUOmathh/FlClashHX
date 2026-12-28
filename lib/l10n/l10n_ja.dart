@@ -5217,16 +5217,16 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mitmTrustNotGenerated => '未生成';
 
   @override
-  String get iosVpnPendingTip =>
-      'VPN は次の iOS ビルドで対応します。プロファイルのインポートと編集は今すぐ使えます。';
-
-  @override
   String get iosNetworkAccessTip =>
       '「ワイヤレスデータの使用を許可」の確認が表示されたら、「Wi-Fi とモバイルデータ通信」を選んでください。';
 
   @override
   String get iosTunnelPermissionDenied =>
       '接続するには VPN 構成の追加を許可してください。もう一度開始をタップすると再度確認されます。';
+
+  @override
+  String get iosTunnelHomeNotShared =>
+      'アプリのデータを共有フォルダに移行できなかったため、まだ VPN に接続できません。アプリを再起動してからもう一度お試しください。';
 
   @override
   String iosTunnelStartFailed(String reason) {

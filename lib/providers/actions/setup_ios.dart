@@ -1,0 +1,159 @@
+import 'dart:async';
+
+import 'package:fl_clash/common/ios_system.dart';
+import 'package:fl_clash/common/path.dart';
+import 'package:fl_clash/core/ios/ios_core.dart';
+import 'package:fl_clash/core/ios/tunnel_status.dart';
+import 'package:fl_clash/plugins/ios_tunnel.dart';
+import 'package:path/path.dart' show isWithin;
+
+/// The iOS run is the system's VPN: a start brings the tunnel up and moves
+/// the app onto its core, a stop takes it down. The tunnel can also start or
+/// end outside the app, from Settings or another VPN taking over.
+final class IosRun {
+  final IosTunnel _tunnel;
+  final IosCore _core;
+  final Future<bool> Function() _restartCore;
+  final Future<bool> Function(bool running) _setRunning;
+  final bool Function() _wantsRunning;
+  final void Function() _resubscribe;
+  final Future<bool> Function() _homeShared;
+  final Duration _connectTimeout;
+  final Duration _stopTimeout;
+  final List<StreamSubscription<Object?>> _subscriptions = [];
+
+  IosRun({
+    required IosTunnel tunnel,
+    required IosCore core,
+    required Future<bool> Function() restartCore,
+    required Future<bool> Function(bool running) setRunning,
+    required bool Function() wantsRunning,
+    required void Function() resubscribe,
+    required Future<bool> Function() homeShared,
+    Duration connectTimeout = const Duration(seconds: 30),
+    Duration stopTimeout = const Duration(seconds: 10),
+  }) : _tunnel = tunnel,
+       _core = core,
+       _restartCore = restartCore,
+       _setRunning = setRunning,
+       _wantsRunning = wantsRunning,
+       _resubscribe = resubscribe,
+       _homeShared = homeShared,
+       _connectTimeout = connectTimeout,
+       _stopTimeout = stopTimeout;
+
+  void observe() {
+    if (_subscriptions.isNotEmpty) {
+      return;
+    }
+    _subscriptions
+      ..add(_tunnel.statuses.listen(_onStatus))
+      ..add(_core.runEnded.listen((_) => unawaited(_ended())))
+      ..add(_core.reattached.listen((_) => _resubscribe()));
+  }
+
+  void _onStatus(TunnelStatus status) {
+    if (status == TunnelStatus.connected && !_wantsRunning()) {
+      unawaited(_setRunning(true));
+    }
+  }
+
+  Future<void> _ended() async {
+    if (_wantsRunning()) {
+      await _setRunning(false);
+    }
+    await _restartCore();
+  }
+
+  /// A tunnel left running, by the app or by Settings, is the run to restore.
+  Future<int?> restore(bool autoRun) async =>
+      autoRun || await _tunnel.status() == TunnelStatus.connected ? 0 : null;
+
+  Future<void> listen(bool on, Future<void> Function(bool on) engine) =>
+      on ? _up(engine) : _down();
+
+  Future<void> _up(Future<void> Function(bool on) engine) async {
+    if (await _tunnel.status() != TunnelStatus.connected) {
+      if (!await _homeShared()) {
+        throw const IosTunnelException('home_not_shared');
+      }
+      var connecting = false;
+      await _waitWhile(_tunnel.start, (status) {
+        if (status == TunnelStatus.connecting) {
+          connecting = true;
+        }
+        if (status == TunnelStatus.disconnected && connecting) {
+          throw const IosTunnelException(
+            'start_failed',
+            'the tunnel stopped while starting',
+          );
+        }
+        return status == TunnelStatus.connected;
+      }, _connectTimeout);
+    }
+    if (!_core.carriesTraffic) {
+      // The restart leaves the run to the tunnel core, which sends it again.
+      unawaited(_restartCore());
+      return;
+    }
+    await engine(true);
+  }
+
+  Future<void> _down() async {
+    if (await _tunnel.status() == TunnelStatus.disconnected) {
+      return;
+    }
+    try {
+      await _waitWhile(
+        _tunnel.stop,
+        (status) => status == TunnelStatus.disconnected,
+        _stopTimeout,
+      );
+    } on IosTunnelException catch (error) {
+      if (error.code != 'timeout') {
+        rethrow;
+      }
+    }
+  }
+
+  /// Watches before [act] runs, so an immediate answer is not missed.
+  Future<void> _waitWhile(
+    Future<void> Function() act,
+    bool Function(TunnelStatus status) reached,
+    Duration timeout,
+  ) async {
+    final done = Completer<void>();
+    final subscription = _tunnel.statuses.listen((status) {
+      try {
+        if (reached(status) && !done.isCompleted) {
+          done.complete();
+        }
+      } catch (error) {
+        if (!done.isCompleted) {
+          done.completeError(error);
+        }
+      }
+    });
+    try {
+      await act();
+      await done.future.timeout(
+        timeout,
+        onTimeout: () => throw const IosTunnelException('timeout'),
+      );
+    } finally {
+      await subscription.cancel();
+    }
+  }
+
+  Future<void> close() async {
+    for (final subscription in _subscriptions) {
+      await subscription.cancel();
+    }
+    _subscriptions.clear();
+  }
+}
+
+Future<bool> iosHomeShared() async {
+  final group = await iosSystem?.appGroupPath();
+  return group != null && isWithin(group, await appPath.homeDirPath);
+}

@@ -21,6 +21,7 @@ class SetupAction extends _$SetupAction
 
   void observeService() {
     _android?.observe();
+    _ios?.observe();
   }
 
   DateTime? _confirmedStart;
@@ -77,15 +78,36 @@ class SetupAction extends _$SetupAction
     null => null,
   };
 
+  late final IosRun? _ios = switch (_core as Object) {
+    final IosCore core => IosRun(
+      tunnel: iosTunnel!,
+      core: core,
+      restartCore: restartCore,
+      setRunning: setRunning,
+      wantsRunning: () => wantsRunning,
+      resubscribe: () {
+        final status = ref.read(coreStatusProvider.notifier);
+        status.value = CoreStatus.connecting;
+        status.value = CoreStatus.connected;
+      },
+      homeShared: iosHomeShared,
+    ),
+    _ => null,
+  };
+
   /// Whether a Core restart ends the run, leaving the fresh Core to be told of it.
   bool get _endsWithCore => _android == null;
 
   /// With no service to have kept a run, only auto-run asks for one.
   @protected
-  Future<int?> restoreService(bool autoRun) => Future.value(autoRun ? 0 : null);
+  Future<int?> restoreService(bool autoRun) =>
+      _ios?.restore(autoRun) ?? Future.value(autoRun ? 0 : null);
 
   @protected
   Future<void> setListening(bool on) =>
+      _ios?.listen(on, _listenEngine) ?? _listenEngine(on);
+
+  Future<void> _listenEngine(bool on) =>
       on ? _core.api.startEngine() : _core.api.stopEngine();
 
   Future<void> _send(

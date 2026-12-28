@@ -42,6 +42,10 @@ class CoreLib extends CoreBackend {
     _watchSession();
   }
 
+  /// A core over [host] beside the one [CoreLib.new] keeps, as the iOS
+  /// tunnel's is.
+  CoreLib.host(CoreHost host) : this.scoped(host);
+
   @override
   Stream<String> get crashes => _crashController.stream;
 

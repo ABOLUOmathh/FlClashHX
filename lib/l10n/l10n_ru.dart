@@ -5466,16 +5466,16 @@ class AppLocalizationsRu extends AppLocalizations {
   String get mitmTrustNotGenerated => 'Не создан';
 
   @override
-  String get iosVpnPendingTip =>
-      'VPN появится в следующей сборке для iOS. Импорт и редактирование профилей уже работают.';
-
-  @override
   String get iosNetworkAccessTip =>
       'Если iOS спросит, разрешить ли FlClashHX использовать беспроводные данные, выберите «WLAN и сотовые данные».';
 
   @override
   String get iosTunnelPermissionDenied =>
       'Для подключения разрешите добавить конфигурацию VPN. Нажмите «Запуск» ещё раз, и запрос появится снова.';
+
+  @override
+  String get iosTunnelHomeNotShared =>
+      'Данные приложения не удалось перенести в общую папку, поэтому VPN пока не может подключиться. Перезапустите приложение и попробуйте снова.';
 
   @override
   String iosTunnelStartFailed(String reason) {

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/core.dart';
+import 'package:fl_clash/core/ios/ios_core_instance.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
@@ -17,7 +18,7 @@ extension type CoreController._(CoreBackend _backend) implements CoreBackend {
   static CoreController? _instance;
 
   factory CoreController() {
-    return _instance ??= CoreController._(coreLib ?? coreService!);
+    return _instance ??= CoreController._(iosCore ?? coreLib ?? coreService!);
   }
 
   @visibleForTesting

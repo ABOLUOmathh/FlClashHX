@@ -5462,16 +5462,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mitmTrustNotGenerated => 'Not generated';
 
   @override
-  String get iosVpnPendingTip =>
-      'The VPN comes in the next iOS build. Profiles can already be imported and edited.';
-
-  @override
   String get iosNetworkAccessTip =>
       'If iOS asks whether FlClashHX may use wireless data, choose WLAN & Cellular Data.';
 
   @override
   String get iosTunnelPermissionDenied =>
       'Connecting needs the VPN configuration allowed. Tap start again to be asked once more.';
+
+  @override
+  String get iosTunnelHomeNotShared =>
+      'The app data didn\'t move into the shared folder, so the VPN can\'t connect yet. Restart the app and try again.';
 
   @override
   String iosTunnelStartFailed(String reason) {
