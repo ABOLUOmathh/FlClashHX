@@ -10,9 +10,10 @@ CoreController coreHandler(Ref ref) =>
       ..helperDemand = () =>
           ref.read(setupActionProvider.notifier).helperDemand();
 
-/// Whether the Core runs in its own process rather than inside the app.
+/// Whether no Android service holds the Core: on desktop it runs in its own process, on iOS the VPN's runs in the
+/// tunnel extension.
 @Riverpod(keepAlive: true)
-bool separateCore(Ref ref) => coreLib == null;
+bool separateCore(Ref ref) => coreLib?.androidService == null;
 
 /// Kept apart from the state it feeds: the Core's stream moves it, and the
 /// pages that show connections read it on their own cadence.

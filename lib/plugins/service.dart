@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/core/api/channels/ffi_channel.dart';
 import 'package:fl_clash/core/api/frame_channel.dart';
+import 'package:fl_clash/core/host.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:flutter/foundation.dart';
@@ -67,7 +68,7 @@ abstract mixin class ServiceListener {
   void onUsageKept() {}
 }
 
-class Service {
+class Service implements CoreHost {
   static Service? _instance;
   late MethodChannel methodChannel;
 
@@ -76,6 +77,7 @@ class Service {
   framesFactory = FfiFrameChannel.new;
 
   /// The frames of the Core's JSON-RPC session.
+  @override
   late final SessionFrameChannel frames = framesFactory(
     onSession: _attachSession,
   );
@@ -233,6 +235,7 @@ class Service {
   Future<void> cancel(int revision) =>
       methodChannel.invokeMethod<void>('cancel', {'revision': revision});
 
+  @override
   Future<String> init() async {
     return await methodChannel.invokeMethod<String>('init') ?? '';
   }
@@ -251,6 +254,7 @@ class Service {
     );
   }
 
+  @override
   Future<String> syncState(SharedState state) async {
     return await methodChannel.invokeMethod<String>(
           'syncState',

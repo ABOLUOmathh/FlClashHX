@@ -3,6 +3,7 @@ import 'dart:ffi' show Abi;
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
+import 'package:fl_clash/plugins/ios_host.dart';
 import 'package:fl_clash/plugins/service.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
@@ -15,11 +16,12 @@ import 'api/rpc_core_api.dart';
 import 'backend.dart';
 import 'desktop/model.dart';
 import 'error_message.dart';
+import 'host.dart';
 
 class CoreLib extends CoreBackend {
   static CoreLib? _instance;
 
-  final Service _service;
+  final CoreHost _service;
 
   @override
   final CoreApi api;
@@ -57,7 +59,8 @@ class CoreLib extends CoreBackend {
     });
   }
 
-  factory CoreLib() => _instance ??= CoreLib.scoped(service!);
+  factory CoreLib() =>
+      _instance ??= CoreLib.scoped(system.isIOS ? IosHost() : service!);
 
   /// Runs one transition at a time, so a close waits for a start in flight to
   /// give back what it had already opened.
@@ -193,7 +196,10 @@ class CoreLib extends CoreBackend {
     }
   }
 
-  Service get androidService => _service;
+  Service? get androidService => switch (_service) {
+    final Service service => service,
+    _ => null,
+  };
 }
 
-CoreLib? get coreLib => system.isAndroid ? CoreLib() : null;
+CoreLib? get coreLib => system.isAndroid || system.isIOS ? CoreLib() : null;
