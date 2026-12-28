@@ -176,7 +176,7 @@ class SetupAction extends _$SetupAction
 
   Future<void> _restoreStatus() async {
     final previous = _runs.latest;
-    final autoRun = ref.read(appSettingProvider).autoRun;
+    final autoRun = ref.read(appSettingProvider).autoRun && _core.startsVpn;
     final (revision, snapshot) =
         _android?.restore(autoRun) ?? (null, restoreService(autoRun));
     final original = RunRequest(revision: revision);
@@ -252,6 +252,9 @@ class SetupAction extends _$SetupAction
   });
 
   Future<bool> setRunning(bool running, {bool initialize = false}) {
+    if (running && !ref.read(isDeveloperBuildProvider) && !_core.startsVpn) {
+      return Future.value(false);
+    }
     if (running &&
         !initialize &&
         !ref.read(initProvider) &&
