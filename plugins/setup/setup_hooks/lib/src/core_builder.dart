@@ -94,7 +94,7 @@ final class CoreBuilder implements Builder {
   BuildRequest? requestFor(BuildInput input) {
     if (!input.config.buildCodeAssets) return null;
     final code = input.config.code;
-    // Android's Core is the library the :core Gradle module builds.
+    // Android's Core is the library the :core Gradle module builds, iOS's the one tool/ios/build_core.sh builds.
     if (!const [OS.linux, OS.macOS, OS.windows].contains(code.targetOS)) {
       return null;
     }
