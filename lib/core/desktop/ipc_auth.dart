@@ -64,14 +64,57 @@ final class IpcHandshake {
     return null;
   }
 
-  List<int> _proof(int role, List<int> initiator, List<int> responder) {
-    final data = BytesBuilder(copy: false)
-      ..add(utf8.encode(_label))
-      ..addByte(role)
-      ..add(initiator)
-      ..add(responder);
-    return Hmac(sha256, _key).convert(data.takeBytes()).bytes;
+  List<int> _proof(int role, List<int> initiator, List<int> responder) =>
+      _hmacProof(_key, role, initiator, responder);
+}
+
+/// The dialling side, as the app is toward the tunnel's core: it speaks first
+/// and proves itself only once the listener has.
+final class IpcInitiator {
+  static const replyLength = _nonceLength + _proofLength;
+
+  final List<int> _key;
+  final Random _random;
+  Uint8List? _ours;
+
+  IpcInitiator(String token, {Random? random})
+    : _key = utf8.encode(token),
+      _random = random ?? Random.secure();
+
+  Uint8List opening() => _ours = Uint8List.fromList(
+    List<int>.generate(_nonceLength, (_) => _random.nextInt(256)),
+  );
+
+  Uint8List answer(List<int> reply) {
+    final ours = _ours;
+    if (ours == null) {
+      throw const IpcAuthException('the handshake was not opened');
+    }
+    if (reply.length != replyLength) {
+      throw const IpcAuthException('the listener sent a malformed reply');
+    }
+    final theirs = reply.sublist(0, _nonceLength);
+    final expected = _hmacProof(_key, _responderRole, ours, theirs);
+    if (!_constantTimeEquals(expected, reply.sublist(_nonceLength))) {
+      throw const IpcAuthException('the listener does not know the token');
+    }
+    _ours = null;
+    return Uint8List.fromList(_hmacProof(_key, _initiatorRole, ours, theirs));
   }
+}
+
+List<int> _hmacProof(
+  List<int> key,
+  int role,
+  List<int> initiator,
+  List<int> responder,
+) {
+  final data = BytesBuilder(copy: false)
+    ..add(utf8.encode(_label))
+    ..addByte(role)
+    ..add(initiator)
+    ..add(responder);
+  return Hmac(sha256, key).convert(data.takeBytes()).bytes;
 }
 
 bool _constantTimeEquals(List<int> expected, List<int> actual) {

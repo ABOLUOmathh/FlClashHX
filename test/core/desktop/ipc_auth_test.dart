@@ -109,6 +109,47 @@ void main() {
       expect(error.toString(), isNot(contains(_token)));
     }
   });
+
+  test('the initiator proof matches the vector the Rust responder pins', () {
+    final core = IpcInitiator(_token, random: _Counting()..next = 1);
+
+    expect(core.opening(), List.generate(16, (i) => i + 1));
+    final reply = [
+      ...List.generate(16, (i) => i + 17),
+      ...hexDecode(
+        '0e9ebf29efd273e966ce128e3f6adb19a7e52b419e7c32a3d21c940e145fa56f',
+      ),
+    ];
+    expect(
+      _hex(core.answer(reply)),
+      '4c1b89365b44dc2258ad724caeb98ec37695a565e62e82b5ccc57574d95be7a7',
+    );
+  });
+
+  test('an initiator and the listening handshake agree on the token', () {
+    final core = IpcInitiator(_token);
+    final host = IpcHandshake(_token);
+
+    final reply = host.receive(core.opening())!;
+    expect(host.receive(core.answer(reply)), isNull);
+
+    expect(host.isComplete, isTrue);
+  });
+
+  test('an initiator refuses a listener that does not know the token', () {
+    final core = IpcInitiator(_token);
+    final host = IpcHandshake('fedcba9876543210fedcba9876543210');
+
+    final reply = host.receive(core.opening())!;
+
+    expect(() => core.answer(reply), throwsA(isA<IpcAuthException>()));
+  });
+
+  test('an initiator refuses a reply of the wrong size', () {
+    final core = IpcInitiator(_token)..opening();
+
+    expect(() => core.answer(Uint8List(47)), throwsA(isA<IpcAuthException>()));
+  });
 }
 
 List<int> hexDecode(String text) => [
