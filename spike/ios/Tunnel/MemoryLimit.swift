@@ -24,6 +24,8 @@ enum MemoryLimit {
         return (mib, result, readBack(pid))
     }
 
+    static func current() -> Int32 { readBack(getpid()) }
+
     private static func readBack(_ pid: Int32) -> Int32 {
         var current = probe_memlimit_properties_t()
         let status = memorystatus_control(

@@ -53,6 +53,9 @@ final class ProbeModel: ObservableObject {
     @Published var mitm: Bool {
         didSet { defaults.set(mitm, forKey: "mitm") }
     }
+    @Published var strict: Bool {
+        didSet { defaults.set(strict, forKey: "strict") }
+    }
     @Published var configName: String?
     @Published var subscriptionURL: String
     @Published var moduleURL = ""
@@ -90,6 +93,7 @@ final class ProbeModel: ObservableObject {
         subscriptionURL = UserDefaults.standard.string(forKey: "subscription") ?? ""
         configName = UserDefaults.standard.string(forKey: "configName")
         mitm = UserDefaults.standard.bool(forKey: "mitm")
+        strict = UserDefaults.standard.bool(forKey: "strict")
         modules = ProbeModules.load()
     }
 
@@ -107,7 +111,7 @@ final class ProbeModel: ObservableObject {
     /// Also when the run wrote no record: then what it uses cannot be told.
     var needsRestart: Bool {
         vpnStatus == .connected && !restarting
-            && running?.matches(mitm: mitm, modules: modules) != true
+            && running?.matches(mitm: mitm, strict: strict, modules: modules) != true
     }
 
     private var documentsConfig: URL {
@@ -224,7 +228,7 @@ final class ProbeModel: ObservableObject {
             "limit \(limitLine ?? "-")",
             "budget \(budgetLine ?? "-")",
             "peak \(peak.map { String(format: "%.1f MiB", $0) } ?? "-")",
-            "mitm \(mitm) modules \(modules.count)",
+            "mitm \(mitm) strict \(strict) modules \(modules.count)",
             failure.map { "last failure: \($0)" } ?? "",
         ].filter { !$0.isEmpty }.joined(separator: "\n")
     }
@@ -268,7 +272,10 @@ final class ProbeModel: ObservableObject {
         caTrust = nil
         moduleStates = []
         do {
-            try manager.connection.startVPNTunnel(options: ["mitm": NSNumber(value: mitm)])
+            try manager.connection.startVPNTunnel(options: [
+                "mitm": NSNumber(value: mitm),
+                "strict": NSNumber(value: strict),
+            ])
         } catch {
             status = "启动失败：\(error.localizedDescription)"
         }
@@ -572,6 +579,7 @@ struct ProbeView: View {
         Section {
             LabeledContent("状态", value: model.status)
             Toggle("开启 MITM 和脚本", isOn: $model.mitm)
+            Toggle("模拟证书版（不放宽内存上限）", isOn: $model.strict)
             if model.connected {
                 Button("停止", role: .destructive) { model.stop() }
             } else {
@@ -582,7 +590,8 @@ struct ProbeView: View {
         } header: {
             Text("VPN")
         } footer: {
-            Text("运行中改了 MITM 开关或模块，要重启 VPN 才生效，上面会出现重启按钮。")
+            Text("运行中改了 MITM 开关、模拟证书版或模块，要重启 VPN 才生效，上面会出现重启按钮。"
+                + "模拟证书版不调高内存上限，内存上限是系统给扩展的值（约 50 MiB），MITM 用严格档限额。")
         }
     }
 

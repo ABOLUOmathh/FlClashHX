@@ -4,18 +4,22 @@ import Foundation
 /// Written by the tunnel, so a run the app did not start (Settings, on demand) still says what it uses.
 struct RunningSettings: Codable, Equatable {
     var mitm: Bool
+    /// The limit left as the system set it, as a certificate build gets it.
+    var strict: Bool
     /// The modules' digest; with MITM off the modules take no effect, so it is empty.
     var modules: String
     var started: Date
 
-    init(mitm: Bool, modules: [ProbeModule], started: Date = Date()) {
+    init(mitm: Bool, strict: Bool, modules: [ProbeModule], started: Date = Date()) {
         self.mitm = mitm
+        self.strict = strict
         self.modules = Self.digest(mitm: mitm, modules: modules)
         self.started = started
     }
 
-    func matches(mitm: Bool, modules: [ProbeModule]) -> Bool {
-        self.mitm == mitm && self.modules == Self.digest(mitm: mitm, modules: modules)
+    func matches(mitm: Bool, strict: Bool, modules: [ProbeModule]) -> Bool {
+        self.mitm == mitm && self.strict == strict
+            && self.modules == Self.digest(mitm: mitm, modules: modules)
     }
 
     private static func digest(mitm: Bool, modules: [ProbeModule]) -> String {

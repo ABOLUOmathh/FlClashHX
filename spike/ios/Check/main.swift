@@ -51,11 +51,12 @@ expect(
 )
 expect(LogLinks.redacted("dial example.com:443"), "dial example.com:443")
 
-let record = RunningSettings(mitm: true, modules: [module])
-expect(record.matches(mitm: true, modules: [module]), "a record to match the settings it was made from")
-expect(!record.matches(mitm: false, modules: [module]), "a record of MITM on to differ from MITM off")
-expect(!record.matches(mitm: true, modules: []), "a record to differ once a module is removed")
+let record = RunningSettings(mitm: true, strict: false, modules: [module])
+expect(record.matches(mitm: true, strict: false, modules: [module]), "a record to match the settings it was made from")
+expect(!record.matches(mitm: false, strict: false, modules: [module]), "a record of MITM on to differ from MITM off")
+expect(!record.matches(mitm: true, strict: true, modules: [module]), "a record to differ once strict is turned on")
+expect(!record.matches(mitm: true, strict: false, modules: []), "a record to differ once a module is removed")
 expect(
-    RunningSettings(mitm: false, modules: []).matches(mitm: false, modules: [module]),
+    RunningSettings(mitm: false, strict: false, modules: []).matches(mitm: false, strict: false, modules: [module]),
     "modules to make no difference with MITM off"
 )

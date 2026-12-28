@@ -33,6 +33,8 @@ limit. The branch is deleted once the numbers are in.
   `LogLinks.swift` trims links in the core log to scheme and host; a
   `[MITM]` line also keeps the plain words its path starts with.
   A stop ends the core and the process, so the next start is a fresh one.
+  With "strict" set the limit is left as the system gave it, as a
+  certificate build gets it, so the strict MITM limits are measured too.
 - `Check/`: CI writes the tunnel's `config.apply` requests on the macOS host
   (`main.swift`) and reads them with the core's `ConfigApplyParams`
   (`probe_apply.rs`), so a request the core refuses fails before the build.

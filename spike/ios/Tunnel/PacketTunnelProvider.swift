@@ -17,12 +17,13 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         completionHandler: @escaping (Error?) -> Void
     ) {
         let mitm = (options?["mitm"] as? NSNumber)?.boolValue ?? false
-        ProbeLog.write("---- tunnel start \(Date()) pid=\(getpid()) mitm=\(mitm)")
+        let strict = (options?["strict"] as? NSNumber)?.boolValue ?? false
+        ProbeLog.write("---- tunnel start \(Date()) pid=\(getpid()) mitm=\(mitm) strict=\(strict)")
         let modules = mitm ? ProbeModules.load() : []
-        RunningSettings(mitm: mitm, modules: modules).write()
+        RunningSettings(mitm: mitm, strict: strict, modules: modules).write()
         Task {
             do {
-                try await run(mitm: mitm, modules: modules)
+                try await run(mitm: mitm, strict: strict, modules: modules)
                 ProbeLog.write("tunnel up")
                 completionHandler(nil)
             } catch {
@@ -85,16 +86,20 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
     }
 
-    private func run(mitm: Bool, modules: [ProbeModule]) async throws {
+    private func run(mitm: Bool, strict: Bool, modules: [ProbeModule]) async throws {
         let sampler = MemorySampler(logURL: AppGroup.logURL)
         self.sampler = sampler
 
-        let limit = MemoryLimit.raise(toMiB: 200)
-        ProbeLog.write("limit requested=\(limit.requested) result=\(limit.result) readBack=\(limit.readBack)")
         var options = ConcordIosOptions()
-        if limit.readBack >= 100 {
-            options.memory_limit = UInt64(limit.readBack - 16) << 20
-            options.memory_safety_margin = 8 << 20
+        if strict {
+            ProbeLog.write("limit kept by the system (strict) readBack=\(MemoryLimit.current())")
+        } else {
+            let limit = MemoryLimit.raise(toMiB: 200)
+            ProbeLog.write("limit requested=\(limit.requested) result=\(limit.result) readBack=\(limit.readBack)")
+            if limit.readBack >= 100 {
+                options.memory_limit = UInt64(limit.readBack - 16) << 20
+                options.memory_safety_margin = 8 << 20
+            }
         }
         let shownLimit = options.memory_limit == 0 ? UInt64(44) << 20 : options.memory_limit
         let shownMargin = options.memory_safety_margin == 0 ? UInt64(6) << 20 : options.memory_safety_margin

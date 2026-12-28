@@ -154,7 +154,7 @@ struct RestartBanner: View {
         Section {
             Text(model.running == nil
                 ? "无法确认正在运行的 VPN 用的是什么设置：它可能是旧版启动的，或者是从系统“设置 → VPN”、按需连接拉起的。重启一次，让它用现在的设置。"
-                : "MITM 开关或模块改过了，正在运行的 VPN 还在用启动时的设置。")
+                : "MITM 开关、模拟证书版或模块改过了，正在运行的 VPN 还在用启动时的设置。")
                 .font(.footnote)
             Button(model.restarting ? "正在重启…" : "重启 VPN 让改动生效") {
                 Task { await model.restart() }
