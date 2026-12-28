@@ -35,6 +35,14 @@ void main() {
     ]);
   });
 
+  test('names the Rust target of an iPhone, the only iOS build', () {
+    expect(rustTriple(OS.iOS, Architecture.arm64), 'aarch64-apple-ios');
+    expect(
+      () => rustTriple(OS.iOS, Architecture.x64),
+      throwsA(isA<BuildException>()),
+    );
+  });
+
   test('rejects an architecture without a Core', () {
     expect(
       () => const Target(OS.linux, Architecture.arm).triple,
