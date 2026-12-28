@@ -5422,4 +5422,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get iosVpnPendingTip =>
       'The VPN comes in the next iOS build. Profiles can already be imported and edited.';
+
+  @override
+  String get mitmIosInstallTip =>
+      'Safari opens to download the certificate\'s profile. Tap Allow there, then go to Settings › Profile Downloaded and tap Install. Then turn on full trust for it in Settings › General › About › Certificate Trust Settings.';
+
+  @override
+  String get mitmCertificateIosTip =>
+      'After installing, full trust has to be turned on: Settings › Profile Downloaded › Install, then the switch in Settings › General › About › Certificate Trust Settings. The status is checked again when you come back to FlClashHX.';
+
+  @override
+  String mitmRemoveIosProfileTip(Object name) {
+    return 'iOS doesn\'t let apps remove profiles. In Settings › General › VPN & Device Management, choose $name and tap Remove Profile.';
+  }
+
+  @override
+  String get mitmIosSafariFailed =>
+      'Safari didn\'t open. Export the certificate and open it through AirDrop or Mail to install it.';
 }

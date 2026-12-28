@@ -5264,4 +5264,21 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get iosVpnPendingTip =>
       'VPN은 다음 iOS 빌드에서 지원됩니다. 프로필 가져오기와 편집은 지금 사용할 수 있습니다.';
+
+  @override
+  String get mitmIosInstallTip =>
+      'Safari가 열려 인증서 프로파일을 다운로드합니다. \'허용\'을 탭한 다음 설정 › 프로파일이 다운로드됨에서 \'설치\'를 탭하세요. 그런 다음 설정 › 일반 › 정보 › 인증서 신뢰 설정에서 전체 신뢰를 켜세요.';
+
+  @override
+  String get mitmCertificateIosTip =>
+      '설치 후 전체 신뢰를 켜야 합니다: 설정 › 프로파일이 다운로드됨 › 설치, 그다음 설정 › 일반 › 정보 › 인증서 신뢰 설정의 스위치. FlClashHX로 돌아오면 상태를 다시 확인합니다.';
+
+  @override
+  String mitmRemoveIosProfileTip(Object name) {
+    return 'iOS에서는 앱이 프로파일을 제거할 수 없습니다. 설정 › 일반 › VPN 및 기기 관리에서 $name을(를) 선택하고 \'프로파일 제거\'를 탭하세요.';
+  }
+
+  @override
+  String get mitmIosSafariFailed =>
+      'Safari를 열지 못했습니다. 인증서를 내보낸 뒤 AirDrop이나 메일로 열어 설치하세요.';
 }

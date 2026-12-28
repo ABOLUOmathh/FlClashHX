@@ -5477,4 +5477,21 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get iosVpnPendingTip =>
       'La VPN llegará en la próxima versión de iOS. Ya se pueden importar y editar perfiles.';
+
+  @override
+  String get mitmIosInstallTip =>
+      'Safari se abrirá para descargar el perfil del certificado. Toca Permitir y luego ve a Ajustes › Perfil descargado y toca Instalar. Después activa la confianza total en Ajustes › General › Información › Ajustes de confianza de certificados.';
+
+  @override
+  String get mitmCertificateIosTip =>
+      'Tras instalarlo hay que activar la confianza total: Ajustes › Perfil descargado › Instalar y luego el interruptor en Ajustes › General › Información › Ajustes de confianza de certificados. El estado se vuelve a comprobar al volver a FlClashHX.';
+
+  @override
+  String mitmRemoveIosProfileTip(Object name) {
+    return 'iOS no permite que las apps eliminen perfiles. En Ajustes › General › VPN y gestión de dispositivos, elige $name y toca Eliminar perfil.';
+  }
+
+  @override
+  String get mitmIosSafariFailed =>
+      'Safari no se abrió. Exporta el certificado y ábrelo por AirDrop o Mail para instalarlo.';
 }

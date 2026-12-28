@@ -41,9 +41,14 @@ String? mitmTrustLabel(
 }
 
 class MitmCertificateItem extends ConsumerWidget {
-  const MitmCertificateItem({super.key, required this.isAndroid});
+  const MitmCertificateItem({
+    super.key,
+    required this.isAndroid,
+    this.isIOS = false,
+  });
 
   final bool isAndroid;
+  final bool isIOS;
 
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     final appLocalizations = context.appLocalizations;
@@ -70,7 +75,8 @@ class MitmCertificateItem extends ConsumerWidget {
     if (context.mounted) {
       await showSheet<void>(
         context: context,
-        builder: (_) => MitmCertificateSheet(isAndroid: isAndroid),
+        builder: (_) =>
+            MitmCertificateSheet(isAndroid: isAndroid, isIOS: isIOS),
       );
     }
   }
@@ -103,9 +109,14 @@ class MitmCertificateItem extends ConsumerWidget {
 }
 
 class MitmCertificateSheet extends ConsumerStatefulWidget {
-  const MitmCertificateSheet({super.key, required this.isAndroid});
+  const MitmCertificateSheet({
+    super.key,
+    required this.isAndroid,
+    this.isIOS = false,
+  });
 
   final bool isAndroid;
+  final bool isIOS;
 
   @override
   ConsumerState<MitmCertificateSheet> createState() =>
@@ -117,6 +128,8 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
   late final AppLifecycleListener _lifecycle;
 
   bool get isAndroid => widget.isAndroid;
+
+  bool get isIOS => widget.isIOS;
 
   @override
   void initState() {
@@ -151,6 +164,11 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
   }) {
     if (!canTrust) {
       return appLocalizations.mitmCertificateExportTip;
+    }
+    if (isIOS) {
+      return check?.trust == MitmTrust.ready
+          ? null
+          : appLocalizations.mitmCertificateIosTip;
     }
     if (isAndroid) {
       return check?.systemStore == true
@@ -209,6 +227,12 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
           appLocalizations.removeCertificateSuccess,
           level: BannerLevel.success,
         );
+      case MitmRemoveOutcome.userStore when isIOS:
+        await dialogs.showAlert(
+          message: TextSpan(
+            text: appLocalizations.mitmRemoveIosProfileTip(certificate.subject),
+          ),
+        );
       case MitmRemoveOutcome.userStore:
         final open = await dialogs.showMessage(
           title: appLocalizations.mitmRemoveInSettings,
@@ -258,12 +282,26 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
     return res == true;
   }
 
+  /// Asked even after a regenerate: Safari and Settings take over from here.
+  Future<bool> _confirmIosInstall(BuildContext context) async {
+    final appLocalizations = context.appLocalizations;
+    final res = await dialogs.showMessage(
+      title: appLocalizations.installCertificate,
+      message: TextSpan(text: appLocalizations.mitmIosInstallTip),
+      confirmText: appLocalizations.installCertificate,
+    );
+    return res == true;
+  }
+
   Future<void> _install(
     BuildContext context,
     WidgetRef ref, {
     bool confirm = true,
   }) async {
     if (isAndroid && confirm && !await _confirmAndroidInstall(context, ref)) {
+      return;
+    }
+    if (!context.mounted || (isIOS && !await _confirmIosInstall(context))) {
       return;
     }
     if (!context.mounted) {
@@ -376,7 +414,13 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
       if (!context.mounted) {
         return;
       }
-      if (isAndroid) {
+      if (isIOS) {
+        await dialogs.showAlert(
+          message: TextSpan(
+            text: appLocalizations.mitmRemoveIosProfileTip(old.subject),
+          ),
+        );
+      } else if (isAndroid) {
         final open = await dialogs.showMessage(
           message: TextSpan(
             text: appLocalizations.mitmRemoveOldCertificateTip(old.subject),
@@ -387,12 +431,13 @@ class _MitmCertificateSheetState extends ConsumerState<MitmCertificateSheet>
           await systemAction.openCertificateSettings(userCredentials: true);
         }
         return;
+      } else {
+        await dialogs.showAlert(
+          message: TextSpan(
+            text: appLocalizations.mitmOldCertificateLeftTip(old.subject),
+          ),
+        );
       }
-      await dialogs.showAlert(
-        message: TextSpan(
-          text: appLocalizations.mitmOldCertificateLeftTip(old.subject),
-        ),
-      );
     }
     if (canTrust && (!isAndroid || systemStore) && context.mounted) {
       await _install(context, ref, confirm: false);

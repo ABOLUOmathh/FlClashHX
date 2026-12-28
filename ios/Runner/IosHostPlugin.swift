@@ -1,5 +1,6 @@
 import Darwin
 import Flutter
+import Security
 import UIKit
 
 /// Starts the core the app links in, which the Dart side then opens sessions on through FFI.
@@ -17,8 +18,72 @@ final class IosHostPlugin: NSObject, FlutterPlugin {
         let error = Self.startCore()
         DispatchQueue.main.async { result(error) }
       }
+    case "mitmTrusted":
+      guard let arguments = call.arguments as? [String: Any],
+        let leaf = arguments["leaf"] as? String,
+        let ca = arguments["ca"] as? String,
+        let host = arguments["host"] as? String
+      else {
+        result(FlutterError(code: "bad_arguments", message: "mitmTrusted needs leaf, ca and host", details: nil))
+        return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let trusted = Self.trusts(leaf: leaf, ca: ca, host: host)
+        DispatchQueue.main.async { result(trusted) }
+      }
+    case "holdBackground":
+      let seconds = (call.arguments as? [String: Any])?["seconds"] as? Int ?? 0
+      holdBackground(seconds: seconds)
+      result(nil)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+  private var backgroundHolds = 0
+
+  /// The timer of an earlier hold must not end a later one.
+  private func holdBackground(seconds: Int) {
+    endBackgroundTask()
+    backgroundHolds += 1
+    let hold = backgroundHolds
+    backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "FlClashHX certificate profile") {
+      [weak self] in self?.endBackgroundTask()
+    }
+    DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(max(seconds, 1))) { [weak self] in
+      guard let self, self.backgroundHolds == hold else { return }
+      self.endBackgroundTask()
+    }
+  }
+
+  private func endBackgroundTask() {
+    guard backgroundTask != .invalid else { return }
+    UIApplication.shared.endBackgroundTask(backgroundTask)
+    backgroundTask = .invalid
+  }
+
+  /// Judged as any app would judge a server: the TLS policy, with no anchor of our own.
+  private static func trusts(leaf: String, ca: String, host: String) -> Bool {
+    var chain = certificates(in: leaf)
+    if chain.count == 1 {
+      chain += certificates(in: ca)
+    }
+    guard !chain.isEmpty else { return false }
+    var trust: SecTrust?
+    let policy = SecPolicyCreateSSL(true, host as CFString)
+    guard SecTrustCreateWithCertificates(chain as CFArray, policy, &trust) == errSecSuccess,
+      let trust
+    else { return false }
+    return SecTrustEvaluateWithError(trust, nil)
+  }
+
+  private static func certificates(in pem: String) -> [SecCertificate] {
+    pem.components(separatedBy: "-----BEGIN CERTIFICATE-----").dropFirst().compactMap { block in
+      guard let body = block.components(separatedBy: "-----END CERTIFICATE-----").first,
+        let der = Data(base64Encoded: body, options: .ignoreUnknownCharacters)
+      else { return nil }
+      return SecCertificateCreateWithData(nil, der as CFData)
     }
   }
 

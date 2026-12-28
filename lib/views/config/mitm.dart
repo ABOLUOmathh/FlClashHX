@@ -92,7 +92,7 @@ class MitmSection extends StatelessWidget {
       footer: isAndroid ? appLocalizations.mitmAndroidRootDesc : null,
       items: [
         const MitmEnableItem(),
-        MitmCertificateItem(isAndroid: isAndroid),
+        MitmCertificateItem(isAndroid: isAndroid, isIOS: system.isIOS),
         const MitmModulesItem(),
         const MitmHostnameItem(),
         ListItem.open(

@@ -11,11 +11,14 @@ import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/plugins/app.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:path/path.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'app_localizations.dart';
 import 'exception.dart';
 import 'file.dart';
+import 'ios_system.dart';
 import 'linux_elevation.dart';
+import 'mitm_trust_ios.dart';
 import 'print.dart';
 import 'system.dart';
 
@@ -85,6 +88,13 @@ MitmTrustStore? mitmTrustStoreForPlatform() {
   }
   if (system.isAndroid && app != null) {
     return AndroidMitmTrustStore(app!);
+  }
+  if (iosSystem case final ios?) {
+    return IosMitmTrustStore(
+      verify: ios.mitmTrusted,
+      holdBackground: ios.holdBackground,
+      open: (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+    );
   }
   return null;
 }

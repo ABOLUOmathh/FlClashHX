@@ -5128,4 +5128,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get iosVpnPendingTip => 'VPN 将在下一版 iOS 构建中接入，现在已可导入和编辑配置。';
+
+  @override
+  String get mitmIosInstallTip =>
+      '将打开 Safari 下载证书描述文件。在 Safari 里点“允许”，然后打开 设置 › 已下载描述文件，点“安装”；再到 设置 › 通用 › 关于本机 › 证书信任设置，为它打开完全信任。';
+
+  @override
+  String get mitmCertificateIosTip =>
+      '安装后还要打开完全信任：设置 › 已下载描述文件 › 安装；再到 设置 › 通用 › 关于本机 › 证书信任设置 打开开关。回到 FlClashHX 后状态会重新检查。';
+
+  @override
+  String mitmRemoveIosProfileTip(Object name) {
+    return 'iOS 不允许应用移除描述文件。请在 设置 › 通用 › VPN与设备管理 中选中 $name，点“移除描述文件”。';
+  }
+
+  @override
+  String get mitmIosSafariFailed => '无法打开 Safari。请用“导出证书”保存后，通过隔空投送或邮件打开它来安装。';
 }

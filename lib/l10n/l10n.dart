@@ -9506,6 +9506,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The VPN comes in the next iOS build. Profiles can already be imported and edited.'**
   String get iosVpnPendingTip;
+
+  /// No description provided for @mitmIosInstallTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Safari opens to download the certificate\'s profile. Tap Allow there, then go to Settings › Profile Downloaded and tap Install. Then turn on full trust for it in Settings › General › About › Certificate Trust Settings.'**
+  String get mitmIosInstallTip;
+
+  /// No description provided for @mitmCertificateIosTip.
+  ///
+  /// In en, this message translates to:
+  /// **'After installing, full trust has to be turned on: Settings › Profile Downloaded › Install, then the switch in Settings › General › About › Certificate Trust Settings. The status is checked again when you come back to FlClashHX.'**
+  String get mitmCertificateIosTip;
+
+  /// No description provided for @mitmRemoveIosProfileTip.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS doesn\'t let apps remove profiles. In Settings › General › VPN & Device Management, choose {name} and tap Remove Profile.'**
+  String mitmRemoveIosProfileTip(Object name);
+
+  /// No description provided for @mitmIosSafariFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Safari didn\'t open. Export the certificate and open it through AirDrop or Mail to install it.'**
+  String get mitmIosSafariFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -5179,4 +5179,21 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get iosVpnPendingTip =>
       'VPN は次の iOS ビルドで対応します。プロファイルのインポートと編集は今すぐ使えます。';
+
+  @override
+  String get mitmIosInstallTip =>
+      'Safari が開き、証明書のプロファイルをダウンロードします。「許可」をタップし、設定 › プロファイルがダウンロードされました で「インストール」をタップします。その後、設定 › 一般 › 情報 › 証明書信頼設定 で完全な信頼をオンにしてください。';
+
+  @override
+  String get mitmCertificateIosTip =>
+      'インストール後に完全な信頼をオンにする必要があります：設定 › プロファイルがダウンロードされました › インストール、続いて 設定 › 一般 › 情報 › 証明書信頼設定 のスイッチ。FlClashHX に戻ると状態を再確認します。';
+
+  @override
+  String mitmRemoveIosProfileTip(Object name) {
+    return 'iOS ではアプリからプロファイルを削除できません。設定 › 一般 › VPNとデバイス管理 で $name を選び、「プロファイルを削除」をタップしてください。';
+  }
+
+  @override
+  String get mitmIosSafariFailed =>
+      'Safari を開けませんでした。証明書をエクスポートし、AirDrop またはメールで開いてインストールしてください。';
 }
