@@ -50,6 +50,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         try await run()
         TunnelLog.write("tunnel up")
         completionHandler(nil)
+        memory.holdLimitSoon()
       } catch {
         TunnelLog.write("start failed: \(error)")
         completionHandler(error)

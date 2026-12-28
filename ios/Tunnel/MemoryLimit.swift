@@ -33,12 +33,15 @@ enum MemoryLimit {
 }
 
 /// The footprint jetsam judges, logged each minute and on each pressure event;
-/// the peak also goes to memory.json for the device checklist.
+/// the peak also goes to memory.json. The system resets the limit to 50 MiB.
 final class MemoryWatch {
+  private static let holdEvery: TimeInterval = 5
   private let queue = DispatchQueue(label: "flclashhx.tunnel.memory")
   private var timer: DispatchSourceTimer?
+  private var hold: DispatchSourceTimer?
   private var pressure: DispatchSourceMemoryPressure?
   private var peak: UInt64 = 0
+  private var lastRaise = ""
 
   static func footprint() -> UInt64 {
     var info = task_vm_info_data_t()
@@ -58,6 +61,11 @@ final class MemoryWatch {
     timer.setEventHandler { [weak self] in self?.sample("") }
     timer.resume()
     self.timer = timer
+    let hold = DispatchSource.makeTimerSource(queue: queue)
+    hold.schedule(deadline: .now() + Self.holdEvery, repeating: Self.holdEvery)
+    hold.setEventHandler { [weak self] in self?.holdLimit() }
+    hold.resume()
+    self.hold = hold
     let pressure = DispatchSource.makeMemoryPressureSource(
       eventMask: [.warning, .critical], queue: queue)
     pressure.setEventHandler { [weak self, weak pressure] in
@@ -73,11 +81,31 @@ final class MemoryWatch {
   func stop() {
     queue.sync {
       timer?.cancel()
+      hold?.cancel()
       pressure?.cancel()
       timer = nil
+      hold = nil
       pressure = nil
       TunnelLog.write("memory final peak=\(peak >> 20) limit=\(MemoryLimit.current())")
     }
+  }
+
+  func holdLimitSoon() {
+    queue.asyncAfter(deadline: .now() + 1) { [weak self] in self?.holdLimit() }
+  }
+
+  private func holdLimit() {
+    let seen = MemoryLimit.current()
+    guard seen >= 0, seen < MemoryLimit.requestedMiB else {
+      lastRaise = ""
+      return
+    }
+    let raised = MemoryLimit.raise()
+    let report = "result=\(raised.result) readBack=\(raised.readBack)"
+    if report != lastRaise {
+      TunnelLog.write("memory limit reset by the system to \(seen); raised again \(report)")
+    }
+    lastRaise = report
   }
 
   private func sample(_ suffix: String) {
