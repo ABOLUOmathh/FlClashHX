@@ -3,8 +3,7 @@ import 'package:fl_clash/models/models.dart';
 
 typedef _Wording = ({RegExp pattern, String Function(Match) text});
 
-/// The Core words its warnings in English; the ones a profile commonly
-/// meets are matched by their fixed text.
+/// The Core's fixed English wording of the warnings profiles commonly meet.
 List<_Wording> _wordingsOf(AppLocalizations l10n) => [
   (
     pattern: RegExp(
@@ -48,8 +47,7 @@ List<_Wording> _wordingsOf(AppLocalizations l10n) => [
   ),
 ];
 
-/// What [warning] says in [l10n]'s language, led by the node or listener it
-/// is about unless [named] is false.
+/// [warning] in [l10n]'s language, led by its subject unless [named] is off.
 String configWarningText(
   AppLocalizations l10n,
   ConfigWarning warning, {
@@ -69,8 +67,6 @@ String configWarningText(
   return named && name != null ? '$name: $text' : text;
 }
 
-/// One row for a group of warnings that say the same: a single one with its
-/// place, several by what they share and how many.
 ({String text, String detail}) configWarningRow(
   AppLocalizations l10n,
   List<ConfigWarning> group,
