@@ -43,6 +43,13 @@ void main() {
     expect(await host.init(), '');
   });
 
+  test('an ios host starts no vpn yet', () {
+    final host = IosHost();
+    addTearDown(host.frames.close);
+
+    expect(host.startsVpn, isFalse);
+  });
+
   test('an ios host has no service state to sync', () async {
     answer((_) => fail('syncState reached the runner'));
     final host = IosHost();

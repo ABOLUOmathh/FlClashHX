@@ -18,6 +18,9 @@ abstract class CoreBackend {
   /// Core to write to.
   bool get bindsSessions => false;
 
+  /// Whether a start can bring up the VPN: the iOS app's own core runs no tunnel.
+  bool get startsVpn => true;
+
   /// Asked at each desktop launch: what, if anything, it needs the Helper for.
   Object? Function() helperDemand = _none;
 

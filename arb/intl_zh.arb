@@ -1564,5 +1564,6 @@
   "certificate": "证书",
   "mitmNoCertificateTip": "解密 HTTPS 需要 FlClashHX 在本机生成的根证书。",
   "generate": "生成",
-  "mitmTrustNotGenerated": "未生成"
+  "mitmTrustNotGenerated": "未生成",
+  "iosVpnPendingTip": "VPN 将在下一版 iOS 构建中接入，现在已可导入和编辑配置。"
 }

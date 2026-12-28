@@ -1769,5 +1769,6 @@
   "certificate": "Certificate",
   "mitmNoCertificateTip": "Decrypting HTTPS needs a root certificate that FlClashHX generates on this device.",
   "generate": "Generate",
-  "mitmTrustNotGenerated": "Not generated"
+  "mitmTrustNotGenerated": "Not generated",
+  "iosVpnPendingTip": "The VPN comes in the next iOS build. Profiles can already be imported and edited."
 }

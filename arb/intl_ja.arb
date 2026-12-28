@@ -1564,5 +1564,6 @@
   "certificate": "証明書",
   "mitmNoCertificateTip": "HTTPS の復号には、FlClashHX がこの端末で生成するルート証明書が必要です。",
   "generate": "生成",
-  "mitmTrustNotGenerated": "未生成"
+  "mitmTrustNotGenerated": "未生成",
+  "iosVpnPendingTip": "VPN は次の iOS ビルドで対応します。プロファイルのインポートと編集は今すぐ使えます。"
 }

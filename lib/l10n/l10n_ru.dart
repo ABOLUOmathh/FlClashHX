@@ -5422,4 +5422,8 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'Не создан';
+
+  @override
+  String get iosVpnPendingTip =>
+      'VPN появится в следующей сборке для iOS. Импорт и редактирование профилей уже работают.';
 }

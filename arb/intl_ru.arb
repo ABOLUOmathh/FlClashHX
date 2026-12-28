@@ -1564,5 +1564,6 @@
   "certificate": "Сертификат",
   "mitmNoCertificateTip": "Для расшифровки HTTPS нужен корневой сертификат, который FlClashHX создаёт на этом устройстве.",
   "generate": "Создать",
-  "mitmTrustNotGenerated": "Не создан"
+  "mitmTrustNotGenerated": "Не создан",
+  "iosVpnPendingTip": "VPN появится в следующей сборке для iOS. Импорт и редактирование профилей уже работают."
 }

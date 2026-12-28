@@ -12,6 +12,9 @@ final class IosHost implements CoreHost {
   final SessionFrameChannel frames = FfiFrameChannel();
 
   @override
+  bool get startsVpn => false;
+
+  @override
   Future<String> init() async =>
       await _channel.invokeMethod<String>('init') ?? '';
 

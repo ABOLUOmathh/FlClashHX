@@ -66,6 +66,7 @@ CoreMocks coreMocks() {
   when(() => backend.api).thenReturn(api);
   when(() => backend.lifecycleRevision).thenReturn(0);
   when(() => backend.bindsSessions).thenReturn(false);
+  when(() => backend.startsVpn).thenReturn(true);
   when(() => backend.crashes).thenAnswer((_) => const Stream<String>.empty());
   registerFallbackValue(const Recipe(source: ''));
   // Every build asks the Core what its recipe makes; a test that cares

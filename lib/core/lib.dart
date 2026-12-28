@@ -163,6 +163,9 @@ class CoreLib extends CoreBackend {
   int get lifecycleRevision => _lifecycleRevision;
 
   @override
+  bool get startsVpn => _service.startsVpn;
+
+  @override
   Future<CoreLifecycleResult> restart() => _requestRun((revision) async {
     await _stop(revision);
     return _start(revision);

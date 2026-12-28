@@ -9500,6 +9500,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not generated'**
   String get mitmTrustNotGenerated;
+
+  /// No description provided for @iosVpnPendingTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN comes in the next iOS build. Profiles can already be imported and edited.'**
+  String get iosVpnPendingTip;
 }
 
 class _AppLocalizationsDelegate

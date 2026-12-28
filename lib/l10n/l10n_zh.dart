@@ -5125,4 +5125,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => '未生成';
+
+  @override
+  String get iosVpnPendingTip => 'VPN 将在下一版 iOS 构建中接入，现在已可导入和编辑配置。';
 }

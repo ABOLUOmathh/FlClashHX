@@ -25,6 +25,9 @@ import 'api/fake_concord_library.dart';
 
 class _FakeHost implements CoreHost {
   @override
+  bool get startsVpn => false;
+
+  @override
   final SessionFrameChannel frames = FfiFrameChannel(
     library: FakeConcordLibrary.new,
   );

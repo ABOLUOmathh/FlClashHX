@@ -17,6 +17,10 @@ class CommonAction extends _$CommonAction {
   }
 
   void toggleRunning() {
+    if (!_core.startsVpn) {
+      dialogs.showBanner(currentAppLocalizations.iosVpnPendingTip);
+      return;
+    }
     final running = !ref.read(isStartProvider);
     if (!ref.read(isDeveloperBuildProvider) && _core.androidService != null) {
       final view = ref.read(androidServiceViewProvider);

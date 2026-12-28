@@ -6,6 +6,8 @@ import 'api/frame_channel.dart';
 abstract interface class CoreHost {
   SessionFrameChannel get frames;
 
+  bool get startsVpn;
+
   /// Starts the core; an empty string means it runs, anything else is why it does not.
   Future<String> init();
 

@@ -236,6 +236,9 @@ class Service implements CoreHost {
       methodChannel.invokeMethod<void>('cancel', {'revision': revision});
 
   @override
+  bool get startsVpn => true;
+
+  @override
   Future<String> init() async {
     return await methodChannel.invokeMethod<String>('init') ?? '';
   }

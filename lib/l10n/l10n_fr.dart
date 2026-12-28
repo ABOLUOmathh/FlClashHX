@@ -5476,4 +5476,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get mitmTrustNotGenerated => 'Non généré';
+
+  @override
+  String get iosVpnPendingTip =>
+      'Le VPN arrive dans la prochaine version iOS. Les profils peuvent déjà être importés et modifiés.';
 }
