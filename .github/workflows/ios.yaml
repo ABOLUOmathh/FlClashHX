@@ -19,6 +19,8 @@ permissions:
 env:
   FLUTTER_VERSION: '3.50.3'
   LDID_VERSION: v2.1.5-procursus8
+  XCODEGEN_VERSION: 2.49.1
+  XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
 
 jobs:
   trollstore:
@@ -92,6 +94,29 @@ jobs:
           fi
           tail -5 "$RUNNER_TEMP/build-ios.log"
 
+      - name: Build the tunnel extension
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" --spec ios/Tunnel/project.yml
+          plist=build/ios/iphoneos/Runner.app/Info.plist
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
+          build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")
+          if ! xcodebuild -project ios/Tunnel/Tunnel.xcodeproj -target Tunnel -sdk iphoneos \
+            -configuration Release CODE_SIGNING_ALLOWED=NO SYMROOT="$RUNNER_TEMP/tunnel" \
+            MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$build" \
+            build > "$RUNNER_TEMP/build-tunnel.log" 2>&1; then
+            grep -nE "error:|failed" "$RUNNER_TEMP/build-tunnel.log" | tail -80
+            tail -40 "$RUNNER_TEMP/build-tunnel.log"
+            exit 1
+          fi
+          tail -3 "$RUNNER_TEMP/build-tunnel.log"
+          mkdir -p build/ios/iphoneos/Runner.app/PlugIns
+          rm -rf build/ios/iphoneos/Runner.app/PlugIns/Tunnel.appex
+          cp -R "$RUNNER_TEMP/tunnel/Release-iphoneos/Tunnel.appex" build/ios/iphoneos/Runner.app/PlugIns/
+
       - name: Install ldid
         run: |
           case "$(uname -m)" in
@@ -119,6 +144,21 @@ jobs:
           embedded=$(grep -a -c 'BEGIN CERTIFICATE' "$exe" || true)
           echo "$embedded certificates in $exe"
           test "$embedded" -ge 100
+          appex="$app/PlugIns/Tunnel.appex"
+          tunnel="$appex/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$appex/Info.plist")"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$appex/Info.plist")" = com.apple.networkextension.packet-tunnel
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$appex/Info.plist")" = "$id.tunnel"
+          for symbol in concord_start concord_listen concord_adopt_fd concord_open; do
+            nm -gU "$tunnel" | grep -q " _${symbol}$" || { echo "::error::$tunnel does not export _$symbol"; exit 1; }
+          done
+          ldid -Sios/Tunnel/Tunnel.entitlements "$tunnel"
+          ldid -e "$tunnel" > "$RUNNER_TEMP/tunnel-ent.plist"
+          case "$(/usr/libexec/PlistBuddy -c 'Print :application-identifier' "$RUNNER_TEMP/tunnel-ent.plist")" in
+            *.tunnel) ;;
+            *) echo "::error::the tunnel's application-identifier does not end in .tunnel"; exit 1 ;;
+          esac
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.networking.networkextension:0' "$RUNNER_TEMP/tunnel-ent.plist")" = packet-tunnel-provider
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.private.memorystatus' "$RUNNER_TEMP/tunnel-ent.plist")" = true
           for framework in "$app"/Frameworks/*.framework; do
             ldid -S "$framework/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$framework/Info.plist")"
           done
@@ -126,6 +166,7 @@ jobs:
           ldid -e "$exe" > "$RUNNER_TEMP/ent.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :application-identifier' "$RUNNER_TEMP/ent.plist")" = "FLCLASHHX0.$id"
           test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.team-identifier' "$RUNNER_TEMP/ent.plist")" = FLCLASHHX0
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.networking.networkextension:0' "$RUNNER_TEMP/ent.plist")" = packet-tunnel-provider
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/FlClashHX-ios-trollstore.ipa" Payload)
@@ -136,7 +177,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-ios-log-${{ matrix.runner }}
-          path: ${{ runner.temp }}/build-ios.log
+          path: |
+            ${{ runner.temp }}/build-ios.log
+            ${{ runner.temp }}/build-tunnel.log
           if-no-files-found: ignore
           retention-days: 7
 

@@ -6,6 +6,10 @@
 	<string>FLCLASHHX0.io.github.aboluomathh.flclashhx</string>
 	<key>com.apple.developer.team-identifier</key>
 	<string>FLCLASHHX0</string>
+	<key>com.apple.developer.networking.networkextension</key>
+	<array>
+		<string>packet-tunnel-provider</string>
+	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.io.github.aboluomathh.flclashhx</string>
