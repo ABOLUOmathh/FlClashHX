@@ -404,7 +404,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/Shared";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
@@ -594,7 +593,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/Shared";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
@@ -625,7 +623,6 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				HEADER_SEARCH_PATHS = "$(PROJECT_DIR)/Shared";
 				OTHER_LDFLAGS = (
 					"$(inherited)",
