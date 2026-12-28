@@ -9,6 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers/mitm_fakes.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides? bindingOverrides;
+  setUp(() {
+    bindingOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+  });
+  tearDown(() => HttpOverrides.global = bindingOverrides);
   final ca = testMitmCertificate.copyWith(
     fingerprint:
         '56:84:B9:9A:4C:8E:9C:B4:F3:63:94:25:A5:D2:B6:1C:'

@@ -44,6 +44,13 @@ Map<String, XmlElement> _dict(XmlElement dict) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  HttpOverrides? bindingOverrides;
+  setUp(() {
+    bindingOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+  });
+  tearDown(() => HttpOverrides.global = bindingOverrides);
   test('a profile holds the CA as a root certificate payload', () {
     final plist = XmlDocument.parse(utf8.decode(mitmMobileConfig(_ca)));
     final profile = _dict(plist.rootElement.childElements.single);
