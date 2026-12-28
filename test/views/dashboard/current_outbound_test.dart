@@ -1358,7 +1358,7 @@ void main() {
       expect(find.byType(SkeletonText), findsNothing);
     });
 
-    testWidgets('that fails twice is shown, then asked again behind it', (
+    testWidgets('that fails twice is shown, then asked again by itself', (
       tester,
     ) async {
       final mocks = coreMocks();
@@ -1389,8 +1389,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Check failed'), findsOneWidget);
 
-      await tester.pump(const Duration(minutes: 1));
+      await tester.pump(const Duration(seconds: 9));
       expect(asked, hasLength(4));
+      await tester.pump(const Duration(seconds: 1));
+      expect(asked, hasLength(5));
     });
 
     testWidgets('that timed out is shown without a second attempt', (

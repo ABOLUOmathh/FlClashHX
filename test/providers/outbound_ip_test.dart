@@ -357,6 +357,42 @@ void main() {
     expect(entry.value?.ip, '2.2.2.2');
   });
 
+  testWidgets('a failure is asked again by itself until an address comes', (
+    tester,
+  ) async {
+    final script = [
+      outboundIpOf(error: 'timeout'),
+      outboundIpOf(error: 'timeout'),
+      _answer,
+    ];
+    stubOutboundIp(mocks.api, (ask) async {
+      asks.add(ask);
+      return script.removeAt(0);
+    });
+    final container = build();
+
+    container.read(outboundIpProbeProvider.notifier).watch(routedOutbound);
+    await tester.pump();
+    expect(asks, hasLength(1));
+    expect(
+      container.read(outboundIpProbeProvider).entryOf(routedOutbound).phase,
+      ProbePhase.failed,
+    );
+
+    await tester.pump(const Duration(seconds: 5));
+    expect(asks, hasLength(2));
+    await tester.pump(const Duration(seconds: 9));
+    expect(asks, hasLength(2));
+    await tester.pump(const Duration(seconds: 1));
+    expect(asks, hasLength(3));
+
+    final entry = container
+        .read(outboundIpProbeProvider)
+        .entryOf(routedOutbound);
+    expect(entry.phase, ProbePhase.fresh);
+    expect(entry.value?.ip, '2.2.2.2');
+  });
+
   test('a Core error is a failure until it is refreshed', () async {
     answer(outboundIpOf(error: 'timeout'));
     final container = build();

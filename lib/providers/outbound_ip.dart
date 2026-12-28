@@ -27,6 +27,17 @@ class OutboundIpProbe extends _$OutboundIpProbe
   @override
   RoutedProbeState<String, IpInfo> build() => buildProbe();
 
+  /// A first launch can fail while iOS still asks for network access.
+  @override
+  bool get recheckFailures => true;
+
+  @override
+  List<Duration> get recheckDelays => const [
+    Duration(seconds: 3),
+    Duration(seconds: 10),
+    Duration(minutes: 1),
+  ];
+
   @override
   Future<Map<String, ProbeAnswer<IpInfo>>> probe(
     String target,

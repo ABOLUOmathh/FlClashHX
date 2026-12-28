@@ -83,7 +83,7 @@ class ProbeAnswer<V> {
 /// microtask, so a widget may watch a target from its build.
 mixin RoutedProbe<K, V>
     on AnyNotifier<RoutedProbeState<K, V>, RoutedProbeState<K, V>> {
-  static const _recheckDelays = [
+  static const _defaultRecheckDelays = [
     Duration(minutes: 1),
     Duration(minutes: 2),
     Duration(minutes: 5),
@@ -112,6 +112,10 @@ mixin RoutedProbe<K, V>
 
   @protected
   bool get recheckFailures => false;
+
+  /// The waits before each recheck of a shown failure; the last repeats.
+  @protected
+  List<Duration> get recheckDelays => _defaultRecheckDelays;
 
   @protected
   Duration get moveSettleDuration => probeMoveSettleDuration;
@@ -422,7 +426,7 @@ mixin RoutedProbe<K, V>
     var step = 0;
     if (timedOut || agrees) {
       entries[target] = entry;
-      step = agrees ? min(previous.step + 1, _recheckDelays.length) : 1;
+      step = agrees ? min(previous.step + 1, recheckDelays.length) : 1;
     }
     _failures[target] = (stamp: stamp, step: step);
     _armRetry(target, step);
@@ -434,7 +438,7 @@ mixin RoutedProbe<K, V>
     if (recheckFailures && !ref.read(appVisibleProvider)) return;
     final delay = retry == _Ask.confirm
         ? confirmDelay
-        : _recheckDelays[step - 1];
+        : recheckDelays[step - 1];
     _retries[target] = Timer(delay, () => _retry(target, retry));
   }
 
