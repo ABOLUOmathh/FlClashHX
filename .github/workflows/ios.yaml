@@ -148,7 +148,7 @@ jobs:
           tunnel="$appex/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$appex/Info.plist")"
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$appex/Info.plist")" = com.apple.networkextension.packet-tunnel
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$appex/Info.plist")" = "$id.tunnel"
-          for symbol in concord_start concord_listen concord_adopt_fd concord_open; do
+          for symbol in concord_start concord_listen concord_adopt_fd concord_open_callback; do
             nm -gU "$tunnel" | grep -q " _${symbol}$" || { echo "::error::$tunnel does not export _$symbol"; exit 1; }
           done
           ldid -Sios/Tunnel/Tunnel.entitlements "$tunnel"
@@ -159,6 +159,8 @@ jobs:
           esac
           test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.networking.networkextension:0' "$RUNNER_TEMP/tunnel-ent.plist")" = packet-tunnel-provider
           test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.private.memorystatus' "$RUNNER_TEMP/tunnel-ent.plist")" = true
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$RUNNER_TEMP/tunnel-ent.plist")" = "group.$id"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :keychain-access-groups:0' "$RUNNER_TEMP/tunnel-ent.plist")" = "FLCLASHHX0.$id"
           for framework in "$app"/Frameworks/*.framework; do
             ldid -S "$framework/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$framework/Info.plist")"
           done
