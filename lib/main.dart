@@ -16,6 +16,7 @@ import 'bootstrap.dart';
 import 'plugins/app.dart';
 import 'providers/app_data.dart';
 import 'common/common.dart';
+import 'common/error_log.dart';
 import 'common/preferences_store.dart';
 import 'common/window.dart';
 import 'manager/held_escape_guard.dart';
@@ -32,12 +33,23 @@ void main() {
         );
       }
       FlutterError.onError = (details) {
+        unawaited(
+          errorLog?.record(
+            details.exception,
+            details.stack,
+            source: details.context?.toDescription(),
+          ),
+        );
         Future.microtask(() {
           commonPrint.log(
             'exception: ${details.exception} stack: ${details.stack}',
             logLevel: LogLevel.warning,
           );
         });
+      };
+      WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
+        unawaited(errorLog?.record(error, stack, source: 'platform'));
+        return false;
       };
       try {
         await RustLib.init();
