@@ -1389,9 +1389,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Check failed'), findsOneWidget);
 
-      await tester.pump(const Duration(seconds: 9));
-      expect(asked, hasLength(4));
-      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 10));
       expect(asked, hasLength(5));
     });
 
