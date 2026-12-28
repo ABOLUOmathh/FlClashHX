@@ -1,0 +1,110 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:fl_clash/core/ios/tunnel_snapshot.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
+
+void main() {
+  late Directory home;
+  late File file;
+
+  setUp(() {
+    home = Directory.systemTemp.createTempSync('tunnel_snapshot_');
+    file = tunnelSnapshotFile(home.path);
+  });
+
+  tearDown(() => home.deleteSync(recursive: true));
+
+  test('the snapshot sits where the tunnel looks for it', () {
+    expect(file.path, join(home.path, 'ios', 'tunnel.json'));
+  });
+
+  test('a snapshot written is read back with the next revision', () async {
+    final first = await TunnelSnapshot.save(
+      file,
+      apply: const {'source': 'a'},
+      mtu: 1500,
+      ipv6: true,
+    );
+    final second = await TunnelSnapshot.save(
+      file,
+      apply: const {'source': 'b'},
+      mtu: 1500,
+      ipv6: true,
+    );
+
+    final read = await TunnelSnapshot.read(file);
+
+    expect(first.revision, 1);
+    expect(second.revision, 2);
+    expect(read?.revision, 2);
+    expect(read?.apply, {'source': 'b'});
+    expect(read?.mtu, 1500);
+    expect(read?.ipv6, isTrue);
+    expect(jsonDecode(file.readAsStringSync()), {
+      'version': 1,
+      'revision': 2,
+      'apply': {'source': 'b'},
+      'tun': {'mtu': 1500, 'ipv6': true},
+    });
+  });
+
+  test('an mtu left at zero is written as the tunnel default', () async {
+    final saved = await TunnelSnapshot.save(
+      file,
+      apply: const {},
+      mtu: 0,
+      ipv6: false,
+    );
+
+    expect(saved.mtu, 9000);
+    expect((await TunnelSnapshot.read(file))?.mtu, 9000);
+  });
+
+  test('a snapshot of an unknown version is not read', () async {
+    file
+      ..createSync(recursive: true)
+      ..writeAsStringSync(
+        jsonEncode({
+          'version': 2,
+          'revision': 3,
+          'apply': {},
+          'tun': {'mtu': 1500, 'ipv6': false},
+        }),
+      );
+
+    expect(await TunnelSnapshot.read(file), isNull);
+  });
+
+  test('no snapshot or a broken one reads as none', () async {
+    expect(await TunnelSnapshot.read(file), isNull);
+    file
+      ..createSync(recursive: true)
+      ..writeAsStringSync('{"version":1,');
+    expect(await TunnelSnapshot.read(file), isNull);
+  });
+
+  test('a half written snapshot leaves the last one', () async {
+    await TunnelSnapshot.save(
+      file,
+      apply: const {'source': 'a'},
+      mtu: 1500,
+      ipv6: false,
+    );
+    final before = file.readAsStringSync();
+    Directory('${file.path}.tmp').createSync();
+
+    await expectLater(
+      TunnelSnapshot.save(
+        file,
+        apply: const {'source': 'b'},
+        mtu: 1500,
+        ipv6: false,
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+
+    expect(file.readAsStringSync(), before);
+  });
+}

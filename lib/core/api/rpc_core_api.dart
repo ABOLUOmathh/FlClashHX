@@ -22,6 +22,28 @@ JsonMap _object(Object? value) => value as JsonMap;
 const _tailnet = {'network': 'tailscale'};
 
 /// [CoreApi] over a JSON-RPC session.
+/// What `config.apply` carries, which the iOS tunnel also loads on its own.
+JsonMap configApplyParams({
+  required ApplyProfile profile,
+  required Map<String, String> selection,
+  required CoreOptionsArg options,
+  required HostSettings host,
+  required JsonMap tailscaleInbound,
+}) {
+  final (kind, fields) = profile.source;
+  return {
+    'source': {
+      kind: {
+        ...fields,
+        'selection': selection,
+        'options': options.toJson(),
+        'host': host.toJson(),
+        'tailscaleInbound': tailscaleInbound,
+      },
+    },
+  };
+}
+
 final class RpcCoreApi implements CoreApi {
   final CoreClient client;
 
@@ -158,22 +180,17 @@ final class RpcCoreApi implements CoreApi {
     required JsonMap tailscaleInbound,
     int? generation,
   }) {
-    final (kind, fields) = profile.source;
     return _call(
       'config.apply',
       (r) => ConfigApplyResult.fromJson(_object(r)),
       generation: generation,
-      params: {
-        'source': {
-          kind: {
-            ...fields,
-            'selection': selection,
-            'options': options.toJson(),
-            'host': host.toJson(),
-            'tailscaleInbound': tailscaleInbound,
-          },
-        },
-      },
+      params: configApplyParams(
+        profile: profile,
+        selection: selection,
+        options: options,
+        host: host,
+        tailscaleInbound: tailscaleInbound,
+      ),
     );
   }
 
