@@ -14,6 +14,10 @@ final class IosSystem {
       }) ??
       false;
 
+  /// Null when the app was signed without its app group.
+  Future<String?> appGroupPath() =>
+      _channel.invokeMethod<String>('appGroupPath');
+
   Future<void> holdBackground(Duration duration) =>
       _channel.invokeMethod('holdBackground', {'seconds': duration.inSeconds});
 }

@@ -31,6 +31,10 @@ final class IosHostPlugin: NSObject, FlutterPlugin {
         let trusted = Self.trusts(leaf: leaf, ca: ca, host: host)
         DispatchQueue.main.async { result(trusted) }
       }
+    case "appGroupPath":
+      result(
+        FileManager.default.containerURL(
+          forSecurityApplicationGroupIdentifier: Self.appGroup)?.path)
     case "holdBackground":
       let seconds = (call.arguments as? [String: Any])?["seconds"] as? Int ?? 0
       holdBackground(seconds: seconds)
@@ -39,6 +43,8 @@ final class IosHostPlugin: NSObject, FlutterPlugin {
       result(FlutterMethodNotImplemented)
     }
   }
+
+  static let appGroup = "group.io.github.aboluomathh.flclashhx"
 
   private var backgroundTask = UIBackgroundTaskIdentifier.invalid
   private var backgroundHolds = 0

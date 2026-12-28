@@ -4,9 +4,13 @@ import 'dart:io';
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/common/datetime.dart';
 import 'package:fl_clash/common/future.dart';
+import 'package:fl_clash/common/ios_home.dart';
+import 'package:fl_clash/common/ios_system.dart';
+import 'package:fl_clash/common/print.dart';
 import 'package:fl_clash/common/release_asset.dart';
 import 'package:fl_clash/common/snowflake.dart';
 import 'package:fl_clash/common/system.dart';
+import 'package:fl_clash/enum/enum.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
@@ -46,10 +50,30 @@ class AppPath {
   }
 
   void _bind() {
-    _dataDir = ResolveOnce(supportDirectory);
+    _dataDir = ResolveOnce(_homeDirectory);
     _downloadDir = ResolveOnce(downloadDirectory);
     _tempDir = ResolveOnce(temporaryDirectory);
     cacheDirectory().then(cacheDir.complete);
+  }
+
+  /// On iOS the home sits in the app group, where the tunnel reads it too.
+  static Future<Directory> _homeDirectory() async {
+    final support = await supportDirectory();
+    final ios = iosSystem;
+    if (ios == null) {
+      return support;
+    }
+    final group = await ios.appGroupPath();
+    if (group == null) {
+      commonPrint.log(
+        'no app group, home stays private',
+        logLevel: LogLevel.error,
+      );
+      return support;
+    }
+    return Directory(
+      await adoptIosHome(legacy: support, shared: Directory(group)),
+    );
   }
 
   factory AppPath() {
