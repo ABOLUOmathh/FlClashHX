@@ -81,3 +81,6 @@ devtools_options.yaml
 .fvmrc
 /coverage/lcov.info
 
+
+# iOS core xcframework built by tool/ios/build_core.sh
+ios/Frameworks/
