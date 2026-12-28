@@ -1,0 +1,105 @@
+import Darwin
+import Foundation
+
+/// A higher jetsam limit, which only the private memorystatus entitlement may ask for.
+enum MemoryLimit {
+  static let requestedMiB: Int32 = 200
+  private static let setTaskLimit: UInt32 = 6
+  private static let setProperties: UInt32 = 7
+  private static let getProperties: UInt32 = 8
+
+  static func raise() -> (result: Int32, readBack: Int32) {
+    let pid = getpid()
+    var result = memorystatus_control(setTaskLimit, pid, UInt32(requestedMiB), nil, 0)
+    if result != 0 || readBack(pid) < requestedMiB {
+      var wanted = flclash_memlimit_properties_t(
+        memlimit_active: requestedMiB, memlimit_active_attr: 0,
+        memlimit_inactive: requestedMiB, memlimit_inactive_attr: 0)
+      let second = memorystatus_control(
+        setProperties, pid, 0, &wanted, MemoryLayout<flclash_memlimit_properties_t>.size)
+      if second == 0 { result = 0 }
+    }
+    return (result, readBack(pid))
+  }
+
+  static func current() -> Int32 { readBack(getpid()) }
+
+  private static func readBack(_ pid: Int32) -> Int32 {
+    var current = flclash_memlimit_properties_t()
+    let status = memorystatus_control(
+      getProperties, pid, 0, &current, MemoryLayout<flclash_memlimit_properties_t>.size)
+    return status == 0 ? current.memlimit_active : -1
+  }
+}
+
+/// The footprint jetsam judges, logged each minute and on each pressure event;
+/// the peak also goes to memory.json for the device checklist.
+final class MemoryWatch {
+  private let queue = DispatchQueue(label: "flclashhx.tunnel.memory")
+  private var timer: DispatchSourceTimer?
+  private var pressure: DispatchSourceMemoryPressure?
+  private var peak: UInt64 = 0
+
+  static func footprint() -> UInt64 {
+    var info = task_vm_info_data_t()
+    var count = mach_msg_type_number_t(
+      MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+    let status = withUnsafeMutablePointer(to: &info) {
+      $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+        task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+      }
+    }
+    return status == KERN_SUCCESS ? info.phys_footprint : 0
+  }
+
+  func start(onPressure: @escaping (Int32) -> Void) {
+    let timer = DispatchSource.makeTimerSource(queue: queue)
+    timer.schedule(deadline: .now(), repeating: 60)
+    timer.setEventHandler { [weak self] in self?.sample("") }
+    timer.resume()
+    self.timer = timer
+    let pressure = DispatchSource.makeMemoryPressureSource(
+      eventMask: [.warning, .critical], queue: queue)
+    pressure.setEventHandler { [weak self, weak pressure] in
+      guard let event = pressure?.data else { return }
+      let level: Int32 = event.contains(.critical) ? 3 : 1
+      onPressure(level)
+      self?.sample(" pressure=\(level)")
+    }
+    pressure.resume()
+    self.pressure = pressure
+  }
+
+  func stop() {
+    queue.sync {
+      timer?.cancel()
+      pressure?.cancel()
+      timer = nil
+      pressure = nil
+      TunnelLog.write("memory final peak=\(peak >> 20) limit=\(MemoryLimit.current())")
+    }
+  }
+
+  private func sample(_ suffix: String) {
+    let now = Self.footprint()
+    let limit = MemoryLimit.current()
+    if now > peak {
+      peak = now
+      writePeak(limit: limit)
+    }
+    TunnelLog.write("memory footprint=\(now >> 20) peak=\(peak >> 20) limit=\(limit)\(suffix)")
+  }
+
+  private func writePeak(limit: Int32) {
+    guard let file = SharedAccess.container?.appendingPathComponent("home/ios/memory.json")
+    else { return }
+    let record: [String: Any] = [
+      "peak_mib": Int(peak >> 20), "limit_mib": Int(limit),
+      "at": ISO8601DateFormatter().string(from: Date()),
+    ]
+    guard let data = try? JSONSerialization.data(withJSONObject: record) else { return }
+    try? FileManager.default.createDirectory(
+      at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try? data.write(to: file, options: .atomic)
+  }
+}
