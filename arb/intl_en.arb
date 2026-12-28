@@ -1626,6 +1626,57 @@
   "configWarningsCount": "{count, plural, =1{1 warning from loading the config} other{{count} warnings from loading the config}}",
   "configWarningNodes": "{count, plural, =1{1 node} other{{count} nodes}}",
   "configWarningPlaces": "{count, plural, =1{1 place} other{{count} places}}",
+  "configWarningFingerprintPin": "`fingerprint` pins the TLS certificate and can't name a browser; use `client-fingerprint` for that. This node is off until it is fixed",
+  "configWarningProxyTypeUnsupported": "This core doesn't support {type} nodes, so the node is off",
+  "@configWarningProxyTypeUnsupported": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "configWarningProxyTypeNotImplemented": "{type} nodes aren't implemented yet, so the node is off",
+  "@configWarningProxyTypeNotImplemented": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "configWarningGroupRefused": "No member of this group is supported, so connections through it are refused",
+  "configWarningMembersDropped": "Unusable members were left out: {names}",
+  "@configWarningMembersDropped": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "configWarningDefaultIgnored": "The default selection {name} isn't supported and is ignored",
+  "@configWarningDefaultIgnored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "configWarningRuleScriptMissing": "Rule script [{name}] isn't found, so the rule never matches",
+  "@configWarningRuleScriptMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "configWarningKeyIgnored": "This core doesn't support the key and ignores it",
+  "configWarningFromCore": "{text}",
+  "@configWarningFromCore": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
   "httpPort": "HTTP port",
   "dnsServer": "DNS server",
   "serviceFaults": "Services not started",

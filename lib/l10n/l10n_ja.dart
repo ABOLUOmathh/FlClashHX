@@ -4755,6 +4755,46 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get configWarningFingerprintPin =>
+      'fingerprint は TLS 証明書の固定に使われ、ブラウザ名は指定できません。ブラウザの指紋には client-fingerprint を使ってください。修正するまでこのノードは使えません';
+
+  @override
+  String configWarningProxyTypeUnsupported(String type) {
+    return 'このコアは $type ノードに対応していないため、このノードは使えません';
+  }
+
+  @override
+  String configWarningProxyTypeNotImplemented(String type) {
+    return '$type ノードはまだ実装されていないため、このノードは使えません';
+  }
+
+  @override
+  String get configWarningGroupRefused => 'このグループのメンバーはすべて非対応のため、経由する接続は拒否されます';
+
+  @override
+  String configWarningMembersDropped(String names) {
+    return '使えないメンバーを除外しました：$names';
+  }
+
+  @override
+  String configWarningDefaultIgnored(String name) {
+    return '既定の選択 $name は非対応のため無視されます';
+  }
+
+  @override
+  String configWarningRuleScriptMissing(String name) {
+    return 'ルールスクリプト [$name] が見つからないため、このルールは一致しません';
+  }
+
+  @override
+  String get configWarningKeyIgnored => 'このコアはこのキーに対応していないため無視します';
+
+  @override
+  String configWarningFromCore(String text) {
+    return 'コアからの通知：$text';
+  }
+
+  @override
   String get httpPort => 'HTTPポート';
 
   @override

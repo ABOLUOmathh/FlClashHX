@@ -5029,6 +5029,48 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get configWarningFingerprintPin =>
+      'fingerprint épingle le certificat TLS et ne peut pas désigner un navigateur ; utilisez client-fingerprint pour cela. Ce nœud est désactivé tant que ce n\'est pas corrigé';
+
+  @override
+  String configWarningProxyTypeUnsupported(String type) {
+    return 'Ce cœur ne prend pas en charge les nœuds $type, le nœud est donc désactivé';
+  }
+
+  @override
+  String configWarningProxyTypeNotImplemented(String type) {
+    return 'Les nœuds $type ne sont pas encore implémentés, le nœud est donc désactivé';
+  }
+
+  @override
+  String get configWarningGroupRefused =>
+      'Aucun membre du groupe n\'est pris en charge, les connexions qui le traversent sont donc refusées';
+
+  @override
+  String configWarningMembersDropped(String names) {
+    return 'Membres inutilisables écartés : $names';
+  }
+
+  @override
+  String configWarningDefaultIgnored(String name) {
+    return 'La sélection par défaut $name n\'est pas prise en charge et est ignorée';
+  }
+
+  @override
+  String configWarningRuleScriptMissing(String name) {
+    return 'Le script de règle [$name] est introuvable, la règle ne correspond donc jamais';
+  }
+
+  @override
+  String get configWarningKeyIgnored =>
+      'Ce cœur ne prend pas en charge la clé et l\'ignore';
+
+  @override
+  String configWarningFromCore(String text) {
+    return 'Message du cœur : $text';
+  }
+
+  @override
   String get httpPort => 'Port HTTP';
 
   @override

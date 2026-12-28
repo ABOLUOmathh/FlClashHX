@@ -8757,6 +8757,60 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 place} other{{count} places}}'**
   String configWarningPlaces(num count);
 
+  /// No description provided for @configWarningFingerprintPin.
+  ///
+  /// In en, this message translates to:
+  /// **'`fingerprint` pins the TLS certificate and can\'t name a browser; use `client-fingerprint` for that. This node is off until it is fixed'**
+  String get configWarningFingerprintPin;
+
+  /// No description provided for @configWarningProxyTypeUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This core doesn\'t support {type} nodes, so the node is off'**
+  String configWarningProxyTypeUnsupported(String type);
+
+  /// No description provided for @configWarningProxyTypeNotImplemented.
+  ///
+  /// In en, this message translates to:
+  /// **'{type} nodes aren\'t implemented yet, so the node is off'**
+  String configWarningProxyTypeNotImplemented(String type);
+
+  /// No description provided for @configWarningGroupRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'No member of this group is supported, so connections through it are refused'**
+  String get configWarningGroupRefused;
+
+  /// No description provided for @configWarningMembersDropped.
+  ///
+  /// In en, this message translates to:
+  /// **'Unusable members were left out: {names}'**
+  String configWarningMembersDropped(String names);
+
+  /// No description provided for @configWarningDefaultIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'The default selection {name} isn\'t supported and is ignored'**
+  String configWarningDefaultIgnored(String name);
+
+  /// No description provided for @configWarningRuleScriptMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule script [{name}] isn\'t found, so the rule never matches'**
+  String configWarningRuleScriptMissing(String name);
+
+  /// No description provided for @configWarningKeyIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'This core doesn\'t support the key and ignores it'**
+  String get configWarningKeyIgnored;
+
+  /// No description provided for @configWarningFromCore.
+  ///
+  /// In en, this message translates to:
+  /// **'{text}'**
+  String configWarningFromCore(String text);
+
   /// No description provided for @httpPort.
   ///
   /// In en, this message translates to:

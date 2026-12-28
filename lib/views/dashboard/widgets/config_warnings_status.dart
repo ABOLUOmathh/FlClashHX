@@ -1,5 +1,5 @@
 import 'package:fl_clash/common/common.dart';
-import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/common/config_warning_text.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
@@ -44,7 +44,7 @@ final class WarningsStatus extends LiveStatus {
       tint: colorScheme.warningContainer,
       hero: LiveStatusListHero(
         count: groups.length,
-        rowOf: (index) => _rowOf(appLocalizations, groups[index]),
+        rowOf: (index) => configWarningRow(appLocalizations, groups[index]),
         listLinesOf: (index) => _namesOf(groups[index]),
         glyph: AppGlyphs.warning,
         glyphColor: colorScheme.warning,
@@ -63,18 +63,6 @@ final class WarningsStatus extends LiveStatus {
       ask: null,
     );
   }
-}
-
-LiveStatusListRow _rowOf(AppLocalizations l10n, List<ConfigWarning> group) {
-  final first = group.first;
-  if (group.length == 1) return (text: first.message, detail: first.path);
-  final nodes = group.every((item) => item.subject?.kind == 'node');
-  return (
-    text: first.statement,
-    detail: nodes
-        ? l10n.configWarningNodes(group.length)
-        : l10n.configWarningPlaces(group.length),
-  );
 }
 
 List<String> _namesOf(List<ConfigWarning> group) => group.length == 1

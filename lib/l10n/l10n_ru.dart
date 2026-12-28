@@ -4977,6 +4977,48 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get configWarningFingerprintPin =>
+      'fingerprint закрепляет TLS-сертификат и не может указывать браузер; для этого используйте client-fingerprint. Пока это не исправлено, узел отключён';
+
+  @override
+  String configWarningProxyTypeUnsupported(String type) {
+    return 'Это ядро не поддерживает узлы $type, поэтому узел отключён';
+  }
+
+  @override
+  String configWarningProxyTypeNotImplemented(String type) {
+    return 'Узлы $type ещё не реализованы, поэтому узел отключён';
+  }
+
+  @override
+  String get configWarningGroupRefused =>
+      'Ни один участник группы не поддерживается, поэтому соединения через неё отклоняются';
+
+  @override
+  String configWarningMembersDropped(String names) {
+    return 'Неработающие участники исключены: $names';
+  }
+
+  @override
+  String configWarningDefaultIgnored(String name) {
+    return 'Выбор по умолчанию $name не поддерживается и игнорируется';
+  }
+
+  @override
+  String configWarningRuleScriptMissing(String name) {
+    return 'Скрипт правила [$name] не найден, поэтому правило никогда не срабатывает';
+  }
+
+  @override
+  String get configWarningKeyIgnored =>
+      'Это ядро не поддерживает этот ключ и игнорирует его';
+
+  @override
+  String configWarningFromCore(String text) {
+    return 'Сообщение ядра: $text';
+  }
+
+  @override
   String get httpPort => 'HTTP-порт';
 
   @override

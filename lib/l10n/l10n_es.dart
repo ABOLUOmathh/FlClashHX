@@ -5025,6 +5025,48 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get configWarningFingerprintPin =>
+      'fingerprint fija el certificado TLS y no puede indicar un navegador; para eso usa client-fingerprint. Este nodo queda desactivado hasta corregirlo';
+
+  @override
+  String configWarningProxyTypeUnsupported(String type) {
+    return 'Este núcleo no admite nodos $type, así que el nodo está desactivado';
+  }
+
+  @override
+  String configWarningProxyTypeNotImplemented(String type) {
+    return 'Los nodos $type aún no están implementados, así que el nodo está desactivado';
+  }
+
+  @override
+  String get configWarningGroupRefused =>
+      'Ningún miembro del grupo es compatible, así que las conexiones a través de él se rechazan';
+
+  @override
+  String configWarningMembersDropped(String names) {
+    return 'Se omitieron miembros inutilizables: $names';
+  }
+
+  @override
+  String configWarningDefaultIgnored(String name) {
+    return 'La selección predeterminada $name no es compatible y se ignora';
+  }
+
+  @override
+  String configWarningRuleScriptMissing(String name) {
+    return 'No se encuentra el script de regla [$name], así que la regla nunca coincide';
+  }
+
+  @override
+  String get configWarningKeyIgnored =>
+      'Este núcleo no admite la clave y la ignora';
+
+  @override
+  String configWarningFromCore(String text) {
+    return 'Aviso del núcleo: $text';
+  }
+
+  @override
   String get httpPort => 'Puerto HTTP';
 
   @override

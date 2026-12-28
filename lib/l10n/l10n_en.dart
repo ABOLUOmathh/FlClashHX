@@ -4974,6 +4974,48 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get configWarningFingerprintPin =>
+      '`fingerprint` pins the TLS certificate and can\'t name a browser; use `client-fingerprint` for that. This node is off until it is fixed';
+
+  @override
+  String configWarningProxyTypeUnsupported(String type) {
+    return 'This core doesn\'t support $type nodes, so the node is off';
+  }
+
+  @override
+  String configWarningProxyTypeNotImplemented(String type) {
+    return '$type nodes aren\'t implemented yet, so the node is off';
+  }
+
+  @override
+  String get configWarningGroupRefused =>
+      'No member of this group is supported, so connections through it are refused';
+
+  @override
+  String configWarningMembersDropped(String names) {
+    return 'Unusable members were left out: $names';
+  }
+
+  @override
+  String configWarningDefaultIgnored(String name) {
+    return 'The default selection $name isn\'t supported and is ignored';
+  }
+
+  @override
+  String configWarningRuleScriptMissing(String name) {
+    return 'Rule script [$name] isn\'t found, so the rule never matches';
+  }
+
+  @override
+  String get configWarningKeyIgnored =>
+      'This core doesn\'t support the key and ignores it';
+
+  @override
+  String configWarningFromCore(String text) {
+    return '$text';
+  }
+
+  @override
   String get httpPort => 'HTTP port';
 
   @override

@@ -4837,6 +4837,47 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get configWarningFingerprintPin =>
+      'fingerprint는 TLS 인증서 고정용이라 브라우저 이름을 쓸 수 없습니다. 브라우저 지문은 client-fingerprint를 사용하세요. 수정 전까지 이 노드는 사용할 수 없습니다';
+
+  @override
+  String configWarningProxyTypeUnsupported(String type) {
+    return '이 코어는 $type 노드를 지원하지 않아 이 노드를 사용할 수 없습니다';
+  }
+
+  @override
+  String configWarningProxyTypeNotImplemented(String type) {
+    return '$type 노드는 아직 구현되지 않아 이 노드를 사용할 수 없습니다';
+  }
+
+  @override
+  String get configWarningGroupRefused =>
+      '이 그룹의 멤버가 모두 지원되지 않아 이 그룹을 거치는 연결은 거부됩니다';
+
+  @override
+  String configWarningMembersDropped(String names) {
+    return '사용할 수 없는 멤버를 제외했습니다: $names';
+  }
+
+  @override
+  String configWarningDefaultIgnored(String name) {
+    return '기본 선택 $name은(는) 지원되지 않아 무시됩니다';
+  }
+
+  @override
+  String configWarningRuleScriptMissing(String name) {
+    return '규칙 스크립트 [$name]을(를) 찾을 수 없어 이 규칙은 일치하지 않습니다';
+  }
+
+  @override
+  String get configWarningKeyIgnored => '이 코어는 이 키를 지원하지 않아 무시합니다';
+
+  @override
+  String configWarningFromCore(String text) {
+    return '코어 알림: $text';
+  }
+
+  @override
   String get httpPort => 'HTTP 포트';
 
   @override

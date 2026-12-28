@@ -4709,6 +4709,46 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get configWarningFingerprintPin =>
+      'fingerprint 用于固定证书指纹，不能填浏览器名称；要指定浏览器指纹请改用 client-fingerprint。修正前该节点不可用';
+
+  @override
+  String configWarningProxyTypeUnsupported(String type) {
+    return '此内核不支持 $type 类型的节点，该节点不可用';
+  }
+
+  @override
+  String configWarningProxyTypeNotImplemented(String type) {
+    return '$type 类型的节点尚未实现，该节点不可用';
+  }
+
+  @override
+  String get configWarningGroupRefused => '该策略组的成员都不受支持，经过它的连接会被拒绝';
+
+  @override
+  String configWarningMembersDropped(String names) {
+    return '已移除不可用的成员：$names';
+  }
+
+  @override
+  String configWarningDefaultIgnored(String name) {
+    return '默认选中的 $name 不受支持，已忽略';
+  }
+
+  @override
+  String configWarningRuleScriptMissing(String name) {
+    return '找不到规则脚本 [$name]，这条规则永远不会匹配';
+  }
+
+  @override
+  String get configWarningKeyIgnored => '此内核不支持该键，已忽略';
+
+  @override
+  String configWarningFromCore(String text) {
+    return '内核提示：$text';
+  }
+
+  @override
   String get httpPort => 'HTTP端口';
 
   @override
