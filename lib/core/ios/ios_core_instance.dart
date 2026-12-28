@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/step_log.dart';
 import 'package:fl_clash/core/lib.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/ios_host.dart';
@@ -42,6 +43,7 @@ IosCore? get iosCore {
     onSelected: (group, proxy) => _keepSnapshot(() async {
       await TunnelSnapshot.select(await _snapshotFile(), group, proxy);
     }),
+    step: noteIosStart,
   );
 }
 

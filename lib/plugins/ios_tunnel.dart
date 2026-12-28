@@ -29,7 +29,8 @@ class IosTunnel {
     : _methods = methods ?? const MethodChannel('$packageName/tunnel'),
       _events = events ?? const EventChannel('$packageName/tunnel/status');
 
-  Future<void> start() => _invoke('start');
+  /// What each step of the start took, as the system's calls answered.
+  Future<String> start() async => await _invoke<String>('start') ?? '';
 
   Future<void> stop() => _invoke('stop');
 

@@ -23,8 +23,10 @@ void main() {
   late List<String> crashes;
   late int ended;
   late int reattached;
+  late List<String> steps;
 
   setUp(() {
+    steps = [];
     app = FakeCoreBackend();
     tunnels = [];
     status = StreamController<TunnelStatus>.broadcast();
@@ -42,6 +44,7 @@ void main() {
       onPatched: (_) async {},
       onSelected: (_, _) async {},
       redialAfter: const [Duration(milliseconds: 20)],
+      step: steps.add,
     );
     crashes = [];
     ended = 0;
@@ -108,6 +111,7 @@ void main() {
 
     expect(tunnels.single.starts, 1);
     expect(tunnels.single.api.asked, [#selectProxy]);
+    expect(steps.single, matches(RegExp(r'^tunnel core attached in \d+ms$')));
   });
 
   test(

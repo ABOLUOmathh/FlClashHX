@@ -20,6 +20,7 @@ final class _Tunnel implements IosTunnel {
     TunnelStatus.connected,
   ];
   Exception? refusal;
+  String systemSteps = '';
   bool silent = false;
   int starts = 0;
   int stops = 0;
@@ -32,7 +33,7 @@ final class _Tunnel implements IosTunnel {
   }
 
   @override
-  Future<void> start() async {
+  Future<String> start() async {
     starts++;
     if (refusal case final refusal?) {
       throw refusal;
@@ -40,6 +41,7 @@ final class _Tunnel implements IosTunnel {
     for (final next in onStart) {
       scheduleMicrotask(() => become(next));
     }
+    return systemSteps;
   }
 
   @override
@@ -65,6 +67,7 @@ void main() {
   late bool running;
   late bool shared;
   late List<String> asked;
+  late List<String> steps;
   late IosRun run;
 
   setUp(() {
@@ -86,6 +89,7 @@ void main() {
     running = false;
     shared = true;
     asked = [];
+    steps = [];
     run = IosRun(
       tunnel: tunnel,
       core: core,
@@ -110,6 +114,7 @@ void main() {
       connectTimeout: const Duration(seconds: 1),
       stopTimeout: const Duration(seconds: 1),
       pollEvery: const Duration(milliseconds: 10),
+      step: steps.add,
     )..observe();
   });
 
@@ -132,6 +137,29 @@ void main() {
     await run.listen(true, engine);
     expect(tunnel.starts, 1);
     expect(asked, ['relaunchCore', 'engine(true)']);
+  });
+
+  test('a start notes each step and how long the system took', () async {
+    running = true;
+    tunnel.systemSteps = 'load=12ms save=30ms reload=8ms start=2ms';
+
+    await run.listen(true, engine);
+    await pumpEventQueue();
+    await run.listen(true, engine);
+
+    final took = RegExp(r'(in|after) \d+ms');
+    String timeless(String step) =>
+        step.replaceAllMapped(took, (match) => '${match[1]} N');
+    expect(steps.map(timeless), [
+      'vpn start asked',
+      'system asked in N: load=12ms save=30ms reload=8ms start=2ms',
+      'tunnel connected after N',
+      'core moving to the tunnel',
+      'core on the tunnel after N, ok=true',
+      'vpn start asked',
+      'tunnel already up',
+      'engine started after N',
+    ]);
   });
 
   test(

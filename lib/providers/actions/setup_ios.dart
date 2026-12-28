@@ -22,6 +22,7 @@ final class IosRun {
   final Duration _connectTimeout;
   final Duration _stopTimeout;
   final Duration _pollEvery;
+  final void Function(String step) _step;
   final List<StreamSubscription<Object?>> _subscriptions = [];
 
   IosRun({
@@ -36,6 +37,7 @@ final class IosRun {
     Duration connectTimeout = const Duration(seconds: 210),
     Duration stopTimeout = const Duration(seconds: 10),
     Duration pollEvery = const Duration(seconds: 1),
+    void Function(String step)? step,
   }) : _tunnel = tunnel,
        _core = core,
        _restartCore = restartCore,
@@ -46,7 +48,10 @@ final class IosRun {
        _homeShared = homeShared,
        _connectTimeout = connectTimeout,
        _stopTimeout = stopTimeout,
-       _pollEvery = pollEvery;
+       _pollEvery = pollEvery,
+       _step = step ?? _quiet;
+
+  static void _quiet(String _) {}
 
   void observe() {
     if (_subscriptions.isNotEmpty) {
@@ -79,12 +84,20 @@ final class IosRun {
       on ? _up(engine) : _down();
 
   Future<void> _up(Future<void> Function(bool on) engine) async {
+    final clock = Stopwatch()..start();
+    String took() => '${clock.elapsedMilliseconds}ms';
+    _step('vpn start asked');
     if (await _tunnel.status() != TunnelStatus.connected) {
       if (!await _homeShared()) {
         throw const IosTunnelException('home_not_shared');
       }
       var connecting = false;
-      await _waitWhile(_tunnel.start, (status) {
+      Future<void> start() async {
+        final steps = await _tunnel.start();
+        _step('system asked in ${took()}: $steps');
+      }
+
+      await _waitWhile(start, (status) {
         if (status == TunnelStatus.connecting) {
           connecting = true;
         }
@@ -96,13 +109,22 @@ final class IosRun {
         }
         return status == TunnelStatus.connected;
       }, _connectTimeout);
+      _step('tunnel connected after ${took()}');
+    } else {
+      _step('tunnel already up');
     }
     if (!_core.carriesTraffic) {
+      _step('core moving to the tunnel');
       // The relaunch leaves the run to the tunnel core, which sends it again.
-      unawaited(_relaunchCore());
+      unawaited(
+        _relaunchCore().then(
+          (ok) => _step('core on the tunnel after ${took()}, ok=$ok'),
+        ),
+      );
       return;
     }
     await engine(true);
+    _step('engine started after ${took()}');
   }
 
   Future<void> _down() async {

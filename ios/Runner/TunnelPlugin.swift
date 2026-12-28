@@ -43,20 +43,30 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     }
   }
 
+  /// Answers with what each of the system's calls took, for the start log.
   private func start(_ result: @escaping FlutterResult) {
+    var steps: [String] = []
+    var since = Date()
+    func lap(_ name: String) {
+      steps.append("\(name)=\(Int(Date().timeIntervalSince(since) * 1000))ms")
+      since = Date()
+    }
     load(creating: true) { manager, error in
+      lap("load")
       guard let manager else {
         result(Self.failure("save_failed", error))
         return
       }
       manager.isEnabled = true
       manager.saveToPreferences { error in
+        lap("save")
         if let error {
           result(Self.saveFailure(error))
           return
         }
         // A manager just saved starts only once it is read back.
         manager.loadFromPreferences { error in
+          lap("reload")
           if let error {
             result(Self.failure("save_failed", error))
             return
@@ -64,7 +74,8 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
           self.manager = manager
           do {
             try manager.connection.startVPNTunnel()
-            result(nil)
+            lap("start")
+            result(steps.joined(separator: " "))
           } catch {
             result(Self.failure("start_failed", error))
           }

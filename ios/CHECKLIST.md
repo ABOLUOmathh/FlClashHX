@@ -78,5 +78,6 @@
 
 - 每一项的编号和是否符合预期，不符合的附截图。
 - `<App Group>/home/logs/tunnel.log`（满 1 MiB 时旧内容在 `tunnel.log.1`）、`<App Group>/home/ios/memory.json`、`<App Group>/home/logs/flutter_errors.log`。
-- `tunnel.log` 里出现的链接只保留协议和主机名（订阅令牌、节点密码会被去掉），也不记录通信令牌和配置内容；发之前仍建议扫一眼。
+- `<App Group>/home/logs/ios_start.log`：App 这边每次启动 VPN 的各步耗时（系统加载、保存、读回、发起连接，隧道连上，切到隧道内核，引擎启动），配上点启动到显示运行中大约几秒，一起回传。
+- `tunnel.log` 和 `ios_start.log` 里出现的链接只保留协议和主机名（订阅令牌、节点密码会被去掉），也不记录通信令牌和配置内容；发之前仍建议扫一眼。
 

@@ -17,6 +17,7 @@ final class IosCore extends CoreBackend {
   final CoreBackend _app;
   final CoreBackend Function() _newTunnel;
   final List<Duration> _redialAfter;
+  final void Function(String step) _step;
   Timer? _redial;
   final StreamController<void> _runEnded = StreamController<void>.broadcast();
   final StreamController<void> _reattached = StreamController<void>.broadcast();
@@ -49,9 +50,11 @@ final class IosCore extends CoreBackend {
       Duration(seconds: 15),
       Duration(seconds: 30),
     ],
+    void Function(String step)? step,
   }) : _app = app,
        _newTunnel = tunnel,
-       _redialAfter = redialAfter {
+       _redialAfter = redialAfter,
+       _step = step ?? _quiet {
     api = RoutedCoreApi(
       app: app.api,
       live: () => _tunnel?.api ?? _app.api,
@@ -62,6 +65,8 @@ final class IosCore extends CoreBackend {
     _statuses = status.listen(_onStatus);
     _resumes = resumed.listen((_) => unawaited(_reattach()));
   }
+
+  static void _quiet(String _) {}
 
   @override
   Stream<String> get crashes => _app.crashes;
@@ -175,7 +180,9 @@ final class IosCore extends CoreBackend {
       _lost = true;
       _redialLater(0);
     });
+    final clock = Stopwatch()..start();
     await tunnel.start();
+    _step('tunnel core attached in ${clock.elapsedMilliseconds}ms');
   }
 
   Future<void> _dropTunnel() async {
