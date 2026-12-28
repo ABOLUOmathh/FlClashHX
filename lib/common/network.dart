@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:native/native.dart' show NetworkState;
 
 typedef NetworkInterfaceLister =
     Future<List<NetworkInterface>> Function({bool includeLoopback});
@@ -43,16 +44,35 @@ extension InternetAddressExt on InternetAddress {
   }
 }
 
+Future<List<NetworkInterface>> _interfaces() async {
+  try {
+    return await listNetworkInterfaces(includeLoopback: false);
+  } catch (_) {
+    return [];
+  }
+}
+
+/// iOS has no network watch until its VPN extension: read on each return.
+Stream<NetworkState> networkStatesOnResume(Stream<void> resumes) async* {
+  Future<NetworkState> read() async => NetworkState(
+    wifi: (await _interfaces()).any((i) => i.isWifi && i.includesIPv4),
+    vpn: false,
+  );
+  yield await read();
+  await for (final _ in resumes) {
+    yield await read();
+  }
+}
+
 Future<String?> getLocalIpAddress() async {
-  final List<NetworkInterface> interfaces =
-      await listNetworkInterfaces(includeLoopback: false)
-        ..sort((a, b) {
-          if (a.isWifi && !b.isWifi) return -1;
-          if (!a.isWifi && b.isWifi) return 1;
-          if (a.includesIPv4 && !b.includesIPv4) return -1;
-          if (!a.includesIPv4 && b.includesIPv4) return 1;
-          return 0;
-        });
+  final List<NetworkInterface> interfaces = await _interfaces()
+    ..sort((a, b) {
+      if (a.isWifi && !b.isWifi) return -1;
+      if (!a.isWifi && b.isWifi) return 1;
+      if (a.includesIPv4 && !b.includesIPv4) return -1;
+      if (!a.includesIPv4 && b.includesIPv4) return 1;
+      return 0;
+    });
   for (final interface in interfaces) {
     final addresses = interface.addresses;
     if (addresses.isEmpty) {

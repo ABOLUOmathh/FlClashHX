@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:fl_clash/common/network.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:native/native.dart' show NetworkState;
 
 class _FakeAddress implements InterfaceAddress {
   _FakeAddress(this.address, this.type);
@@ -116,6 +118,13 @@ void main() {
       expect(await getLocalIpAddress(), '');
     });
 
+    test('an interface list that fails reads as no network', () async {
+      listNetworkInterfaces = ({bool includeLoopback = false}) =>
+          Future.error(const SocketException('no interfaces'));
+
+      expect(await getLocalIpAddress(), '');
+    });
+
     test('never asks for the loopback interface', () async {
       bool? asked;
       listNetworkInterfaces = ({bool includeLoopback = false}) async {
@@ -126,6 +135,46 @@ void main() {
       await getLocalIpAddress();
 
       expect(asked, isFalse);
+    });
+  });
+
+  group('networkStatesOnResume', () {
+    test('reads the network at once and again on each return', () async {
+      listing([
+        _FakeInterface('en0', [_v4('192.168.1.20')]),
+      ]);
+      final resumes = StreamController<void>();
+      final states = <NetworkState>[];
+      final done = networkStatesOnResume(
+        resumes.stream,
+      ).listen(states.add).asFuture<void>();
+
+      await pumpEventQueue();
+      expect(states, [const NetworkState(wifi: true, vpn: false)]);
+
+      listing([
+        _FakeInterface('pdp_ip0', [_v4('10.9.0.1')]),
+      ]);
+      resumes.add(null);
+      await pumpEventQueue();
+
+      expect(states, [
+        const NetworkState(wifi: true, vpn: false),
+        const NetworkState(wifi: false, vpn: false),
+      ]);
+
+      await resumes.close();
+      await done;
+    });
+
+    test('an interface list that fails still reports a network', () async {
+      listNetworkInterfaces = ({bool includeLoopback = false}) =>
+          Future.error(const SocketException('no interfaces'));
+
+      expect(
+        await networkStatesOnResume(const Stream.empty()).first,
+        const NetworkState(wifi: false, vpn: false),
+      );
     });
   });
 }

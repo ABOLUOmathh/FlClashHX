@@ -34,6 +34,8 @@ class ConnectivityManager extends ConsumerStatefulWidget {
 
 class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
   late final StreamSubscription subscription;
+  final _resumes = StreamController<void>();
+  AppLifecycleListener? _lifecycle;
   late final SsidReader _readSsid = widget.readSsid ?? wifiSsidManager.getSsid;
 
   int _ssidRequestId = 0;
@@ -42,9 +44,7 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
   @override
   void initState() {
     super.initState();
-    final stream =
-        widget.connectivityStream ??
-        (system.isAndroid ? app!.networkChanges : networkChanges());
+    final stream = widget.connectivityStream ?? _platformStream();
     subscription = stream.listen(_handleResults);
     ref.listenManual(excludeSSIDsProvider.select((state) => state.isNotEmpty), (
       previous,
@@ -64,6 +64,17 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
         }
       },
     );
+  }
+
+  Stream<NetworkState> _platformStream() {
+    if (system.isAndroid) {
+      return app!.networkChanges;
+    }
+    if (system.isIOS) {
+      _lifecycle = AppLifecycleListener(onResume: () => _resumes.add(null));
+      return networkStatesOnResume(_resumes.stream);
+    }
+    return networkChanges();
   }
 
   void _handleResults(NetworkState state) {
@@ -107,6 +118,8 @@ class _ConnectivityManagerState extends ConsumerState<ConnectivityManager> {
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
+    unawaited(_resumes.close());
     subscription.cancel();
     super.dispose();
   }
