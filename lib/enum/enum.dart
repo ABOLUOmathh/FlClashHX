@@ -3,7 +3,6 @@
 import 'dart:io';
 
 import 'package:fl_clash/common/context.dart';
-import 'package:fl_clash/common/system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -13,20 +12,21 @@ enum SupportPlatform {
   Windows,
   MacOS,
   Linux,
-  Android;
+  Android,
+  IOS;
 
-  static SupportPlatform get currentPlatform {
-    if (system.isWindows) {
-      return SupportPlatform.Windows;
-    } else if (system.isMacOS) {
-      return SupportPlatform.MacOS;
-    } else if (Platform.isLinux) {
-      return SupportPlatform.Linux;
-    } else if (system.isAndroid) {
-      return SupportPlatform.Android;
-    }
-    throw UnsupportedError('Unsupported platform: ${Platform.operatingSystem}');
-  }
+  static SupportPlatform get currentPlatform => of(Platform.operatingSystem);
+
+  /// The platform of a [Platform.operatingSystem] value.
+  static SupportPlatform of(String operatingSystem) =>
+      switch (operatingSystem) {
+        'windows' => SupportPlatform.Windows,
+        'macos' => SupportPlatform.MacOS,
+        'linux' => SupportPlatform.Linux,
+        'android' => SupportPlatform.Android,
+        'ios' => SupportPlatform.IOS,
+        final other => throw UnsupportedError('Unsupported platform: $other'),
+      };
 }
 
 const desktopPlatforms = [
