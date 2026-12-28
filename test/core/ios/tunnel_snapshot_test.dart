@@ -47,7 +47,39 @@ void main() {
       'revision': 2,
       'apply': {'source': 'b'},
       'tun': {'mtu': 1500, 'ipv6': true},
+      'patches': [],
     });
+  });
+
+  test('a patch after the config is carried to the next start', () async {
+    await TunnelSnapshot.save(file, apply: const {}, mtu: 1500, ipv6: false);
+
+    final patched = await TunnelSnapshot.addPatch(file, const {
+      'allowLan': false,
+    });
+    await TunnelSnapshot.addPatch(file, const {'mode': 'rule'});
+
+    expect(patched?.revision, 2);
+    final read = await TunnelSnapshot.read(file);
+    expect(read?.revision, 3);
+    expect(read?.patches, [
+      {'allowLan': false},
+      {'mode': 'rule'},
+    ]);
+  });
+
+  test('a new config drops the patches made to the last one', () async {
+    await TunnelSnapshot.save(file, apply: const {}, mtu: 1500, ipv6: false);
+    await TunnelSnapshot.addPatch(file, const {'allowLan': false});
+
+    await TunnelSnapshot.save(file, apply: const {}, mtu: 1500, ipv6: false);
+
+    expect((await TunnelSnapshot.read(file))?.patches, isEmpty);
+  });
+
+  test('a patch with no config written keeps no snapshot', () async {
+    expect(await TunnelSnapshot.addPatch(file, const {'mode': 'rule'}), isNull);
+    expect(file.existsSync(), isFalse);
   });
 
   test('an mtu left at zero is written as the tunnel default', () async {

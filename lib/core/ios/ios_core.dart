@@ -36,12 +36,14 @@ final class IosCore extends CoreBackend {
     required Stream<TunnelStatus> status,
     required Stream<void> resumed,
     required Future<void> Function(JsonMap applyParams) onApplied,
+    required Future<void> Function(JsonMap patch) onPatched,
   }) : _app = app,
        _newTunnel = tunnel {
     api = RoutedCoreApi(
       app: app.api,
       live: () => _tunnel?.api ?? _app.api,
       onApplied: onApplied,
+      onPatched: onPatched,
     );
     _statuses = status.listen(_onStatus);
     _resumes = resumed.listen((_) => unawaited(_reattach()));

@@ -13,14 +13,17 @@ final class RoutedCoreApi implements CoreApi {
   final CoreApi _app;
   final CoreApi Function() _live;
   final Future<void> Function(JsonMap applyParams) _onApplied;
+  final Future<void> Function(JsonMap patch) _onPatched;
 
   RoutedCoreApi({
     required CoreApi app,
     required CoreApi Function() live,
     required Future<void> Function(JsonMap applyParams) onApplied,
+    required Future<void> Function(JsonMap patch) onPatched,
   }) : _app = app,
        _live = live,
-       _onApplied = onApplied;
+       _onApplied = onApplied,
+       _onPatched = onPatched;
 
   @override
   Future<void> init({required String home, int? sdkInt}) =>
@@ -99,8 +102,11 @@ final class RoutedCoreApi implements CoreApi {
   }
 
   @override
-  Future<int> patchConfig(ConfigPatch patch, {int? generation}) =>
-      _live().patchConfig(patch, generation: generation);
+  Future<int> patchConfig(ConfigPatch patch, {int? generation}) async {
+    final seq = await _live().patchConfig(patch, generation: generation);
+    await _onPatched(patch.toJson());
+    return seq;
+  }
 
   @override
   Future<GeneralStateDto> general() => _live().general();

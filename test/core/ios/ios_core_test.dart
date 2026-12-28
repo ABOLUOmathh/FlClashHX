@@ -99,6 +99,7 @@ void main() {
       status: status.stream,
       resumed: resumed.stream,
       onApplied: (_) async {},
+      onPatched: (_) async {},
     );
     crashes = [];
     ended = 0;

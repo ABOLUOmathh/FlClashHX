@@ -15,12 +15,14 @@ final class TunnelSnapshot {
   final JsonMap apply;
   final int mtu;
   final bool ipv6;
+  final List<JsonMap> patches;
 
   const TunnelSnapshot({
     required this.revision,
     required this.apply,
     required this.mtu,
     required this.ipv6,
+    this.patches = const [],
   });
 
   static Future<TunnelSnapshot?> read(File file) async {
@@ -38,6 +40,13 @@ final class TunnelSnapshot {
             apply: apply,
             mtu: mtu,
             ipv6: ipv6,
+            patches: switch (json['patches']) {
+              final List<Object?> list => [
+                for (final patch in list)
+                  if (patch is Map<String, Object?>) patch,
+              ],
+              _ => const [],
+            },
           ),
         _ => null,
       };
@@ -56,17 +65,41 @@ final class TunnelSnapshot {
     required bool ipv6,
   }) async {
     final last = await read(file);
-    final snapshot = TunnelSnapshot(
-      revision: (last?.revision ?? 0) + 1,
-      apply: apply,
-      mtu: mtu > 0 ? mtu : _defaultMtu,
-      ipv6: ipv6,
+    return _write(
+      file,
+      TunnelSnapshot(
+        revision: (last?.revision ?? 0) + 1,
+        apply: apply,
+        mtu: mtu > 0 ? mtu : _defaultMtu,
+        ipv6: ipv6,
+      ),
     );
+  }
+
+  /// A patch the running config took, replayed by the tunnel after the config.
+  static Future<TunnelSnapshot?> addPatch(File file, JsonMap patch) async {
+    final last = await read(file);
+    if (last == null) {
+      return null;
+    }
+    return _write(
+      file,
+      TunnelSnapshot(
+        revision: last.revision + 1,
+        apply: last.apply,
+        mtu: last.mtu,
+        ipv6: last.ipv6,
+        patches: [...last.patches, patch],
+      ),
+    );
+  }
+
+  static Future<TunnelSnapshot> _write(File file, TunnelSnapshot next) async {
     await file.parent.create(recursive: true);
     final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(jsonEncode(snapshot._toJson()), flush: true);
+    await temporary.writeAsString(jsonEncode(next._toJson()), flush: true);
     await temporary.rename(file.path);
-    return snapshot;
+    return next;
   }
 
   JsonMap _toJson() => {
@@ -74,5 +107,6 @@ final class TunnelSnapshot {
     'revision': revision,
     'apply': apply,
     'tun': {'mtu': mtu, 'ipv6': ipv6},
+    'patches': patches,
   };
 }

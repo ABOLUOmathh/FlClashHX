@@ -38,6 +38,7 @@ void main() {
   late _Recording tunnel;
   late CoreApi live;
   late List<JsonMap> applied;
+  late List<JsonMap> patched;
   late RoutedCoreApi api;
 
   setUp(() {
@@ -45,10 +46,12 @@ void main() {
     tunnel = _Recording();
     live = app;
     applied = [];
+    patched = [];
     api = RoutedCoreApi(
       app: app,
       live: () => live,
       onApplied: (params) async => applied.add(params),
+      onPatched: (patch) async => patched.add(patch),
     );
   });
 
@@ -107,6 +110,7 @@ void main() {
       app: app,
       live: () => _Applying(answer),
       onApplied: (params) async => applied.add(params),
+      onPatched: (patch) async => patched.add(patch),
     );
 
     final result = await routed.applyConfig(
@@ -128,6 +132,7 @@ void main() {
       app: app,
       live: () => _Applying(null),
       onApplied: (params) async => applied.add(params),
+      onPatched: (patch) async => patched.add(patch),
     );
 
     await expectLater(
@@ -141,6 +146,37 @@ void main() {
       throwsStateError,
     );
     expect(applied, isEmpty);
+  });
+
+  test(
+    'a patch the core takes is handed over for the tunnel snapshot',
+    () async {
+      final routed = RoutedCoreApi(
+        app: app,
+        live: () => _Applying(null),
+        onApplied: (params) async => applied.add(params),
+        onPatched: (patch) async => patched.add(patch),
+      );
+
+      expect(await routed.patchConfig(const ConfigPatch(allowLan: false)), 7);
+
+      expect(patched, [const ConfigPatch(allowLan: false).toJson()]);
+    },
+  );
+
+  test('a patch the core refuses is not handed over', () async {
+    final routed = RoutedCoreApi(
+      app: app,
+      live: () => _Applying(null, patches: false),
+      onApplied: (params) async => applied.add(params),
+      onPatched: (patch) async => patched.add(patch),
+    );
+
+    await expectLater(
+      routed.patchConfig(const ConfigPatch(mode: 'rule')),
+      throwsStateError,
+    );
+    expect(patched, isEmpty);
   });
 }
 
@@ -158,8 +194,13 @@ JsonMap configApplyParamsFor(Map<String, String> selection) => {
 
 final class _Applying extends _Recording {
   final ConfigApplyResult? answer;
+  final bool patches;
 
-  _Applying(this.answer);
+  _Applying(this.answer, {this.patches = true});
+
+  @override
+  Future<int> patchConfig(ConfigPatch patch, {int? generation}) async =>
+      patches ? 7 : throw StateError('refused');
 
   @override
   Future<ConfigApplyResult> applyConfig({
