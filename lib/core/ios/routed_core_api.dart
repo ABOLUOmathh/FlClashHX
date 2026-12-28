@@ -14,16 +14,19 @@ final class RoutedCoreApi implements CoreApi {
   final CoreApi Function() _live;
   final Future<void> Function(JsonMap applyParams) _onApplied;
   final Future<void> Function(JsonMap patch) _onPatched;
+  final Future<void> Function(String group, String proxy) _onSelected;
 
   RoutedCoreApi({
     required CoreApi app,
     required CoreApi Function() live,
     required Future<void> Function(JsonMap applyParams) onApplied,
     required Future<void> Function(JsonMap patch) onPatched,
+    required Future<void> Function(String group, String proxy) onSelected,
   }) : _app = app,
        _live = live,
        _onApplied = onApplied,
-       _onPatched = onPatched;
+       _onPatched = onPatched,
+       _onSelected = onSelected;
 
   @override
   Future<void> init({required String home, int? sdkInt}) =>
@@ -131,8 +134,11 @@ final class RoutedCoreApi implements CoreApi {
   Stream<ProxyUpdate> watchProxies() => _live().watchProxies();
 
   @override
-  Future<SelectResult> selectProxy(String group, String proxy) =>
-      _live().selectProxy(group, proxy);
+  Future<SelectResult> selectProxy(String group, String proxy) async {
+    final result = await _live().selectProxy(group, proxy);
+    await _onSelected(group, proxy);
+    return result;
+  }
 
   @override
   Future<JsonMap?> proxyDefinition(String name) =>

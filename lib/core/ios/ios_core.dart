@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:fl_clash/core/api/core_api.dart';
 import 'package:fl_clash/core/api/dto.dart';
@@ -15,6 +16,8 @@ import 'tunnel_status.dart';
 final class IosCore extends CoreBackend {
   final CoreBackend _app;
   final CoreBackend Function() _newTunnel;
+  final List<Duration> _redialAfter;
+  Timer? _redial;
   final StreamController<void> _runEnded = StreamController<void>.broadcast();
   final StreamController<void> _reattached = StreamController<void>.broadcast();
   late final StreamSubscription<TunnelStatus> _statuses;
@@ -37,13 +40,24 @@ final class IosCore extends CoreBackend {
     required Stream<void> resumed,
     required Future<void> Function(JsonMap applyParams) onApplied,
     required Future<void> Function(JsonMap patch) onPatched,
+    required Future<void> Function(String group, String proxy) onSelected,
+    List<Duration> redialAfter = const [
+      Duration(seconds: 1),
+      Duration(seconds: 2),
+      Duration(seconds: 4),
+      Duration(seconds: 8),
+      Duration(seconds: 15),
+      Duration(seconds: 30),
+    ],
   }) : _app = app,
-       _newTunnel = tunnel {
+       _newTunnel = tunnel,
+       _redialAfter = redialAfter {
     api = RoutedCoreApi(
       app: app.api,
       live: () => _tunnel?.api ?? _app.api,
       onApplied: onApplied,
       onPatched: onPatched,
+      onSelected: onSelected,
     );
     _statuses = status.listen(_onStatus);
     _resumes = resumed.listen((_) => unawaited(_reattach()));
@@ -81,6 +95,17 @@ final class IosCore extends CoreBackend {
       default:
         break;
     }
+  }
+
+  /// A session lost with the app open is dialled again after a growing pause.
+  void _redialLater(int attempt) {
+    _redial?.cancel();
+    if (!_lost || _tunnel == null || _status != TunnelStatus.connected) {
+      return;
+    }
+    _redial = Timer(_redialAfter[min(attempt, _redialAfter.length - 1)], () {
+      unawaited(_reattach().then((_) => _redialLater(attempt + 1)));
+    });
   }
 
   Future<void> _reattach() async {
@@ -123,12 +148,7 @@ final class IosCore extends CoreBackend {
 
   @override
   Future<CoreLifecycleResult> start() => _enqueue((_) async {
-    final started = await _app.start();
-    if (_status == TunnelStatus.connected && _tunnel == null) {
-      await _attachTunnel();
-      return CoreLifecycleOutcome.applied;
-    }
-    return started.outcome;
+    return (await _app.start()).outcome;
   });
 
   @override
@@ -151,7 +171,10 @@ final class IosCore extends CoreBackend {
   Future<void> _attachTunnel() async {
     final tunnel = _tunnel = _newTunnel();
     _lost = false;
-    _tunnelLosses = tunnel.crashes.listen((_) => _lost = true);
+    _tunnelLosses = tunnel.crashes.listen((_) {
+      _lost = true;
+      _redialLater(0);
+    });
     await tunnel.start();
   }
 
@@ -162,6 +185,7 @@ final class IosCore extends CoreBackend {
     }
     _tunnel = null;
     _lost = false;
+    _redial?.cancel();
     await _tunnelLosses?.cancel();
     _tunnelLosses = null;
     await tunnel.close();

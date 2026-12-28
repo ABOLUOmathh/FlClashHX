@@ -94,6 +94,53 @@ final class TunnelSnapshot {
     );
   }
 
+  /// A node picked while running, which a start from Settings keeps.
+  static Future<TunnelSnapshot?> select(
+    File file,
+    String group,
+    String proxy,
+  ) async {
+    final last = await read(file);
+    if (last == null) {
+      return null;
+    }
+    return _write(
+      file,
+      TunnelSnapshot(
+        revision: last.revision,
+        apply: _withSelection(last.apply, group, proxy),
+        mtu: last.mtu,
+        ipv6: last.ipv6,
+        patches: last.patches,
+      ),
+    );
+  }
+
+  static JsonMap _withSelection(JsonMap apply, String group, String proxy) {
+    final source = apply['source'];
+    if (source is! Map<String, Object?>) {
+      return apply;
+    }
+    return {
+      ...apply,
+      'source': {
+        for (final MapEntry(:key, :value) in source.entries)
+          key: value is Map<String, Object?>
+              ? {
+                  ...value,
+                  'selection': {
+                    ...?switch (value['selection']) {
+                      final Map<String, Object?> picked => picked,
+                      _ => null,
+                    },
+                    group: proxy,
+                  },
+                }
+              : value,
+      },
+    };
+  }
+
   static Future<TunnelSnapshot> _write(File file, TunnelSnapshot next) async {
     await file.parent.create(recursive: true);
     final temporary = File('${file.path}.tmp');

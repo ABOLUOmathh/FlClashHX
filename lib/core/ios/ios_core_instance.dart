@@ -39,6 +39,9 @@ IosCore? get iosCore {
     onPatched: (patch) => _keepSnapshot(() async {
       await TunnelSnapshot.addPatch(await _snapshotFile(), patch);
     }),
+    onSelected: (group, proxy) => _keepSnapshot(() async {
+      await TunnelSnapshot.select(await _snapshotFile(), group, proxy);
+    }),
   );
 }
 

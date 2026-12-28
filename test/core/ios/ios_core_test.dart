@@ -40,6 +40,8 @@ void main() {
       resumed: resumed.stream,
       onApplied: (_) async {},
       onPatched: (_) async {},
+      onSelected: (_, _) async {},
+      redialAfter: const [Duration(milliseconds: 20)],
     );
     crashes = [];
     ended = 0;
@@ -77,18 +79,24 @@ void main() {
     },
   );
 
-  test('a connected tunnel carries the live requests', () async {
-    await tunnelIs(TunnelStatus.connected);
+  test(
+    'a start with the tunnel up stays on the app core until a restart moves',
+    () async {
+      await tunnelIs(TunnelStatus.connected);
 
-    await core.start();
-    _ask(() => core.api.selectProxy('GLOBAL', 'a'));
-    _ask(() => core.api.encodeLinks([]));
+      await core.start();
+      expect(tunnels, isEmpty);
+      expect(core.carriesTraffic, isFalse);
+      await core.restart();
+      _ask(() => core.api.selectProxy('GLOBAL', 'a'));
+      _ask(() => core.api.encodeLinks([]));
 
-    expect(app.starts, 1);
-    expect(tunnels.single.starts, 1);
-    expect(tunnels.single.api.asked, [#selectProxy]);
-    expect(app.api.asked, [#encodeLinks]);
-  });
+      expect(app.starts, 2);
+      expect(tunnels.single.starts, 1);
+      expect(tunnels.single.api.asked, [#selectProxy]);
+      expect(app.api.asked, [#encodeLinks]);
+    },
+  );
 
   test('a restart once the tunnel is up moves onto it', () async {
     await tunnelIs(TunnelStatus.disconnected);
@@ -107,6 +115,7 @@ void main() {
     () async {
       await tunnelIs(TunnelStatus.connected);
       await core.start();
+      await core.restart();
 
       tunnels.single.lost.add('Core session lost');
       await pumpEventQueue();
@@ -127,6 +136,7 @@ void main() {
     () async {
       await tunnelIs(TunnelStatus.connected);
       await core.start();
+      await core.restart();
       final tunnel = tunnels.single..api.reachable = false;
       tunnel.lost.add('Core session lost');
       await pumpEventQueue();
@@ -146,6 +156,7 @@ void main() {
   test('a return with the session in place asks nothing again', () async {
     await tunnelIs(TunnelStatus.connected);
     await core.start();
+    await core.restart();
 
     resumed.add(null);
     await pumpEventQueue();
@@ -159,6 +170,7 @@ void main() {
     () async {
       await tunnelIs(TunnelStatus.connected);
       await core.start();
+      await core.restart();
       final tunnel = tunnels.single;
 
       tunnel.lost.add('Core session lost');
@@ -189,6 +201,7 @@ void main() {
   test('the app core crash is still reported', () async {
     await tunnelIs(TunnelStatus.connected);
     await core.start();
+    await core.restart();
 
     app.lost.add('app core gone');
     await pumpEventQueue();
@@ -199,10 +212,29 @@ void main() {
   test('a close closes both cores', () async {
     await tunnelIs(TunnelStatus.connected);
     await core.start();
+    await core.restart();
 
     await core.close();
 
     expect(app.closes, 1);
     expect(tunnels.single.closes, 1);
+  });
+
+  test('a session lost with the app open is dialled again', () async {
+    await tunnelIs(TunnelStatus.connected);
+    await core.start();
+    await core.restart();
+    final tunnel = tunnels.single..api.reachable = false;
+
+    tunnel.lost.add('Core session lost');
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(reattached, 0);
+    tunnel.api.reachable = true;
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+
+    expect(tunnel.restarts, 2);
+    expect(reattached, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(tunnel.restarts, 2);
   });
 }

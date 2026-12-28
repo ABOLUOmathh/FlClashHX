@@ -18,6 +18,12 @@ final class FakeCoreApi implements CoreApi {
   }
 
   @override
+  Future<SelectResult> selectProxy(String group, String proxy) async {
+    asked.add(#selectProxy);
+    return (changed: true, seq: 0);
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) {
     asked.add(invocation.memberName);
     return null;

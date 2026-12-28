@@ -83,6 +83,7 @@ class SetupAction extends _$SetupAction
       tunnel: iosTunnel!,
       core: core,
       restartCore: restartCore,
+      relaunchCore: relaunchCore,
       setRunning: setRunning,
       wantsRunning: () => wantsRunning,
       resubscribe: () {

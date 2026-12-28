@@ -37,6 +37,17 @@ mixin _SetupRestart on _$SetupAction, _SetupTunAuthorization {
 
   Future<bool> restartCore() => _joinRunning() ?? _runRestart(CoreRestart._());
 
+  /// A restart that launches the Core again even when one is applying, as
+  /// moving onto the iOS tunnel's core needs.
+  Future<bool> relaunchCore() {
+    final running = _restart;
+    if (running == null) {
+      return _runRestart(CoreRestart._());
+    }
+    running._ask(_RestartStep.fresh);
+    return running._done.future;
+  }
+
   Future<bool>? _joinRunning() {
     final running = _restart;
     running?._ask(_RestartStep.reapply);

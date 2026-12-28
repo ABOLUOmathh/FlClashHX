@@ -37,47 +37,49 @@ class _CountingSetupAction extends SetupAction {
 
 void main() {
   for (final status in [CoreStatus.disconnected, CoreStatus.connected]) {
-    testWidgets('a start is asked of the setup, or of a core restart when none runs ($status)', (
-      tester,
-    ) async {
-      final logs = <String>[];
-      final previous = logPort;
-      addTearDown(() => logPort = previous);
-      logPort = (log) => logs.add(log.payload);
-      final mocks = coreMocks();
-      when(() => mocks.backend.startsVpn).thenReturn(true);
-      final container = ProviderContainer(
-        overrides: [
-          coreHandlerProvider.overrideWithValue(mocks.controller),
-          coreActionProvider.overrideWith(_CountingCoreAction.new),
-          setupActionProvider.overrideWith(_CountingSetupAction.new),
-        ],
-      );
-      addTearDown(container.dispose);
-      globalState.container = container;
-      container.read(coreStatusProvider.notifier).value = status;
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(child: SizedBox.shrink()),
-        ),
-      );
+    testWidgets(
+      'a start is asked of the setup, or of a core restart when none runs ($status)',
+      (tester) async {
+        final logs = <String>[];
+        final previous = logPort;
+        addTearDown(() => logPort = previous);
+        logPort = (log) => logs.add(log.payload);
+        final mocks = coreMocks();
+        when(() => mocks.backend.startsVpn).thenReturn(true);
+        final container = ProviderContainer(
+          overrides: [
+            coreHandlerProvider.overrideWithValue(mocks.controller),
+            coreActionProvider.overrideWith(_CountingCoreAction.new),
+            setupActionProvider.overrideWith(_CountingSetupAction.new),
+          ],
+        );
+        addTearDown(container.dispose);
+        globalState.container = container;
+        container.read(coreStatusProvider.notifier).value = status;
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const TestApp(child: SizedBox.shrink()),
+          ),
+        );
 
-      container.read(commonActionProvider.notifier).toggleRunning();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
+        container.read(commonActionProvider.notifier).toggleRunning();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
 
-      final coreAction =
-          container.read(coreActionProvider.notifier) as _CountingCoreAction;
-      final setupAction =
-          container.read(setupActionProvider.notifier) as _CountingSetupAction;
-      if (status == CoreStatus.connected) {
-        expect(setupAction.calls, ['setRunning']);
-      } else {
-        expect(setupAction.calls, ['resumeOnRestart']);
-        expect(coreAction.restarts, 1);
-      }
-      expect(logs.where((log) => log.contains('banner:')), isEmpty);
-    });
+        final coreAction =
+            container.read(coreActionProvider.notifier) as _CountingCoreAction;
+        final setupAction =
+            container.read(setupActionProvider.notifier)
+                as _CountingSetupAction;
+        if (status == CoreStatus.connected) {
+          expect(setupAction.calls, ['setRunning']);
+        } else {
+          expect(setupAction.calls, ['resumeOnRestart']);
+          expect(coreAction.restarts, 1);
+        }
+        expect(logs.where((log) => log.contains('banner:')), isEmpty);
+      },
+    );
   }
 }

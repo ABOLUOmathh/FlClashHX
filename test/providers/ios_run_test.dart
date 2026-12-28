@@ -20,12 +20,15 @@ final class _Tunnel implements IosTunnel {
     TunnelStatus.connected,
   ];
   Exception? refusal;
+  bool silent = false;
   int starts = 0;
   int stops = 0;
 
   void become(TunnelStatus next) {
     now = next;
-    changes.add(next);
+    if (!silent) {
+      changes.add(next);
+    }
   }
 
   @override
@@ -78,6 +81,7 @@ void main() {
       resumed: const Stream.empty(),
       onApplied: (_) async {},
       onPatched: (_) async {},
+      onSelected: (_, _) async {},
     );
     running = false;
     shared = true;
@@ -87,6 +91,11 @@ void main() {
       core: core,
       restartCore: () async {
         asked.add('restartCore');
+        await core.restart();
+        return true;
+      },
+      relaunchCore: () async {
+        asked.add('relaunchCore');
         await core.restart();
         return true;
       },
@@ -100,6 +109,7 @@ void main() {
       homeShared: () async => shared,
       connectTimeout: const Duration(seconds: 1),
       stopTimeout: const Duration(seconds: 1),
+      pollEvery: const Duration(milliseconds: 10),
     )..observe();
   });
 
@@ -117,11 +127,11 @@ void main() {
     await pumpEventQueue();
 
     expect(tunnel.starts, 1);
-    expect(asked, ['restartCore']);
+    expect(asked, ['relaunchCore']);
     expect(core.carriesTraffic, isTrue);
     await run.listen(true, engine);
     expect(tunnel.starts, 1);
-    expect(asked, ['restartCore', 'engine(true)']);
+    expect(asked, ['relaunchCore', 'engine(true)']);
   });
 
   test(
@@ -210,7 +220,7 @@ void main() {
   test('a tunnel the system turns off ends the run', () async {
     tunnel.become(TunnelStatus.connected);
     running = true;
-    await core.start();
+    await core.restart();
     asked.clear();
 
     tunnel.become(TunnelStatus.disconnected);
@@ -237,7 +247,7 @@ void main() {
   test('a session found again resubscribes the feeds', () async {
     tunnel.become(TunnelStatus.connected);
     running = true;
-    await core.start();
+    await core.restart();
     asked.clear();
     tunnels.single.lost.add('lost');
     await pumpEventQueue();
@@ -246,5 +256,16 @@ void main() {
     await pumpEventQueue();
 
     expect(asked, ['resubscribe']);
+  });
+
+  test('a start the system tells no event of is seen by asking it', () async {
+    running = true;
+    tunnel.silent = true;
+
+    await run.listen(true, engine);
+    await pumpEventQueue();
+
+    expect(tunnel.starts, 1);
+    expect(asked, ['relaunchCore']);
   });
 }

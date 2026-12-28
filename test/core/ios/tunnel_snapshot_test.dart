@@ -139,4 +139,40 @@ void main() {
 
     expect(file.readAsStringSync(), before);
   });
+
+  test('a node picked while running is carried to the next start', () async {
+    await TunnelSnapshot.save(
+      file,
+      apply: const {
+        'source': {
+          'file': {
+            'path': 'p',
+            'selection': {'G': 'a'},
+          },
+        },
+      },
+      mtu: 1500,
+      ipv6: false,
+    );
+
+    final picked = await TunnelSnapshot.select(file, 'G', 'b');
+    await TunnelSnapshot.select(file, 'H', 'c');
+
+    final read = await TunnelSnapshot.read(file);
+    expect(picked?.revision, 1);
+    expect(read?.revision, 1);
+    expect(read?.apply, {
+      'source': {
+        'file': {
+          'path': 'p',
+          'selection': {'G': 'b', 'H': 'c'},
+        },
+      },
+    });
+  });
+
+  test('a pick with no config written keeps no snapshot', () async {
+    expect(await TunnelSnapshot.select(file, 'G', 'b'), isNull);
+    expect(file.existsSync(), isFalse);
+  });
 }

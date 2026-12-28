@@ -14,33 +14,39 @@ final class IosRun {
   final IosTunnel _tunnel;
   final IosCore _core;
   final Future<bool> Function() _restartCore;
+  final Future<bool> Function() _relaunchCore;
   final Future<bool> Function(bool running) _setRunning;
   final bool Function() _wantsRunning;
   final void Function() _resubscribe;
   final Future<bool> Function() _homeShared;
   final Duration _connectTimeout;
   final Duration _stopTimeout;
+  final Duration _pollEvery;
   final List<StreamSubscription<Object?>> _subscriptions = [];
 
   IosRun({
     required IosTunnel tunnel,
     required IosCore core,
     required Future<bool> Function() restartCore,
+    required Future<bool> Function() relaunchCore,
     required Future<bool> Function(bool running) setRunning,
     required bool Function() wantsRunning,
     required void Function() resubscribe,
     required Future<bool> Function() homeShared,
-    Duration connectTimeout = const Duration(seconds: 30),
+    Duration connectTimeout = const Duration(seconds: 210),
     Duration stopTimeout = const Duration(seconds: 10),
+    Duration pollEvery = const Duration(seconds: 1),
   }) : _tunnel = tunnel,
        _core = core,
        _restartCore = restartCore,
+       _relaunchCore = relaunchCore,
        _setRunning = setRunning,
        _wantsRunning = wantsRunning,
        _resubscribe = resubscribe,
        _homeShared = homeShared,
        _connectTimeout = connectTimeout,
-       _stopTimeout = stopTimeout;
+       _stopTimeout = stopTimeout,
+       _pollEvery = pollEvery;
 
   void observe() {
     if (_subscriptions.isNotEmpty) {
@@ -92,8 +98,8 @@ final class IosRun {
       }, _connectTimeout);
     }
     if (!_core.carriesTraffic) {
-      // The restart leaves the run to the tunnel core, which sends it again.
-      unawaited(_restartCore());
+      // The relaunch leaves the run to the tunnel core, which sends it again.
+      unawaited(_relaunchCore());
       return;
     }
     await engine(true);
@@ -123,7 +129,7 @@ final class IosRun {
     Duration timeout,
   ) async {
     final done = Completer<void>();
-    final subscription = _tunnel.statuses.listen((status) {
+    void seen(TunnelStatus status) {
       try {
         if (reached(status) && !done.isCompleted) {
           done.complete();
@@ -133,14 +139,21 @@ final class IosRun {
           done.completeError(error);
         }
       }
-    });
+    }
+
+    final subscription = _tunnel.statuses.listen(seen);
+    Timer? poll;
     try {
       await act();
+      poll = Timer.periodic(_pollEvery, (_) async {
+        if (!done.isCompleted) seen(await _tunnel.status());
+      });
       await done.future.timeout(
         timeout,
         onTimeout: () => throw const IosTunnelException('timeout'),
       );
     } finally {
+      poll?.cancel();
       await subscription.cancel();
     }
   }

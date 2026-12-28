@@ -9,6 +9,12 @@ final class _Recording implements CoreApi {
   final List<Symbol> asked = [];
 
   @override
+  Future<SelectResult> selectProxy(String group, String proxy) async {
+    asked.add(#selectProxy);
+    return (changed: true, seq: 0);
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) {
     asked.add(invocation.memberName);
     return null;
@@ -39,6 +45,7 @@ void main() {
   late CoreApi live;
   late List<JsonMap> applied;
   late List<JsonMap> patched;
+  late List<String> selected;
   late RoutedCoreApi api;
 
   setUp(() {
@@ -47,11 +54,13 @@ void main() {
     live = app;
     applied = [];
     patched = [];
+    selected = [];
     api = RoutedCoreApi(
       app: app,
       live: () => live,
       onApplied: (params) async => applied.add(params),
       onPatched: (patch) async => patched.add(patch),
+      onSelected: (group, proxy) async => selected.add('$group=$proxy'),
     );
   });
 
@@ -111,6 +120,7 @@ void main() {
       live: () => _Applying(answer),
       onApplied: (params) async => applied.add(params),
       onPatched: (patch) async => patched.add(patch),
+      onSelected: (group, proxy) async => selected.add('$group=$proxy'),
     );
 
     final result = await routed.applyConfig(
@@ -133,6 +143,7 @@ void main() {
       live: () => _Applying(null),
       onApplied: (params) async => applied.add(params),
       onPatched: (patch) async => patched.add(patch),
+      onSelected: (group, proxy) async => selected.add('$group=$proxy'),
     );
 
     await expectLater(
@@ -156,6 +167,7 @@ void main() {
         live: () => _Applying(null),
         onApplied: (params) async => applied.add(params),
         onPatched: (patch) async => patched.add(patch),
+        onSelected: (group, proxy) async => selected.add('$group=$proxy'),
       );
 
       expect(await routed.patchConfig(const ConfigPatch(allowLan: false)), 7);
@@ -170,6 +182,7 @@ void main() {
       live: () => _Applying(null, patches: false),
       onApplied: (params) async => applied.add(params),
       onPatched: (patch) async => patched.add(patch),
+      onSelected: (group, proxy) async => selected.add('$group=$proxy'),
     );
 
     await expectLater(
@@ -178,6 +191,33 @@ void main() {
     );
     expect(patched, isEmpty);
   });
+
+  test(
+    'a node the core takes is handed over for the tunnel snapshot',
+    () async {
+      final routed = RoutedCoreApi(
+        app: app,
+        live: () => _Applying(null),
+        onApplied: (params) async => applied.add(params),
+        onPatched: (patch) async => patched.add(patch),
+        onSelected: (group, proxy) async => selected.add('$group=$proxy'),
+      );
+
+      expect((await routed.selectProxy('GLOBAL', 'a')).seq, 3);
+      await expectLater(
+        RoutedCoreApi(
+          app: app,
+          live: () => _Applying(null, patches: false),
+          onApplied: (params) async {},
+          onPatched: (patch) async {},
+          onSelected: (group, proxy) async => selected.add('$group=$proxy'),
+        ).selectProxy('GLOBAL', 'b'),
+        throwsStateError,
+      );
+
+      expect(selected, ['GLOBAL=a']);
+    },
+  );
 }
 
 JsonMap configApplyParamsFor(Map<String, String> selection) => {
@@ -201,6 +241,10 @@ final class _Applying extends _Recording {
   @override
   Future<int> patchConfig(ConfigPatch patch, {int? generation}) async =>
       patches ? 7 : throw StateError('refused');
+
+  @override
+  Future<SelectResult> selectProxy(String group, String proxy) async =>
+      patches ? (changed: true, seq: 3) : throw StateError('refused');
 
   @override
   Future<ConfigApplyResult> applyConfig({
