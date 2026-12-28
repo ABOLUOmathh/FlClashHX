@@ -32,9 +32,12 @@ final class IosHostPlugin: NSObject, FlutterPlugin {
         DispatchQueue.main.async { result(trusted) }
       }
     case "appGroupPath":
-      result(
-        FileManager.default.containerURL(
-          forSecurityApplicationGroupIdentifier: Self.appGroup)?.path)
+      result(SharedAccess.container?.path)
+    case "tunnelAccess":
+      DispatchQueue.global(qos: .userInitiated).async {
+        let answer = Self.tunnelAccess()
+        DispatchQueue.main.async { result(answer) }
+      }
     case "holdBackground":
       let seconds = (call.arguments as? [String: Any])?["seconds"] as? Int ?? 0
       holdBackground(seconds: seconds)
@@ -44,7 +47,19 @@ final class IosHostPlugin: NSObject, FlutterPlugin {
     }
   }
 
-  static let appGroup = "group.io.github.aboluomathh.flclashhx"
+  private static func tunnelAccess() -> Any {
+    guard SharedAccess.container != nil else {
+      return FlutterError(code: "no_app_group", message: "the app group is not signed in", details: nil)
+    }
+    guard let socket = SharedAccess.socketPath else {
+      return FlutterError(code: "socket_path_too_long", message: "the app group path is too long for a socket", details: nil)
+    }
+    do {
+      return ["socket": socket, "token": try SharedAccess.token()]
+    } catch {
+      return FlutterError(code: "no_token", message: "\(error)", details: nil)
+    }
+  }
 
   private var backgroundTask = UIBackgroundTaskIdentifier.invalid
   private var backgroundHolds = 0
