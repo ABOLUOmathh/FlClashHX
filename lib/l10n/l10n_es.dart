@@ -5525,6 +5525,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Si iOS pregunta si FlClashHX puede usar datos inalámbricos, elige «WLAN y datos móviles».';
 
   @override
+  String get iosTunnelPermissionDenied =>
+      'Para conectar, permite añadir la configuración VPN. Toca iniciar de nuevo y se te volverá a preguntar.';
+
+  @override
+  String iosTunnelStartFailed(String reason) {
+    return 'La VPN no se inició: $reason';
+  }
+
+  @override
   String get mitmIosInstallTip =>
       'Safari se abrirá para descargar el perfil del certificado. Toca Permitir y luego ve a Ajustes › Perfil descargado y toca Instalar. Después activa la confianza total en Ajustes › General › Información › Ajustes de confianza de certificados.';
 

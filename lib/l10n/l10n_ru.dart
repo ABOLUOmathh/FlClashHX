@@ -5474,6 +5474,15 @@ class AppLocalizationsRu extends AppLocalizations {
       'Если iOS спросит, разрешить ли FlClashHX использовать беспроводные данные, выберите «WLAN и сотовые данные».';
 
   @override
+  String get iosTunnelPermissionDenied =>
+      'Для подключения разрешите добавить конфигурацию VPN. Нажмите «Запуск» ещё раз, и запрос появится снова.';
+
+  @override
+  String iosTunnelStartFailed(String reason) {
+    return 'VPN не запустился: $reason';
+  }
+
+  @override
   String get mitmIosInstallTip =>
       'Откроется Safari, чтобы загрузить профиль сертификата. Нажмите «Разрешить», затем откройте Настройки › Профиль загружен и нажмите «Установить». После этого включите полное доверие в Настройки › Основные › Об этом устройстве › Доверие сертификатам.';
 

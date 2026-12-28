@@ -18,6 +18,7 @@
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		F1C1A5000000000000000002 /* IosHostPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000001 /* IosHostPlugin.swift */; };
 		F1C1A5000000000000000009 /* SharedAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000008 /* SharedAccess.swift */; };
+		F1C1A500000000000000000B /* TunnelPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C1A500000000000000000A /* TunnelPlugin.swift */; };
 		F1C1A5000000000000000007 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000004 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
@@ -64,6 +65,7 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F1C1A5000000000000000001 /* IosHostPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IosHostPlugin.swift; sourceTree = "<group>"; };
 		F1C1A5000000000000000008 /* SharedAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SharedAccess.swift; path = Shared/SharedAccess.swift; sourceTree = SOURCE_ROOT; };
+		F1C1A500000000000000000A /* TunnelPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelPlugin.swift; sourceTree = "<group>"; };
 		F1C1A5000000000000000003 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		F1C1A5000000000000000005 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		F1C1A5000000000000000006 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
@@ -133,6 +135,7 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				F1C1A5000000000000000001 /* IosHostPlugin.swift */,
 				F1C1A5000000000000000008 /* SharedAccess.swift */,
+				F1C1A500000000000000000A /* TunnelPlugin.swift */,
 				F1C1A5000000000000000003 /* Runner.entitlements */,
 				F1C1A5000000000000000004 /* InfoPlist.strings */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -300,6 +303,7 @@
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				F1C1A5000000000000000002 /* IosHostPlugin.swift in Sources */,
 				F1C1A5000000000000000009 /* SharedAccess.swift in Sources */,
+				F1C1A500000000000000000B /* TunnelPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

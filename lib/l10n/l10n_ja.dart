@@ -5225,6 +5225,15 @@ class AppLocalizationsJa extends AppLocalizations {
       '「ワイヤレスデータの使用を許可」の確認が表示されたら、「Wi-Fi とモバイルデータ通信」を選んでください。';
 
   @override
+  String get iosTunnelPermissionDenied =>
+      '接続するには VPN 構成の追加を許可してください。もう一度開始をタップすると再度確認されます。';
+
+  @override
+  String iosTunnelStartFailed(String reason) {
+    return 'VPN を開始できませんでした：$reason';
+  }
+
+  @override
   String get mitmIosInstallTip =>
       'Safari が開き、証明書のプロファイルをダウンロードします。「許可」をタップし、設定 › プロファイルがダウンロードされました で「インストール」をタップします。その後、設定 › 一般 › 情報 › 証明書信頼設定 で完全な信頼をオンにしてください。';
 

@@ -5311,6 +5311,15 @@ class AppLocalizationsKo extends AppLocalizations {
       '\"무선 데이터 사용 허용\" 확인이 표시되면 \"WLAN 및 셀룰러 데이터\"를 선택하세요.';
 
   @override
+  String get iosTunnelPermissionDenied =>
+      '연결하려면 VPN 구성 추가를 허용해야 합니다. 시작을 다시 탭하면 다시 묻습니다.';
+
+  @override
+  String iosTunnelStartFailed(String reason) {
+    return 'VPN을 시작하지 못했습니다: $reason';
+  }
+
+  @override
   String get mitmIosInstallTip =>
       'Safari가 열려 인증서 프로파일을 다운로드합니다. \'허용\'을 탭한 다음 설정 › 프로파일이 다운로드됨에서 \'설치\'를 탭하세요. 그런 다음 설정 › 일반 › 정보 › 인증서 신뢰 설정에서 전체 신뢰를 켜세요.';
 

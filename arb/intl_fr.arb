@@ -1576,6 +1576,8 @@
   "mitmTrustNotGenerated": "Non généré",
   "iosVpnPendingTip": "Le VPN arrive dans la prochaine version iOS. Les profils peuvent déjà être importés et modifiés.",
   "iosNetworkAccessTip": "Si iOS demande si FlClashHX peut utiliser les données sans fil, choisissez « WLAN et données cellulaires ».",
+  "iosTunnelPermissionDenied": "Pour se connecter, autorisez l'ajout de la configuration VPN. Touchez Démarrer à nouveau pour qu'on vous le redemande.",
+  "iosTunnelStartFailed": "Le VPN n'a pas démarré : {reason}",
   "mitmIosInstallTip": "Safari s’ouvre pour télécharger le profil du certificat. Touchez Autoriser, puis allez dans Réglages › Profil téléchargé et touchez Installer. Activez ensuite la confiance totale dans Réglages › Général › Informations › Réglages des certificats.",
   "mitmCertificateIosTip": "Après l’installation, il faut activer la confiance totale : Réglages › Profil téléchargé › Installer, puis l’interrupteur dans Réglages › Général › Informations › Réglages des certificats. L’état est revérifié au retour dans FlClashHX.",
   "mitmRemoveIosProfileTip": "iOS ne permet pas aux apps de supprimer des profils. Dans Réglages › Général › VPN et gestion de l’appareil, choisissez {name} et touchez Supprimer le profil.",

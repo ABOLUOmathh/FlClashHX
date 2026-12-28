@@ -15,5 +15,8 @@ import UIKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "IosHostPlugin") {
       IosHostPlugin.register(with: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "TunnelPlugin") {
+      TunnelPlugin.register(with: registrar)
+    }
   }
 }

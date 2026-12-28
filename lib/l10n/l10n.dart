@@ -9567,6 +9567,18 @@ abstract class AppLocalizations {
   /// **'If iOS asks whether FlClashHX may use wireless data, choose WLAN & Cellular Data.'**
   String get iosNetworkAccessTip;
 
+  /// No description provided for @iosTunnelPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting needs the VPN configuration allowed. Tap start again to be asked once more.'**
+  String get iosTunnelPermissionDenied;
+
+  /// No description provided for @iosTunnelStartFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN didn\'t start: {reason}'**
+  String iosTunnelStartFailed(String reason);
+
   /// No description provided for @mitmIosInstallTip.
   ///
   /// In en, this message translates to:

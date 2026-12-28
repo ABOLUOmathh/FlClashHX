@@ -5470,6 +5470,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'If iOS asks whether FlClashHX may use wireless data, choose WLAN & Cellular Data.';
 
   @override
+  String get iosTunnelPermissionDenied =>
+      'Connecting needs the VPN configuration allowed. Tap start again to be asked once more.';
+
+  @override
+  String iosTunnelStartFailed(String reason) {
+    return 'The VPN didn\'t start: $reason';
+  }
+
+  @override
   String get mitmIosInstallTip =>
       'Safari opens to download the certificate\'s profile. Tap Allow there, then go to Settings › Profile Downloaded and tap Install. Then turn on full trust for it in Settings › General › About › Certificate Trust Settings.';
 

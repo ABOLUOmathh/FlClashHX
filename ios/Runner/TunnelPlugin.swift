@@ -1,0 +1,149 @@
+import Flutter
+import NetworkExtension
+
+/// The app's VPN through NETunnelProviderManager: made on the first start,
+/// started and stopped on request, its status pushed to Dart as it changes.
+final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
+  static let providerBundle = "io.github.aboluomathh.flclashhx.tunnel"
+
+  private var sink: FlutterEventSink?
+  private var observer: NSObjectProtocol?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let plugin = TunnelPlugin()
+    let methods = FlutterMethodChannel(
+      name: "com.follow.clashhx/tunnel", binaryMessenger: registrar.messenger())
+    registrar.addMethodCallDelegate(plugin, channel: methods)
+    FlutterEventChannel(
+      name: "com.follow.clashhx/tunnel/status", binaryMessenger: registrar.messenger()
+    ).setStreamHandler(plugin)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "start":
+      start(result)
+    case "stop":
+      load(creating: false) { manager, error in
+        if let error {
+          result(Self.failure("stop_failed", error))
+          return
+        }
+        manager?.connection.stopVPNTunnel()
+        result(nil)
+      }
+    case "status":
+      load(creating: false) { manager, _ in
+        result(Self.name(of: manager?.connection.status ?? .disconnected))
+      }
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func start(_ result: @escaping FlutterResult) {
+    load(creating: true) { manager, error in
+      guard let manager else {
+        result(Self.failure("save_failed", error))
+        return
+      }
+      manager.isEnabled = true
+      manager.saveToPreferences { error in
+        if let error {
+          result(Self.saveFailure(error))
+          return
+        }
+        // A manager just saved starts only once it is read back.
+        manager.loadFromPreferences { error in
+          if let error {
+            result(Self.failure("save_failed", error))
+            return
+          }
+          do {
+            try manager.connection.startVPNTunnel()
+            result(nil)
+          } catch {
+            result(Self.failure("start_failed", error))
+          }
+        }
+      }
+    }
+  }
+
+  private func load(
+    creating: Bool, done: @escaping (NETunnelProviderManager?, Error?) -> Void
+  ) {
+    NETunnelProviderManager.loadAllFromPreferences { managers, error in
+      DispatchQueue.main.async {
+        if let error {
+          done(nil, error)
+          return
+        }
+        let mine = managers?.first {
+          ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier
+            == Self.providerBundle
+        }
+        if mine != nil || !creating {
+          done(mine, nil)
+          return
+        }
+        let provider = NETunnelProviderProtocol()
+        provider.providerBundleIdentifier = Self.providerBundle
+        provider.serverAddress = "FlClashHX"
+        let manager = NETunnelProviderManager()
+        manager.protocolConfiguration = provider
+        manager.localizedDescription = "FlClashHX"
+        done(manager, nil)
+      }
+    }
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink)
+    -> FlutterError?
+  {
+    sink = events
+    observer = NotificationCenter.default.addObserver(
+      forName: .NEVPNStatusDidChange, object: nil, queue: .main
+    ) { [weak self] note in
+      guard let connection = note.object as? NEVPNConnection else { return }
+      self?.sink?(Self.name(of: connection.status))
+    }
+    load(creating: false) { [weak self] manager, _ in
+      self?.sink?(Self.name(of: manager?.connection.status ?? .disconnected))
+    }
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    if let observer {
+      NotificationCenter.default.removeObserver(observer)
+    }
+    observer = nil
+    sink = nil
+    return nil
+  }
+
+  private static func name(of status: NEVPNStatus) -> String {
+    switch status {
+    case .connected: return "connected"
+    case .connecting: return "connecting"
+    case .reasserting: return "reasserting"
+    case .disconnecting: return "disconnecting"
+    case .invalid: return "invalid"
+    default: return "disconnected"
+    }
+  }
+
+  /// A declined "Add VPN Configurations" prompt fails the save this way.
+  private static func saveFailure(_ error: Error) -> FlutterError {
+    let ns = error as NSError
+    let declined =
+      ns.domain == NEVPNErrorDomain
+      && ns.code == NEVPNError.configurationReadWriteFailed.rawValue
+    return failure(declined ? "permission_denied" : "save_failed", error)
+  }
+
+  private static func failure(_ code: String, _ error: Error?) -> FlutterError {
+    FlutterError(code: code, message: error?.localizedDescription ?? code, details: nil)
+  }
+}
