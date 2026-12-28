@@ -1,12 +1,16 @@
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/views/dashboard/dashboard.dart';
 import 'package:fl_clash/views/dashboard/widgets/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
+import '../../helpers/core_mocks.dart';
 import '../../helpers/test_app.dart';
 import '../../helpers/test_profiles.dart';
 
@@ -28,35 +32,70 @@ void main() {
   late ProviderContainer container;
 
   setUp(() {
+    final mocks = coreMocks();
+    when(() => mocks.backend.startsVpn).thenReturn(false);
     container = ProviderContainer(
       overrides: [
         initProvider.overrideWithBuild((_, _) => true),
         profilesProvider.overrideWith(TestProfiles.new),
+        coreHandlerProvider.overrideWithValue(mocks.controller),
       ],
     );
     globalState.container = container;
   });
+
+  Future<void> pumpPhone(WidgetTester tester, Size size) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    container.read(viewSizeProvider.notifier).value = size;
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const TestApp(
+          child: DashboardView(platform: SupportPlatform.IOS),
+        ),
+      ),
+    );
+    await tester.pump();
+  }
+
+  testWidgets(
+    'the start button on an iPhone says for five seconds that the VPN '
+    'comes later',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await pumpPhone(tester, const Size(390, 844));
+
+      await tester.tap(find.bySemanticsLabel(currentAppLocalizations.start));
+      for (var waited = 0; waited < 4500; waited += 300) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+
+      expect(
+        find.text(currentAppLocalizations.iosVpnPendingTip),
+        findsOneWidget,
+      );
+      expect(container.read(isStartProvider), isFalse);
+
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text(currentAppLocalizations.iosVpnPendingTip), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 5));
+    },
+  );
 
   tearDown(() => container.dispose());
 
   for (final size in const [Size(390, 844), Size(844, 390)]) {
     testWidgets('an iPhone with no profile shows the dashboard at '
         '${size.width.toInt()}x${size.height.toInt()}', (tester) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      container.read(viewSizeProvider.notifier).value = size;
-
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: const TestApp(
-            child: DashboardView(platform: SupportPlatform.IOS),
-          ),
-        ),
-      );
-      await tester.pump();
+      await pumpPhone(tester, size);
 
       expect(tester.takeException(), isNull);
       expect(find.byType(StatusCard), findsOneWidget);
