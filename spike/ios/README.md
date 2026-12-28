@@ -12,8 +12,11 @@ limit. The branch is deleted once the numbers are in.
   profile's groups, switches and tests their nodes through the tunnel's app
   messages (`ProbeGroups.swift`); picks are kept per profile in the app
   group (`Shared/ProbeSelections.swift`) and sent with each apply.
-  `ProbeMitm.swift` shows each module's files and the CA's trust, and restarts
-  the tunnel once the MITM switch or the modules change while it runs.
+  `ProbeMitm.swift` shows each module's files, the lines the core cannot read
+  or does not take, and the CA's trust, and restarts the tunnel once the MITM
+  switch or the modules differ from what the tunnel wrote it started with
+  (`Shared/RunningSettings.swift`); a run that wrote nothing, as one an older
+  build or the Settings app started, is offered a restart too.
 - `Tunnel/`: the `NEPacketTunnelProvider` that raises its memory limit,
   starts `libconcord_ios.a` and samples its footprint every 2 seconds. It
   applies the imported profile with the probe's DNS, port and MITM limits
@@ -25,11 +28,15 @@ limit. The branch is deleted once the numbers are in.
   nothing. The MITM limits follow the budget: with the raised TrollStore
   limit a script reads bodies up to 8 MiB, else 1 MiB as a certificate build
   would have to. `CATrust.swift` judges the CA as the system does, on a leaf
-  the core issues; `ModuleRetry.swift` asks again for modules' missing files.
+  the core issues; `ModuleRetry.swift` asks again for modules' missing files, and
+  `ModuleProblems.swift` reads a module with `mitm.readModule` for the app.
+  `LogLinks.swift` trims links in the core log to scheme and host; a
+  `[MITM]` line also keeps the plain words its path starts with.
   A stop ends the core and the process, so the next start is a fresh one.
 - `Check/`: CI writes the tunnel's `config.apply` requests on the macOS host
   (`main.swift`) and reads them with the core's `ConfigApplyParams`
   (`probe_apply.rs`), so a request the core refuses fails before the build.
+  The same program checks the log link trimming and the run record.
 - `project.yml`: XcodeGen; `.github/workflows/spike-ios.yaml` builds the IPA
   and fakesigns it with `entitlements/`. Both binaries carry an
   `application-identifier` and `com.apple.developer.team-identifier` under

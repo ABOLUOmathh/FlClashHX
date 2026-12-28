@@ -11,6 +11,8 @@ struct ProbeModuleState: Identifiable {
     let inForce: Bool
     let total: Int
     let missing: [Missing]
+    /// The lines the core cannot read or does not take, in Chinese, from `probe.moduleProblems`.
+    var problems: [String] = []
 
     var id: String { name }
 
@@ -42,13 +44,55 @@ struct ProbeModuleState: Identifiable {
         default: return detail.isEmpty ? "失败" : detail
         }
     }
+
+    static func problems(_ answer: [String: Any]) -> [String] {
+        let issues = (answer["issues"] as? [[String: Any]] ?? []).map { issue in
+            "第 \(issue["line"] as? Int ?? 0) 行读不了：\(issue["message"] as? String ?? "")"
+        }
+        let ignored = (answer["ignored"] as? [[String: Any]] ?? []).map { line -> String in
+            let reason = line["reason"] as? String ?? ""
+            let detail = line["detail"] as? String ?? ""
+            let why = (ignoreReasons[reason] ?? reason) + (detail.isEmpty ? "" : "，\(detail)")
+            return "第 \(line["line"] as? Int ?? 0) 行不生效（\(why)）：\(line["text"] as? String ?? "")"
+        }
+        return issues + ignored
+    }
+
+    private static let ignoreReasons = [
+        "section": "这个段不支持",
+        "appOnly": "只对原 App 的功能有效",
+        "proxies": "模块不能改节点和策略组",
+        "setting": "这个设置项不从模块读取",
+        "managedCa": "证书由 App 管理",
+        "requirement": "条件不满足",
+        "requirementUnreadable": "条件读不懂",
+        "scriptType": "不支持这种脚本类型",
+        "event": "不支持这个事件",
+        "disabled": "行内已关闭",
+        "finalRule": "FINAL 规则不从模块读取",
+        "deviceRule": "只有苹果系统知道的条件",
+        "ruleType": "不支持这种规则",
+        "policy": "策略为空",
+        "nestedRuleSet": "规则集里不能再套规则集",
+        "reflect": "不支持 reflect",
+        "skipVerifyAll": "不能对所有主机关闭证书校验",
+        "noAttachment": "找不到它引用的附件",
+        "unreadable": "格式读不懂",
+        "condition": "这种条件判断不了",
+        "runtimeValue": "用到只有请求时才知道的值",
+    ]
 }
 
 extension ProbeModel {
     func loadModuleStates() async {
         do {
             let answer = try await callTunnel("mitm.moduleStatus", [:]) as? [String: Any] ?? [:]
-            moduleStates = (answer["modules"] as? [[String: Any]] ?? []).compactMap(ProbeModuleState.init)
+            var states = (answer["modules"] as? [[String: Any]] ?? []).compactMap(ProbeModuleState.init)
+            for index in states.indices {
+                let reply = try? await callTunnel("probe.moduleProblems", ["name": states[index].name])
+                states[index].problems = ProbeModuleState.problems(reply as? [String: Any] ?? [:])
+            }
+            moduleStates = states
             moduleError = nil
         } catch {
             moduleError = "读取模块状态失败：\(error.localizedDescription)"
@@ -108,7 +152,9 @@ struct RestartBanner: View {
 
     var body: some View {
         Section {
-            Text("MITM 开关或模块改过了，正在运行的 VPN 还在用启动时的设置。")
+            Text(model.running == nil
+                ? "无法确认正在运行的 VPN 用的是什么设置：它可能是旧版启动的，或者是从系统“设置 → VPN”、按需连接拉起的。重启一次，让它用现在的设置。"
+                : "MITM 开关或模块改过了，正在运行的 VPN 还在用启动时的设置。")
                 .font(.footnote)
             Button(model.restarting ? "正在重启…" : "重启 VPN 让改动生效") {
                 Task { await model.restart() }
@@ -138,6 +184,12 @@ struct MitmStatusSection: View {
                     ForEach(module.missing, id: \.self) { missing in
                         Text("\(missing.file)：\(missing.reason)")
                             .font(.caption).foregroundStyle(.red)
+                    }
+                    ForEach(module.problems.prefix(8), id: \.self) { problem in
+                        Text(problem).font(.caption).foregroundStyle(.orange)
+                    }
+                    if module.problems.count > 8 {
+                        Text("还有 \(module.problems.count - 8) 行没列出").font(.caption).foregroundStyle(.secondary)
                     }
                     if !module.missing.isEmpty {
                         Button("重新下载") { Task { await model.refetch(module.name) } }

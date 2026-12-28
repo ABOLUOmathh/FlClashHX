@@ -19,6 +19,7 @@ targets:
       - App
       - Shared/AppGroup.swift
       - Shared/ProbeModules.swift
+      - Shared/RunningSettings.swift
       - Shared/ProbeSelections.swift
     info:
       path: App/Info.plist
@@ -62,6 +63,7 @@ targets:
       - Tunnel
       - Shared/AppGroup.swift
       - Shared/ProbeModules.swift
+      - Shared/RunningSettings.swift
       - Shared/ProbeSelections.swift
       - path: ../../assets/data/GEOIP.metadb
         buildPhase: resources

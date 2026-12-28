@@ -18,9 +18,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     ) {
         let mitm = (options?["mitm"] as? NSNumber)?.boolValue ?? false
         ProbeLog.write("---- tunnel start \(Date()) pid=\(getpid()) mitm=\(mitm)")
+        let modules = mitm ? ProbeModules.load() : []
+        RunningSettings(mitm: mitm, modules: modules).write()
         Task {
             do {
-                try await run(mitm: mitm)
+                try await run(mitm: mitm, modules: modules)
                 ProbeLog.write("tunnel up")
                 completionHandler(nil)
             } catch {
@@ -40,15 +42,19 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private static let appMethods: Set<String> = [
         "proxy.groups", "proxy.select", "delay.test", "mitm.moduleStatus", "mitm.fetchModule",
     ]
+    private static let probeMethods: Set<String> = ["probe.caTrust", "probe.moduleProblems"]
 
     private func answer(_ message: Data) async -> [String: Any] {
         guard let request = try? JSONSerialization.jsonObject(with: message) as? [String: Any],
               let method = request["method"] as? String,
-              Self.appMethods.contains(method) || method == "probe.caTrust"
+              Self.appMethods.contains(method) || Self.probeMethods.contains(method)
         else { return ["error": "不支持的请求"] }
         guard let core else { return ["error": "内核还没启动"] }
-        if method == "probe.caTrust" { return await CATrust.check(core) }
         let params = request["params"] as? [String: Any] ?? [:]
+        if method == "probe.caTrust" { return await CATrust.check(core) }
+        if method == "probe.moduleProblems" {
+            return await ModuleProblems.check(core, name: params["name"] as? String)
+        }
         do {
             let result = try await core.call(method, params)
             if method == "proxy.select", let group = params["group"] as? String,
@@ -69,6 +75,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         completionHandler: @escaping () -> Void
     ) {
         ProbeLog.write("stop reason=\(reason.rawValue) footprint=\(MemorySampler.footprint() >> 20)MiB")
+        RunningSettings.clear()
         Task {
             if let core { _ = try? await core.call("engine.stop", [:], timeout: 3) }
             ProbeLog.write("stopped, exiting")
@@ -78,7 +85,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
     }
 
-    private func run(mitm: Bool) async throws {
+    private func run(mitm: Bool, modules: [ProbeModule]) async throws {
         let sampler = MemorySampler(logURL: AppGroup.logURL)
         self.sampler = sampler
 
@@ -131,7 +138,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             throw ProbeError("config.yaml is not in the app group")
         }
         if mitm { await prepareCertificate(core) }
-        let modules = mitm ? ProbeModules.load() : []
         ProbeLog.write("modules=\(modules.map(\.name))")
         let selection = ProbeSelections.current()
         ProbeLog.write("selection groups=\(selection.count)")

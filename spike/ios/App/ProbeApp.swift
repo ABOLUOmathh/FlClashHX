@@ -1,4 +1,3 @@
-import CryptoKit
 import NetworkExtension
 import SwiftUI
 import UIKit
@@ -75,6 +74,8 @@ final class ProbeModel: ObservableObject {
     @Published var caTrust: String?
     @Published var restarting = false
     @Published private(set) var vpnStatus = NEVPNStatus.invalid
+    /// What the running tunnel wrote it started with; nil when this run wrote nothing.
+    @Published private(set) var running: RunningSettings?
 
     private(set) var manager: NETunnelProviderManager?
     private var startFailure: String?
@@ -101,18 +102,12 @@ final class ProbeModel: ObservableObject {
         set { defaults.set(newValue?.timeIntervalSince1970 ?? 0, forKey: "startRequested") }
     }
 
-    /// The MITM switch and the modules, as one value to compare with what the tunnel started with.
-    private var settings: String {
-        let encoded = (try? JSONEncoder().encode(modules)) ?? Data()
-        let digest = SHA256.hash(data: encoded).map { String(format: "%02x", $0) }.joined()
-        return "\(mitm)|\(digest)"
-    }
+    var runningMitm: Bool { running?.mitm == true }
 
-    var runningMitm: Bool { defaults.string(forKey: "startedWith")?.hasPrefix("true|") == true }
-
+    /// Also when the run wrote no record: then what it uses cannot be told.
     var needsRestart: Bool {
         vpnStatus == .connected && !restarting
-            && defaults.string(forKey: "startedWith").map { $0 != settings } == true
+            && running?.matches(mitm: mitm, modules: modules) != true
     }
 
     private var documentsConfig: URL {
@@ -150,6 +145,7 @@ final class ProbeModel: ObservableObject {
             log = ""
             summarize([])
         }
+        running = currentRecord()
         if let connection = manager?.connection {
             vpnStatus = connection.status
             status = Self.describe(connection.status)
@@ -167,6 +163,13 @@ final class ProbeModel: ObservableObject {
     private var runIsCurrent: Bool {
         guard let runStarted, let startRequested else { return startRequested == nil }
         return runStarted >= startRequested.addingTimeInterval(-2)
+    }
+
+    /// A record older than the last run in the log is a run's that ended without stopping.
+    private func currentRecord() -> RunningSettings? {
+        guard let record = RunningSettings.read() else { return nil }
+        if let runStarted, record.started < runStarted.addingTimeInterval(-2) { return nil }
+        return record
     }
 
     private func connectingText() -> String {
@@ -262,7 +265,6 @@ final class ProbeModel: ObservableObject {
             return
         }
         startRequested = Date()
-        defaults.set(settings, forKey: "startedWith")
         caTrust = nil
         moduleStates = []
         do {
