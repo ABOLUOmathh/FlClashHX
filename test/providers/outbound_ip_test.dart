@@ -1,13 +1,16 @@
 import 'dart:async';
 
 import 'package:fl_clash/core/service_probe.dart';
-import 'package:fl_clash/models/models.dart' show RouteSnapshot;
+import 'package:fl_clash/models/models.dart'
+    show OutboundIpResult, RouteSnapshot;
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/outbound_ip.dart';
 import 'package:fl_clash/providers/route_state.dart';
 import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:riverpod/misc.dart' show Override;
 import 'package:riverpod/riverpod.dart';
 
 import '../helpers/core_mocks.dart';
@@ -24,9 +27,13 @@ void main() {
 
   setUp(() => mocks = coreMocks());
 
-  ProviderContainer build({bool proxied = true}) {
+  ProviderContainer build({
+    bool proxied = true,
+    List<Override> overrides = const [],
+  }) {
     final container = ProviderContainer(
       overrides: [
+        ...overrides,
         routeTrackerProvider.overrideWithBuild(
           (_, _) => RouteState(
             coreEpoch: 1,
@@ -285,6 +292,35 @@ void main() {
 
     expect((await asked()).proxy, directOutbound);
   });
+
+  test(
+    'a Core that carries no traffic leaves the address to the system',
+    () async {
+      answer(_answer);
+      when(() => mocks.backend.startsVpn).thenReturn(false);
+      final container = build(
+        proxied: false,
+        overrides: [
+          systemOutboundIpLookupProvider.overrideWithValue(
+            () async => const OutboundIpResult(
+              url: 'https://www.cloudflare.com/cdn-cgi/trace',
+              body: 'ip=5.5.5.5\nloc=CN\n',
+            ),
+          ),
+        ],
+      );
+
+      container.read(outboundIpProbeProvider.notifier).watch(routedOutbound);
+      await pumpEventQueue();
+
+      expect(asks, isEmpty);
+      final entry = container
+          .read(outboundIpProbeProvider)
+          .entryOf(routedOutbound);
+      expect(entry.phase, ProbePhase.fresh);
+      expect(entry.value?.ip, '5.5.5.5');
+    },
+  );
 
   test('looks a node up through itself', () async {
     answer(_answer);

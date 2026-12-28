@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:dio/dio.dart';
 
 import 'package:fl_clash/common/constant.dart';
 import 'package:fl_clash/models/models.dart';
@@ -12,6 +15,7 @@ const routedOutbound = '';
 
 /// The Core's name for a probe that ran out of time.
 const probeErrorTimeout = 'timeout';
+const probeErrorFailed = 'failed';
 
 /// [id] must match the Core's name for the checker.
 enum ServiceTarget {
@@ -196,6 +200,76 @@ Future<OutboundIpResult> lookupOutboundIp(
       timeout: timeout.inMilliseconds,
     ),
   );
+}
+
+/// Asks every source over the device's own network, for a host whose Core
+/// carries no traffic; the first naming an address answers.
+Future<OutboundIpResult> lookupOutboundIpOverSystem(
+  Dio dio, {
+  Map<String, IpInfo Function(String)>? sources,
+  Duration timeout = outboundIpTimeoutDuration,
+}) async {
+  final parsers = sources ?? ipInfoSources;
+  final cancelToken = CancelToken();
+  final found = Completer<OutboundIpResult>();
+  var pending = parsers.length;
+  var timedOut = false;
+  for (final MapEntry(key: url, value: parse) in parsers.entries) {
+    unawaited(
+      _askOverSystem(dio, url, parse, timeout, cancelToken)
+          .then((body) {
+            if (!found.isCompleted) {
+              found.complete(OutboundIpResult(url: url, body: body));
+            }
+          })
+          .catchError((Object error) {
+            timedOut |= error is DioException && _isTimeout(error);
+            if (--pending == 0 && !found.isCompleted) {
+              found.complete(
+                OutboundIpResult(
+                  error: timedOut ? probeErrorTimeout : probeErrorFailed,
+                ),
+              );
+            }
+          }),
+    );
+  }
+  if (parsers.isEmpty) {
+    return const OutboundIpResult(error: probeErrorFailed);
+  }
+  final result = await found.future;
+  cancelToken.cancel();
+  return result;
+}
+
+bool _isTimeout(DioException error) => switch (error.type) {
+  DioExceptionType.connectionTimeout ||
+  DioExceptionType.receiveTimeout ||
+  DioExceptionType.sendTimeout => true,
+  _ => false,
+};
+
+Future<String> _askOverSystem(
+  Dio dio,
+  String url,
+  IpInfo Function(String) parse,
+  Duration timeout,
+  CancelToken cancelToken,
+) async {
+  final response = await dio.get<String>(
+    url,
+    cancelToken: cancelToken,
+    options: Options(
+      responseType: ResponseType.plain,
+      sendTimeout: timeout,
+      receiveTimeout: timeout,
+    ),
+  );
+  final body = response.data ?? '';
+  if (parse(body).ip.isEmpty) {
+    throw const FormatException('no address');
+  }
+  return body;
 }
 
 IpInfo? parseOutboundIp(OutboundIpResult result) {
