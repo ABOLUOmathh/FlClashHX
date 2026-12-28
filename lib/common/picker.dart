@@ -23,7 +23,9 @@ class Picker {
       initialDirectory: await appPath.downloadDirPath,
       bytes: bytes,
     );
-    if (!system.isAndroid && uri != null && uri.scheme == 'file') {
+    // Android and iOS export the bytes themselves; iOS hands back a path in
+    // Files that this app may not write to.
+    if (system.isDesktop && uri != null && uri.scheme == 'file') {
       final file = File(uri.toFilePath());
       await file.safeWriteAsBytes(bytes);
     }
