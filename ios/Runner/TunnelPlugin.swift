@@ -7,7 +7,9 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   static let providerBundle = "io.github.aboluomathh.flclashhx.tunnel"
 
   private var sink: FlutterEventSink?
-  private var observer: NSObjectProtocol?
+  private var observers: [NSObjectProtocol] = []
+  /// Kept loaded: a connection posts its status changes only while its manager lives.
+  private var manager: NETunnelProviderManager?
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let plugin = TunnelPlugin()
@@ -59,6 +61,7 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
             result(Self.failure("save_failed", error))
             return
           }
+          self.manager = manager
           do {
             try manager.connection.startVPNTunnel()
             result(nil)
@@ -73,7 +76,7 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   private func load(
     creating: Bool, done: @escaping (NETunnelProviderManager?, Error?) -> Void
   ) {
-    NETunnelProviderManager.loadAllFromPreferences { managers, error in
+    NETunnelProviderManager.loadAllFromPreferences { [weak self] managers, error in
       DispatchQueue.main.async {
         if let error {
           done(nil, error)
@@ -83,6 +86,7 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
           ($0.protocolConfiguration as? NETunnelProviderProtocol)?.providerBundleIdentifier
             == Self.providerBundle
         }
+        self?.manager = mine
         if mine != nil || !creating {
           done(mine, nil)
           return
@@ -102,25 +106,32 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     -> FlutterError?
   {
     sink = events
-    observer = NotificationCenter.default.addObserver(
-      forName: .NEVPNStatusDidChange, object: nil, queue: .main
-    ) { [weak self] note in
-      guard let connection = note.object as? NEVPNConnection else { return }
-      self?.sink?(Self.name(of: connection.status))
-    }
-    load(creating: false) { [weak self] manager, _ in
-      self?.sink?(Self.name(of: manager?.connection.status ?? .disconnected))
-    }
+    let center = NotificationCenter.default
+    observers = [
+      center.addObserver(forName: .NEVPNStatusDidChange, object: nil, queue: .main) {
+        [weak self] note in
+        guard let connection = note.object as? NEVPNConnection else { return }
+        self?.sink?(Self.name(of: connection.status))
+      },
+      center.addObserver(forName: .NEVPNConfigurationChange, object: nil, queue: .main) {
+        [weak self] _ in self?.pushStatus()
+      },
+    ]
+    pushStatus()
     return nil
   }
 
   func onCancel(withArguments arguments: Any?) -> FlutterError? {
-    if let observer {
-      NotificationCenter.default.removeObserver(observer)
-    }
-    observer = nil
+    observers.forEach(NotificationCenter.default.removeObserver)
+    observers = []
     sink = nil
     return nil
+  }
+
+  private func pushStatus() {
+    load(creating: false) { [weak self] manager, _ in
+      self?.sink?(Self.name(of: manager?.connection.status ?? .disconnected))
+    }
   }
 
   private static func name(of status: NEVPNStatus) -> String {

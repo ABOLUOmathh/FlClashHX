@@ -14,8 +14,18 @@ enum TunnelLog {
     SharedAccess.container?.appendingPathComponent("home/logs/tunnel.log")
   }
 
+  private static let links = try? NSRegularExpression(
+    pattern: "([a-zA-Z][a-zA-Z0-9+.-]*://)(?:[^/\\s?#\"'@]*@)?([^/\\s?#\"'@]+)[^\\s\"']*")
+
+  /// Core errors can quote a link with its token or password; only scheme and host stay.
+  static func redacted(_ text: String) -> String {
+    guard let links else { return text }
+    let range = NSRange(text.startIndex..., in: text)
+    return links.stringByReplacingMatches(in: text, range: range, withTemplate: "$1$2/…")
+  }
+
   static func write(_ message: String) {
-    let line = "\(stamp.string(from: Date())) \(message)\n"
+    let line = "\(stamp.string(from: Date())) \(redacted(message))\n"
     queue.async {
       guard let file else { return }
       let manager = FileManager.default

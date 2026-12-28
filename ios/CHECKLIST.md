@@ -70,7 +70,7 @@
 
 ### 第 9 项：内存峰值
 
-- 连续使用 1 小时，其中看一段视频、测一次速；过程中 VPN 没有被系统断开。
+- 连续使用 1 小时，其中看一段视频、测一次速，并在 VPN 连着时把 App 彻底关掉再打开一次（这时 App 会把配置重新下发给隧道，是内存的一个高点）；过程中 VPN 没有被系统断开。
 - 结束后读 `<App Group>/home/ios/memory.json`（`peak_mib` 是峰值，`limit_mib` 是上限，单位 MiB），以及 `<App Group>/home/logs/tunnel.log` 里以 `memory` 开头的行（每分钟一行）。
 - 如果中途 VPN 自己断了：到“设置 → 隐私与安全性 → 分析与改进 → 分析数据”，找 `JetsamEvent` 开头、时间对得上的记录，一并回传。
 
@@ -78,5 +78,5 @@
 
 - 每一项的编号和是否符合预期，不符合的附截图。
 - `<App Group>/home/logs/tunnel.log`（满 1 MiB 时旧内容在 `tunnel.log.1`）、`<App Group>/home/ios/memory.json`、`<App Group>/home/logs/flutter_errors.log`。
-- `tunnel.log` 里不含订阅地址、节点密码和通信令牌，可以直接发。
+- `tunnel.log` 里出现的链接只保留协议和主机名（订阅令牌、节点密码会被去掉），也不记录通信令牌和配置内容；发之前仍建议扫一眼。
 

@@ -62,7 +62,7 @@ final class MemoryWatch {
       eventMask: [.warning, .critical], queue: queue)
     pressure.setEventHandler { [weak self, weak pressure] in
       guard let event = pressure?.data else { return }
-      let level: Int32 = event.contains(.critical) ? 3 : 1
+      let level: Int32 = event.contains(.critical) ? 3 : 2
       onPressure(level)
       self?.sample(" pressure=\(level)")
     }
