@@ -5181,6 +5181,10 @@ class AppLocalizationsJa extends AppLocalizations {
       'VPN は次の iOS ビルドで対応します。プロファイルのインポートと編集は今すぐ使えます。';
 
   @override
+  String get iosNetworkAccessTip =>
+      '「ワイヤレスデータの使用を許可」の確認が表示されたら、「Wi-Fi とモバイルデータ通信」を選んでください。';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari が開き、証明書のプロファイルをダウンロードします。「許可」をタップし、設定 › プロファイルがダウンロードされました で「インストール」をタップします。その後、設定 › 一般 › 情報 › 証明書信頼設定 で完全な信頼をオンにしてください。';
 

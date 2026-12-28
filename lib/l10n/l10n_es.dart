@@ -5479,6 +5479,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La VPN llegará en la próxima versión de iOS. Ya se pueden importar y editar perfiles.';
 
   @override
+  String get iosNetworkAccessTip =>
+      'Si iOS pregunta si FlClashHX puede usar datos inalámbricos, elige «WLAN y datos móviles».';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari se abrirá para descargar el perfil del certificado. Toca Permitir y luego ve a Ajustes › Perfil descargado y toca Instalar. Después activa la confianza total en Ajustes › General › Información › Ajustes de confianza de certificados.';
 

@@ -5266,6 +5266,10 @@ class AppLocalizationsKo extends AppLocalizations {
       'VPN은 다음 iOS 빌드에서 지원됩니다. 프로필 가져오기와 편집은 지금 사용할 수 있습니다.';
 
   @override
+  String get iosNetworkAccessTip =>
+      '\"무선 데이터 사용 허용\" 확인이 표시되면 \"WLAN 및 셀룰러 데이터\"를 선택하세요.';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari가 열려 인증서 프로파일을 다운로드합니다. \'허용\'을 탭한 다음 설정 › 프로파일이 다운로드됨에서 \'설치\'를 탭하세요. 그런 다음 설정 › 일반 › 정보 › 인증서 신뢰 설정에서 전체 신뢰를 켜세요.';
 

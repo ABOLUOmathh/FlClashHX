@@ -8,6 +8,7 @@ import 'package:fl_clash/providers/routed_probe.dart';
 import 'package:fl_clash/views/dashboard/layout.dart';
 import 'package:fl_clash/views/dashboard/style.dart';
 import 'package:fl_clash/widgets/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -84,6 +85,7 @@ class _ExitStatusContentState extends ConsumerState<ExitStatusContent> {
           ? const AwaitedFlag()
           : const UnknownFlag(),
       failed: failed,
+      networkAccessTip: failed && defaultTargetPlatform == TargetPlatform.iOS,
       loading: awaitingExit || qualityLoading,
       checking: phase == ProbePhase.probing || qualityLoading,
       quality: quality,
@@ -118,6 +120,7 @@ class ExitStatusPreview extends StatelessWidget {
       info: _previewExit,
       flag: const UnknownFlag(),
       failed: false,
+      networkAccessTip: false,
       loading: false,
       checking: false,
       quality: null,
@@ -134,6 +137,7 @@ class _ExitColumn extends StatelessWidget {
     required this.info,
     required this.flag,
     required this.failed,
+    required this.networkAccessTip,
     required this.loading,
     required this.checking,
     required this.quality,
@@ -146,6 +150,9 @@ class _ExitColumn extends StatelessWidget {
   final IpInfo? info;
   final ExitFlag flag;
   final bool failed;
+
+  /// A first launch on iOS fails while the system asks for network access.
+  final bool networkAccessTip;
   final bool loading;
   final bool checking;
   final IpQuality? quality;
@@ -182,6 +189,13 @@ class _ExitColumn extends StatelessWidget {
             active: running && !suspended,
             gap: metrics.cellGap,
           ),
+          if (networkAccessTip && !density.isDesktop) ...[
+            const SizedBox(height: 12),
+            Text(
+              context.appLocalizations.iosNetworkAccessTip,
+              style: DashboardText.label(context),
+            ),
+          ],
         ],
       ),
     );

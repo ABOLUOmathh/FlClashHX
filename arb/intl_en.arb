@@ -1771,6 +1771,7 @@
   "generate": "Generate",
   "mitmTrustNotGenerated": "Not generated",
   "iosVpnPendingTip": "The VPN comes in the next iOS build. Profiles can already be imported and edited.",
+  "iosNetworkAccessTip": "If iOS asks whether FlClashHX may use wireless data, choose WLAN & Cellular Data.",
   "mitmIosInstallTip": "Safari opens to download the certificate's profile. Tap Allow there, then go to Settings › Profile Downloaded and tap Install. Then turn on full trust for it in Settings › General › About › Certificate Trust Settings.",
   "mitmCertificateIosTip": "After installing, full trust has to be turned on: Settings › Profile Downloaded › Install, then the switch in Settings › General › About › Certificate Trust Settings. The status is checked again when you come back to FlClashHX.",
   "mitmRemoveIosProfileTip": "iOS doesn't let apps remove profiles. In Settings › General › VPN & Device Management, choose {name} and tap Remove Profile.",

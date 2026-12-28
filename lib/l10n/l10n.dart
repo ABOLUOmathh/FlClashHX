@@ -9507,6 +9507,12 @@ abstract class AppLocalizations {
   /// **'The VPN comes in the next iOS build. Profiles can already be imported and edited.'**
   String get iosVpnPendingTip;
 
+  /// No description provided for @iosNetworkAccessTip.
+  ///
+  /// In en, this message translates to:
+  /// **'If iOS asks whether FlClashHX may use wireless data, choose WLAN & Cellular Data.'**
+  String get iosNetworkAccessTip;
+
   /// No description provided for @mitmIosInstallTip.
   ///
   /// In en, this message translates to:

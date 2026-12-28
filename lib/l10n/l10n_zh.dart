@@ -5130,6 +5130,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get iosVpnPendingTip => 'VPN 将在下一版 iOS 构建中接入，现在已可导入和编辑配置。';
 
   @override
+  String get iosNetworkAccessTip => '如果弹出“允许使用无线数据”的询问，请选择“无线局域网与蜂窝网络”。';
+
+  @override
   String get mitmIosInstallTip =>
       '将打开 Safari 下载证书描述文件。在 Safari 里点“允许”，然后打开 设置 › 已下载描述文件，点“安装”；再到 设置 › 通用 › 关于本机 › 证书信任设置，为它打开完全信任。';
 
