@@ -17,10 +17,12 @@ enum ScriptNotifications {
     guard let note = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
     let content = UNMutableNotificationContent()
     content.title = note["title"] as? String ?? ""
-    content.subtitle = note["subtitle"] as? String ?? ""
+    let script = note["script"] as? String ?? "script"
+    let subtitle = note["subtitle"] as? String ?? ""
+    content.subtitle = subtitle.isEmpty ? script : "\(script) · \(subtitle)"
+    content.threadIdentifier = script
     content.body = note["body"] as? String ?? ""
     if let url = note["url"] as? String, !url.isEmpty { content.userInfo = ["url": url] }
-    let script = note["script"] as? String ?? "script"
     let request = UNNotificationRequest(
       identifier: "\(script)-\(Date().timeIntervalSince1970)", content: content, trigger: nil)
     UNUserNotificationCenter.current().add(request) { error in

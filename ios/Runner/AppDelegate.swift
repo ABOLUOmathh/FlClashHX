@@ -3,7 +3,17 @@ import UIKit
 import UserNotifications
 
 /// The tunnel posts the scripts' notifications; in front, the app shows its own banner instead.
+/// A tapped one's link waits for the app, which opens it once the user confirms it.
 final class ScriptNotificationOpener: NSObject, UNUserNotificationCenterDelegate {
+  static let shared = ScriptNotificationOpener()
+  var tapped: (() -> Void)?
+  private var link: String?
+
+  func take() -> String? {
+    defer { link = nil }
+    return link
+  }
+
   func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
@@ -16,23 +26,21 @@ final class ScriptNotificationOpener: NSObject, UNUserNotificationCenterDelegate
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
     defer { completionHandler() }
-    guard let text = response.notification.request.content.userInfo["url"] as? String,
-      let url = URL(string: text),
-      let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https"
-    else { return }
-    DispatchQueue.main.async { UIApplication.shared.open(url) }
+    guard let text = response.notification.request.content.userInfo["url"] as? String else { return }
+    DispatchQueue.main.async {
+      self.link = text
+      self.tapped?()
+    }
   }
 }
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  private let notificationOpener = ScriptNotificationOpener()
-
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    UNUserNotificationCenter.current().delegate = notificationOpener
+    UNUserNotificationCenter.current().delegate = ScriptNotificationOpener.shared
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

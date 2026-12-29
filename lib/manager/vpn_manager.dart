@@ -77,6 +77,7 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
         (_, next) => _notificationAsk.take(next.value ?? const []),
         fireImmediately: true,
       );
+      iosSystem?.watchScriptLinks((url) => unawaited(dialogs.openUrl(url)));
     }
   }
 

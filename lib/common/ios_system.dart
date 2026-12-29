@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import 'constant.dart';
+import 'network.dart';
 import 'system.dart';
 
 final class IosSystem {
@@ -24,6 +27,25 @@ final class IosSystem {
   /// Whether the user lets the tunnel post its scripts' notifications.
   Future<bool> requestNotifications() async =>
       await _channel.invokeMethod<bool>('requestNotifications') ?? false;
+
+  /// Also hands over the tap that launched the app.
+  void watchScriptLinks(void Function(String url) open) {
+    Future<void> take() async {
+      final link = httpUri(
+        await _channel.invokeMethod<String>('takeScriptLink') ?? '',
+      );
+      if (link != null) {
+        open(link.toString());
+      }
+    }
+
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'scriptLinkTapped') {
+        await take();
+      }
+    });
+    unawaited(take());
+  }
 
   Future<void> holdBackground(Duration duration) =>
       _channel.invokeMethod('holdBackground', {'seconds': duration.inSeconds});

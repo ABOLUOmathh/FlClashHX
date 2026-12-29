@@ -10,6 +10,9 @@ final class IosHostPlugin: NSObject, FlutterPlugin {
     let channel = FlutterMethodChannel(
       name: "com.follow.clashhx/ios", binaryMessenger: registrar.messenger())
     registrar.addMethodCallDelegate(IosHostPlugin(), channel: channel)
+    ScriptNotificationOpener.shared.tapped = {
+      channel.invokeMethod("scriptLinkTapped", arguments: nil)
+    }
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -41,6 +44,8 @@ final class IosHostPlugin: NSObject, FlutterPlugin {
         let answer = Self.tunnelAccess()
         DispatchQueue.main.async { result(answer) }
       }
+    case "takeScriptLink":
+      result(ScriptNotificationOpener.shared.take())
     case "requestNotifications":
       UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
         DispatchQueue.main.async { result(granted) }
