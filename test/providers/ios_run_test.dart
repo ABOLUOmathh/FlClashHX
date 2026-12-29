@@ -82,6 +82,7 @@ void main() {
   late bool outdated;
   late bool autoConnect;
   late String? lastFailure;
+  late StateError? restartError;
   late IosRun run;
 
   setUp(() {
@@ -109,11 +110,15 @@ void main() {
     outdated = false;
     autoConnect = false;
     lastFailure = null;
+    restartError = null;
     run = IosRun(
       tunnel: tunnel,
       core: core,
       restartCore: () async {
         asked.add('restartCore');
+        if (restartError case final error?) {
+          throw error;
+        }
         await core.restart();
         return true;
       },
@@ -325,6 +330,22 @@ void main() {
     expect(asked, ['setRunning(false)', 'restartCore']);
     expect(core.carriesTraffic, isFalse);
   });
+
+  test(
+    'a restart that throws after the tunnel ends is noted, not thrown',
+    () async {
+      tunnel.become(TunnelStatus.connected);
+      running = true;
+      await core.restart();
+      restartError = StateError('no core');
+
+      tunnel.become(TunnelStatus.disconnected);
+      await pumpEventQueue();
+
+      expect(asked, ['setRunning(false)', 'restartCore']);
+      expect(steps, contains('run end failed: Bad state: no core'));
+    },
+  );
 
   test('a tunnel turned on outside the app starts the run', () async {
     tunnel.become(TunnelStatus.connected);

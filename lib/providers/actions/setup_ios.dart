@@ -81,10 +81,19 @@ final class IosRun {
       return;
     }
     _subscriptions
-      ..add(_tunnel.statuses.listen((status) => unawaited(_onStatus(status))))
-      ..add(_core.runEnded.listen((_) => unawaited(_ended())))
+      ..add(
+        _tunnel.statuses.listen(
+          (status) => _noting('status $status', _onStatus(status)),
+        ),
+      )
+      ..add(_core.runEnded.listen((_) => _noting('run end', _ended())))
       ..add(_core.reattached.listen((_) => _resubscribe()));
   }
+
+  /// Work no caller waits on, whose failure would otherwise go unseen.
+  void _noting(String what, Future<void> work) => unawaited(
+    work.catchError((Object error) => _step('$what failed: $error')),
+  );
 
   /// A late connected from the tunnel a stop is taking down is no start.
   Future<void> _onStatus(TunnelStatus status) async {
@@ -188,10 +197,11 @@ final class IosRun {
         _moving = null;
         if (_endedWhileMoving) {
           _endedWhileMoving = false;
-          unawaited(_endRun());
+          _noting('run end', _endRun());
         }
       });
-      unawaited(
+      _noting(
+        'core move',
         moving.then(
           (ok) => _step('core on the tunnel after ${took()}, ok=$ok'),
         ),
