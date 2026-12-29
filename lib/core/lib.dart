@@ -31,6 +31,7 @@ class CoreLib extends CoreBackend {
   late final StreamSubscription<ChannelEvent> _sessionEvents;
   bool _connected = false;
   Future<CoreLifecycleResult>? _closeOperation;
+  final Future<void> Function()? _release;
   Future<void> _lastOperation = Future<void>.value();
   int _lifecycleRevision = 0;
 
@@ -38,13 +39,25 @@ class CoreLib extends CoreBackend {
 
   @visibleForTesting
   CoreLib.scoped(this._service, {CoreApi? api})
-    : api = api ?? RpcCoreApi(CoreClient(_service.frames)) {
+    : api = api ?? RpcCoreApi(CoreClient(_service.frames)),
+      _release = null {
     _watchSession();
   }
 
   /// A core over [host] beside the one [CoreLib.new] keeps, as the iOS
-  /// tunnel's is.
-  CoreLib.host(CoreHost host) : this.scoped(host);
+  /// tunnel's is. A new one is made for each run, so closing it gives back
+  /// its session as well.
+  CoreLib.host(CoreHost host) : this._owning(host, CoreClient(host.frames));
+
+  CoreLib._owning(CoreHost host, CoreClient client)
+    : _service = host,
+      api = RpcCoreApi(client),
+      _release = (() async {
+        await client.close();
+        await host.frames.close();
+      }) {
+    _watchSession();
+  }
 
   @override
   Stream<String> get crashes => _crashController.stream;
@@ -200,6 +213,7 @@ class CoreLib extends CoreBackend {
     } finally {
       await _sessionEvents.cancel();
       await _crashController.close();
+      await _release?.call();
     }
   }
 

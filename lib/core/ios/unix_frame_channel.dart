@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:fl_clash/core/api/frame_channel.dart';
@@ -169,33 +171,65 @@ Uint8List _framed(List<int> body) {
 }
 
 /// Gathers bytes until whole frames are in, refusing one longer than [limit],
-/// which is the handshake's until it is done.
+/// which is the handshake's until it is done. Each frame is copied once,
+/// however many reads brought it.
 final class _FrameReader {
   int limit;
-  final BytesBuilder _pending = BytesBuilder(copy: false);
+  final ListQueue<Uint8List> _chunks = ListQueue();
+  int _buffered = 0;
 
   _FrameReader(this.limit);
 
   List<Uint8List> add(List<int> bytes) {
-    _pending.add(bytes);
-    var buffer = _pending.takeBytes();
+    if (bytes.isNotEmpty) {
+      _chunks.add(bytes is Uint8List ? bytes : Uint8List.fromList(bytes));
+      _buffered += bytes.length;
+    }
     final frames = <Uint8List>[];
-    while (buffer.length >= 4) {
-      final length = ByteData.sublistView(
-        buffer,
-        0,
-        4,
-      ).getUint32(0, Endian.little);
+    while (_buffered >= 4) {
+      final length = ByteData.sublistView(_peek(4)).getUint32(0, Endian.little);
       if (length > limit) {
         throw FormatException('a frame of $length bytes is over $limit');
       }
-      if (buffer.length < 4 + length) {
+      if (_buffered < 4 + length) {
         break;
       }
-      frames.add(Uint8List.sublistView(buffer, 4, 4 + length));
-      buffer = Uint8List.sublistView(buffer, 4 + length);
+      frames.add(Uint8List.sublistView(_take(4 + length), 4));
     }
-    _pending.add(buffer);
     return frames;
+  }
+
+  Uint8List _peek(int count) {
+    final first = _chunks.first;
+    if (first.length >= count) {
+      return Uint8List.sublistView(first, 0, count);
+    }
+    final out = Uint8List(count);
+    var at = 0;
+    for (final chunk in _chunks) {
+      final part = min(chunk.length, count - at);
+      out.setRange(at, at + part, chunk);
+      at += part;
+      if (at == count) {
+        break;
+      }
+    }
+    return out;
+  }
+
+  Uint8List _take(int count) {
+    final out = Uint8List(count);
+    var at = 0;
+    while (at < count) {
+      final chunk = _chunks.removeFirst();
+      final part = min(chunk.length, count - at);
+      out.setRange(at, at + part, chunk);
+      at += part;
+      if (part < chunk.length) {
+        _chunks.addFirst(Uint8List.sublistView(chunk, part));
+      }
+    }
+    _buffered -= count;
+    return out;
   }
 }

@@ -47,6 +47,56 @@ class _FakeHost implements CoreHost {
   }
 }
 
+/// Counts its closes; the rest is the FFI channel it wraps.
+final class _ClosingChannel implements SessionFrameChannel {
+  final SessionFrameChannel _inner = FfiFrameChannel(
+    library: FakeConcordLibrary.new,
+  );
+  var closes = 0;
+
+  @override
+  Stream<Uint8List> get frames => _inner.frames;
+
+  @override
+  Stream<ChannelEvent> get events => _inner.events;
+
+  @override
+  int? get generation => _inner.generation;
+
+  @override
+  void connect() => _inner.connect();
+
+  @override
+  void disconnect([Object? error]) => _inner.disconnect(error);
+
+  @override
+  Future<int> waitUntilConnected(Duration timeout) =>
+      _inner.waitUntilConnected(timeout);
+
+  @override
+  void send(List<int> frame) => _inner.send(frame);
+
+  @override
+  Future<void> close() async {
+    closes++;
+    await _inner.close();
+  }
+}
+
+final class _TunnelHost implements CoreHost {
+  @override
+  final _ClosingChannel frames = _ClosingChannel();
+
+  @override
+  bool get startsVpn => true;
+
+  @override
+  Future<String> init() async => '';
+
+  @override
+  Future<String> syncState(SharedState state) async => '';
+}
+
 class _FakeService implements Service {
   @override
   final SessionFrameChannel frames;
@@ -123,6 +173,17 @@ void main() {
   tearDown(() async {
     container.dispose();
     await service.frames.close();
+  });
+
+  test('a dropped tunnel session closes its channel', () async {
+    final host = _TunnelHost();
+    final backend = CoreLib.host(host);
+    await backend.start();
+
+    await backend.close();
+
+    expect(host.frames.closes, 1);
+    expect(host.frames.generation, isNull);
   });
 
   test('exposes the API it was given', () {

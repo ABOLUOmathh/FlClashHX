@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:fl_clash/core/api/frame_channel.dart';
@@ -118,6 +119,45 @@ void main() {
       expect(utf8.decode(await echoed), '{"method":"core.hello"}');
     },
   );
+
+  test('a frame split into many chunks reads once', () async {
+    final big = Uint8List.fromList(
+      List.generate(4 << 20, (index) => index % 251),
+    );
+    final tail = _framed(utf8.encode('tail'));
+    final listener = await _Listener.bind(
+      path,
+      onFrame: (socket, _) async {
+        final framed = _framed(big);
+        for (var at = 0; at < framed.length; at += 64 << 10) {
+          socket.add(
+            Uint8List.sublistView(
+              framed,
+              at,
+              min(at + (64 << 10), framed.length),
+            ),
+          );
+          await socket.flush();
+        }
+        socket.add(tail.sublist(0, 2));
+        await socket.flush();
+        socket.add(tail.sublist(2));
+      },
+    );
+    addTearDown(listener.close);
+    final unix = channel();
+    addTearDown(unix.close);
+    unix.connect();
+    await unix.waitUntilConnected(const Duration(seconds: 5));
+    final frames = unix.frames.take(2).toList();
+
+    unix.send([1]);
+
+    final [first, second] = await frames;
+    expect(first.length, big.length);
+    expect(first, big);
+    expect(utf8.decode(second), 'tail');
+  });
 
   test('a listener that does not know the token is never connected', () async {
     final listener = await _Listener.bind(
