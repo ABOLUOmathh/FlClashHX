@@ -33,6 +33,7 @@ final class IosRun {
   Future<void>? _adopting;
   Future<bool>? _moving;
   var _endedWhileMoving = false;
+  var _tunnelEnded = false;
   var _stopping = false;
   var _buildChecked = false;
 
@@ -129,9 +130,15 @@ final class IosRun {
     await _endRun();
   }
 
+  /// Leaves alone a tunnel the system is already bringing back on demand.
   Future<void> _endRun() async {
     if (_wantsRunning()) {
-      await _setRunning(false);
+      _tunnelEnded = true;
+      try {
+        await _setRunning(false);
+      } finally {
+        _tunnelEnded = false;
+      }
     }
     await _restartCore();
   }
@@ -176,6 +183,7 @@ final class IosRun {
           return status == TunnelStatus.connected;
         }, _connectTimeout);
       } on IosTunnelException catch (error) {
+        await _onDemandOffAfterFailure();
         if (error.code != 'tunnel_stopped') {
           rethrow;
         }
@@ -212,10 +220,20 @@ final class IosRun {
     _step('engine started after ${took()}');
   }
 
-  /// A tunnel that is down takes the choice with its next start.
   Future<void> autoConnectChanged(bool on) async {
-    if (await _tunnel.status() == TunnelStatus.connected) {
+    if (!on || await _tunnel.status() == TunnelStatus.connected) {
       await _tunnel.setOnDemand(on);
+    }
+  }
+
+  Future<void> _onDemandOffAfterFailure() async {
+    if (!_autoConnect()) {
+      return;
+    }
+    try {
+      await _tunnel.setOnDemand(false);
+    } on Object catch (error) {
+      _step('auto connect not turned off: $error');
     }
   }
 
@@ -233,9 +251,17 @@ final class IosRun {
   }
 
   Future<void> _down() async {
+    if (_tunnelEnded) {
+      _step('stop left to the system: the tunnel ended');
+      return;
+    }
     _stopping = true;
     try {
       if (await _tunnel.status() == TunnelStatus.disconnected) {
+        if (_autoConnect()) {
+          _step('auto connect turned off');
+          await _tunnel.stop();
+        }
         return;
       }
       _step('vpn stop asked');

@@ -83,6 +83,7 @@ void main() {
   late bool autoConnect;
   late String? lastFailure;
   late StateError? restartError;
+  late bool runFollowsSetting;
   late IosRun run;
 
   setUp(() {
@@ -111,6 +112,7 @@ void main() {
     autoConnect = false;
     lastFailure = null;
     restartError = null;
+    runFollowsSetting = false;
     run = IosRun(
       tunnel: tunnel,
       core: core,
@@ -134,6 +136,9 @@ void main() {
           await gate.future;
         }
         running = on;
+        if (runFollowsSetting) {
+          await run.listen(on, (_) async {});
+        }
         return true;
       },
       wantsRunning: () => running,
@@ -194,6 +199,33 @@ void main() {
     await run.autoConnectChanged(true);
 
     expect(tunnel.onDemandSet, isEmpty);
+  });
+
+  test('auto connect turned off while down is handed to the system', () async {
+    await run.autoConnectChanged(false);
+
+    expect(tunnel.onDemandSet, [false]);
+  });
+
+  test('a stop while down still turns auto connect off', () async {
+    autoConnect = true;
+
+    await run.listen(false, engine);
+
+    expect(tunnel.stops, 1);
+  });
+
+  test('a failed start leaves auto connect off', () async {
+    running = true;
+    autoConnect = true;
+    tunnel.onStart = [TunnelStatus.connecting, TunnelStatus.disconnected];
+
+    await expectLater(
+      run.listen(true, engine),
+      throwsA(isA<IosTunnelException>()),
+    );
+
+    expect(tunnel.onDemandSet, [false]);
   });
 
   test('a start notes each step and how long the system took', () async {
@@ -344,6 +376,24 @@ void main() {
 
       expect(asked, ['setRunning(false)', 'restartCore']);
       expect(steps, contains('run end failed: Bad state: no core'));
+    },
+  );
+
+  test(
+    'a tunnel that drops with auto connect on is left to the system',
+    () async {
+      autoConnect = true;
+      runFollowsSetting = true;
+      tunnel.become(TunnelStatus.connected);
+      running = true;
+      await core.restart();
+
+      tunnel.become(TunnelStatus.disconnected);
+      tunnel.now = TunnelStatus.connecting;
+      await pumpEventQueue();
+
+      expect(running, isFalse);
+      expect(tunnel.stops, 0);
     },
   );
 
