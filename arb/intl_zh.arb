@@ -1312,6 +1312,7 @@
   "mitmModules": "模块",
   "mitmModule": "模块",
   "mitmModuleInvalid": "这不是 Surge 模块、Loon 插件、Quantumult X 片段或 Stash 覆写",
+  "mitmModuleIsWebPage": "这个链接返回的是网页，不是模块文件。",
   "arguments": "参数",
   "mitmRoutingRules": "分流规则",
   "mitmIgnoredLines": "忽略的行",

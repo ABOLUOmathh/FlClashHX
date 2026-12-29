@@ -7983,6 +7983,12 @@ abstract class AppLocalizations {
   /// **'This is not a Surge module, a Loon plugin, a Quantumult X snippet or a Stash override'**
   String get mitmModuleInvalid;
 
+  /// No description provided for @mitmModuleIsWebPage.
+  ///
+  /// In en, this message translates to:
+  /// **'This link returns a web page, not a module file.'**
+  String get mitmModuleIsWebPage;
+
   /// No description provided for @arguments.
   ///
   /// In en, this message translates to:

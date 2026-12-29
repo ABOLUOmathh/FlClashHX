@@ -1312,6 +1312,7 @@
   "mitmModules": "Módulos",
   "mitmModule": "Módulo",
   "mitmModuleInvalid": "No es un módulo de Surge, un plugin de Loon, un fragmento de Quantumult X ni una sobrescritura de Stash",
+  "mitmModuleIsWebPage": "Este enlace devuelve una página web, no un archivo de módulo.",
   "arguments": "Argumentos",
   "mitmRoutingRules": "Reglas de enrutamiento",
   "mitmIgnoredLines": "Líneas ignoradas",

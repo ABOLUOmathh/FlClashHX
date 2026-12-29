@@ -1312,6 +1312,7 @@
   "mitmModules": "Модули",
   "mitmModule": "Модуль",
   "mitmModuleInvalid": "Это не модуль Surge, не плагин Loon, не фрагмент Quantumult X и не переопределение Stash",
+  "mitmModuleIsWebPage": "Эта ссылка возвращает веб-страницу, а не файл модуля.",
   "arguments": "Аргументы",
   "mitmRoutingRules": "Правила маршрутизации",
   "mitmIgnoredLines": "Пропущенные строки",

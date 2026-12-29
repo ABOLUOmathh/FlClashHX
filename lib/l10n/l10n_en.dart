@@ -4478,6 +4478,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This is not a Surge module, a Loon plugin, a Quantumult X snippet or a Stash override';
 
   @override
+  String get mitmModuleIsWebPage =>
+      'This link returns a web page, not a module file.';
+
+  @override
   String get arguments => 'Arguments';
 
   @override

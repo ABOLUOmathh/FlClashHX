@@ -65,13 +65,23 @@ class Request {
 
   String _findProxy(Uri uri) => _proxyFor?.call(uri) ?? 'DIRECT';
 
-  Future<Response<T>> _download<T>(String url, ResponseType responseType) {
+  Future<Response<T>> _download<T>(
+    String url,
+    ResponseType responseType, {
+    String? userAgent,
+  }) {
     final target = downloadTarget(url);
     final cancelToken = CancelToken();
     return _clashDio
         .getUri<T>(
           target.uri,
-          options: Options(responseType: responseType, headers: target.headers),
+          options: Options(
+            responseType: responseType,
+            headers: {
+              ...target.headers,
+              HttpHeaders.userAgentHeader: ?userAgent,
+            },
+          ),
           cancelToken: cancelToken,
           onReceiveProgress: (received, total) {
             if (received > maxSubscriptionDownloadBytes ||
@@ -95,9 +105,16 @@ class Request {
   Future<Response<Uint8List>> getFileResponseForUrl(String url) async =>
       _download<Uint8List>(url, ResponseType.bytes);
 
-  Future<Response<String>> getTextResponseForUrl(String url) async {
+  Future<Response<String>> getTextResponseForUrl(
+    String url, {
+    String? userAgent,
+  }) async {
     try {
-      return await _download<String>(url, ResponseType.plain);
+      return await _download<String>(
+        url,
+        ResponseType.plain,
+        userAgent: userAgent,
+      );
     } catch (e) {
       commonPrint.log(
         'getTextResponseForUrl error ${compactError(e)}',

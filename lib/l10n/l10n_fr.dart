@@ -4523,6 +4523,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce n’est ni un module Surge, ni un plugin Loon, ni un extrait Quantumult X, ni une surcharge Stash';
 
   @override
+  String get mitmModuleIsWebPage =>
+      'Ce lien renvoie une page web, pas un fichier de module.';
+
+  @override
   String get arguments => 'Arguments';
 
   @override

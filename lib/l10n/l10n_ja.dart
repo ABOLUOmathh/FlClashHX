@@ -4286,6 +4286,9 @@ class AppLocalizationsJa extends AppLocalizations {
       'Surge モジュール、Loon プラグイン、Quantumult X スニペット、Stash オーバーライドのいずれでもありません';
 
   @override
+  String get mitmModuleIsWebPage => 'このリンクはモジュールファイルではなく、ウェブページを返します。';
+
+  @override
   String get arguments => '引数';
 
   @override

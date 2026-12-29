@@ -4478,6 +4478,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Это не модуль Surge, не плагин Loon, не фрагмент Quantumult X и не переопределение Stash';
 
   @override
+  String get mitmModuleIsWebPage =>
+      'Эта ссылка возвращает веб-страницу, а не файл модуля.';
+
+  @override
   String get arguments => 'Аргументы';
 
   @override

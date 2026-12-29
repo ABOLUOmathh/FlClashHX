@@ -1312,6 +1312,7 @@
   "mitmModules": "モジュール",
   "mitmModule": "モジュール",
   "mitmModuleInvalid": "Surge モジュール、Loon プラグイン、Quantumult X スニペット、Stash オーバーライドのいずれでもありません",
+  "mitmModuleIsWebPage": "このリンクはモジュールファイルではなく、ウェブページを返します。",
   "arguments": "引数",
   "mitmRoutingRules": "ルーティングルール",
   "mitmIgnoredLines": "無視された行",

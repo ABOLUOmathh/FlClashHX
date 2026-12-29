@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:collection/collection.dart';
 import 'package:crypto/crypto.dart';
+import 'package:fl_clash/common/app_localizations.dart';
+import 'package:fl_clash/common/exception.dart';
 import 'package:fl_clash/common/string.dart';
 import 'package:fl_clash/common/yaml.dart';
 import 'package:fl_clash/models/models.dart';
@@ -17,6 +19,28 @@ Map<String, String> mitmAttachments(MitmModule module) => {
 
 /// The prefix of a resource key a module writes inline.
 const mitmInlineResource = 'inline:';
+
+/// Some sites answer a browser with a page and send their modules to this.
+const mitmModuleClientUa = 'Quantumult%20X/1.5.0';
+
+bool looksLikeWebPage(String text, {String? contentType}) {
+  if (contentType?.toLowerCase().startsWith('text/html') ?? false) {
+    return true;
+  }
+  final head = text.replaceFirst('\uFEFF', '').trimLeft().toLowerCase();
+  return head.startsWith('<!doctype html') || head.startsWith('<html');
+}
+
+typedef MitmModuleDownload =
+    Future<({String text, String? contentType})> Function(String? userAgent);
+
+Future<String> mitmModuleTextOf(MitmModuleDownload download) async {
+  for (final userAgent in [null, mitmModuleClientUa]) {
+    final (:text, :contentType) = await download(userAgent);
+    if (!looksLikeWebPage(text, contentType: contentType)) return text;
+  }
+  throw MessageException(currentAppLocalizations.mitmModuleIsWebPage);
+}
 
 /// Named by content, so a resource that changes changes the line naming it
 /// and the Core reads it again.

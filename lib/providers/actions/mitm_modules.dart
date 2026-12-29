@@ -8,10 +8,10 @@ class MitmModulesAction extends _$MitmModulesAction {
   void build() {}
 
   Future<MitmModule> addFromUrl(String url) async {
-    final response = await request.getTextResponseForUrl(url);
+    final text = await _moduleText(url);
     final name = url.urlFileName;
     return _add(
-      response.data ?? '',
+      text,
       basenameWithoutExtension(name.isEmpty ? url : name),
       url: url,
     );
@@ -60,13 +60,24 @@ class MitmModulesAction extends _$MitmModulesAction {
       final url = moveTo ?? module.url;
       final text = url == null
           ? await mitmModuleText(module)
-          : (await request.getTextResponseForUrl(url)).data ?? '';
+          : await _moduleText(url);
       if (text == null) return null;
       return await _save(module, text, moveTo: moveTo);
     } finally {
       keys.stop(module.updatingKey, operation);
     }
   }
+
+  Future<String> _moduleText(String url) => mitmModuleTextOf((userAgent) async {
+    final response = await request.getTextResponseForUrl(
+      url,
+      userAgent: userAgent,
+    );
+    return (
+      text: response.data ?? '',
+      contentType: response.headers.value(HttpHeaders.contentTypeHeader),
+    );
+  });
 
   Future<MitmModule?> _change(
     MitmModule module,

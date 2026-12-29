@@ -4368,6 +4368,9 @@ class AppLocalizationsKo extends AppLocalizations {
       'Surge 모듈, Loon 플러그인, Quantumult X 스니펫, Stash 오버라이드가 아닙니다';
 
   @override
+  String get mitmModuleIsWebPage => '이 링크는 모듈 파일이 아니라 웹 페이지를 반환합니다.';
+
+  @override
   String get arguments => '인수';
 
   @override

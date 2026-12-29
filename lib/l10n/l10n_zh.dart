@@ -4248,6 +4248,9 @@ class AppLocalizationsZh extends AppLocalizations {
       '这不是 Surge 模块、Loon 插件、Quantumult X 片段或 Stash 覆写';
 
   @override
+  String get mitmModuleIsWebPage => '这个链接返回的是网页，不是模块文件。';
+
+  @override
   String get arguments => '参数';
 
   @override

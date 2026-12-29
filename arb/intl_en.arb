@@ -1472,6 +1472,7 @@
   "mitmModules": "Modules",
   "mitmModule": "Module",
   "mitmModuleInvalid": "This is not a Surge module, a Loon plugin, a Quantumult X snippet or a Stash override",
+  "mitmModuleIsWebPage": "This link returns a web page, not a module file.",
   "arguments": "Arguments",
   "mitmRoutingRules": "Routing rules",
   "mitmIgnoredLines": "Ignored lines",

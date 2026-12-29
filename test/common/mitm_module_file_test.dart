@@ -1,10 +1,67 @@
 import 'dart:convert';
 
+import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/common/mitm_module_file.dart';
 import 'package:fl_clash/models/models.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('a module link', () {
+    setUpAll(() => loadAppLocalizations(const Locale('en')));
+
+    test('that answers a web page is asked again as a module client', () async {
+      final asked = <String?>[];
+      final text = await mitmModuleTextOf((userAgent) async {
+        asked.add(userAgent);
+        return userAgent == null
+            ? (text: '<html></html>', contentType: 'text/html')
+            : (text: '#!name=x', contentType: 'text/plain');
+      });
+
+      expect(text, '#!name=x');
+      expect(asked, [null, 'Quantumult%20X/1.5.0']);
+    });
+
+    test('that answers a module is asked once', () async {
+      var asked = 0;
+      final text = await mitmModuleTextOf((_) async {
+        asked++;
+        return (text: '[rewrite_local]', contentType: null);
+      });
+
+      expect(text, '[rewrite_local]');
+      expect(asked, 1);
+    });
+
+    test('that keeps answering a web page says so', () async {
+      await expectLater(
+        mitmModuleTextOf(
+          (_) async => (text: '<!DOCTYPE html>', contentType: null),
+        ),
+        throwsA(
+          isA<MessageException>().having(
+            (error) => error.message,
+            'message',
+            currentAppLocalizations.mitmModuleIsWebPage,
+          ),
+        ),
+      );
+    });
+  });
+
+  test('a web page is told from a module', () {
+    expect(
+      looksLikeWebPage('#!name=x', contentType: 'text/html; charset=utf-8'),
+      isTrue,
+    );
+    expect(looksLikeWebPage('\uFEFF  \n<HTML><body></body></HTML>'), isTrue);
+    expect(looksLikeWebPage('<!doctype html>\n<html>'), isTrue);
+    expect(looksLikeWebPage('#!name=x'), isFalse);
+    expect(looksLikeWebPage('[rewrite_local]'), isFalse);
+    expect(looksLikeWebPage('#!name=x', contentType: 'text/plain'), isFalse);
+  });
+
   test('a resource is named by its content and keeps the extension', () {
     final name = mitmResourceName('https://a.test/x/blank.JSON?v=1', [1, 2, 3]);
 
