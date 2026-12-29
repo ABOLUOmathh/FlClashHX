@@ -5182,6 +5182,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get iosAutoConnect => '自动连接';
+
+  @override
+  String get iosAutoConnectDesc =>
+      'VPN 断开后由系统自动连上，重启手机后也会连上。在 App 里点停止会暂时关闭，下次点启动时恢复。';
+
+  @override
   String get mitmIosInstallTip =>
       '将打开 Safari 下载证书描述文件。在 Safari 里点“允许”，然后打开 设置 › 已下载描述文件，点“安装”；再到 设置 › 通用 › 关于本机 › 证书信任设置，为它打开完全信任。';
 

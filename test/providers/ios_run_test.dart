@@ -25,6 +25,8 @@ final class _Tunnel implements IosTunnel {
   bool silent = false;
   int starts = 0;
   int stops = 0;
+  final List<bool> onDemandStarts = [];
+  final List<bool> onDemandSet = [];
 
   void become(TunnelStatus next) {
     now = next;
@@ -34,8 +36,9 @@ final class _Tunnel implements IosTunnel {
   }
 
   @override
-  Future<String> start() async {
+  Future<String> start({bool onDemand = false}) async {
     starts++;
+    onDemandStarts.add(onDemand);
     if (refusal case final refusal?) {
       throw refusal;
     }
@@ -52,6 +55,9 @@ final class _Tunnel implements IosTunnel {
       scheduleMicrotask(() => become(next));
     }
   }
+
+  @override
+  Future<void> setOnDemand(bool on) async => onDemandSet.add(on);
 
   @override
   Future<TunnelStatus> status() async => now;
@@ -74,6 +80,7 @@ void main() {
   late Completer<void>? moving;
   late Completer<void>? applying;
   late bool outdated;
+  late bool autoConnect;
   late IosRun run;
 
   setUp(() {
@@ -99,6 +106,7 @@ void main() {
     moving = null;
     applying = null;
     outdated = false;
+    autoConnect = false;
     run = IosRun(
       tunnel: tunnel,
       core: core,
@@ -125,6 +133,7 @@ void main() {
       resubscribe: () => asked.add('resubscribe'),
       homeShared: () async => shared,
       tunnelOutdated: () async => outdated,
+      autoConnect: () => autoConnect,
       connectTimeout: const Duration(seconds: 1),
       stopTimeout: const Duration(seconds: 1),
       pollEvery: const Duration(milliseconds: 10),
@@ -151,6 +160,32 @@ void main() {
     await run.listen(true, engine);
     expect(tunnel.starts, 1);
     expect(asked, ['relaunchCore', 'engine(true)']);
+  });
+
+  test('a start carries the auto connect choice', () async {
+    running = true;
+    autoConnect = true;
+
+    await run.listen(true, engine);
+
+    expect(tunnel.onDemandStarts, [true]);
+  });
+
+  test(
+    'auto connect turned on while connected is handed to the system',
+    () async {
+      tunnel.now = TunnelStatus.connected;
+
+      await run.autoConnectChanged(true);
+
+      expect(tunnel.onDemandSet, [true]);
+    },
+  );
+
+  test('auto connect changed while down asks the system nothing', () async {
+    await run.autoConnectChanged(true);
+
+    expect(tunnel.onDemandSet, isEmpty);
   });
 
   test('a start notes each step and how long the system took', () async {

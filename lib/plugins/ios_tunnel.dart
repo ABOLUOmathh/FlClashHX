@@ -30,7 +30,11 @@ class IosTunnel {
       _events = events ?? const EventChannel('$packageName/tunnel/status');
 
   /// What each step of the start took, as the system's calls answered.
-  Future<String> start() async => await _invoke<String>('start') ?? '';
+  /// [onDemand] lets the system bring the VPN back on its own after it ends.
+  Future<String> start({bool onDemand = false}) async =>
+      await _invoke<String>('start', {'onDemand': onDemand}) ?? '';
+
+  Future<void> setOnDemand(bool on) => _invoke('setOnDemand', {'on': on});
 
   Future<void> stop() => _invoke('stop');
 
@@ -63,9 +67,12 @@ class IosTunnel {
     await _changes.close();
   }
 
-  Future<T?> _invoke<T>(String method) async {
+  Future<T?> _invoke<T>(
+    String method, [
+    Map<String, Object?>? arguments,
+  ]) async {
     try {
-      return await _methods.invokeMethod<T>(method);
+      return await _methods.invokeMethod<T>(method, arguments);
     } on PlatformException catch (error) {
       throw IosTunnelException(error.code, error.message);
     }

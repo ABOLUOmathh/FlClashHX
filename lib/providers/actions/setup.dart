@@ -93,6 +93,7 @@ class SetupAction extends _$SetupAction
       },
       homeShared: iosHomeShared,
       tunnelOutdated: iosTunnelOutdated,
+      autoConnect: () => ref.read(appSettingProvider).iosAutoConnect,
       step: noteIosStart,
     ),
     _ => null,
@@ -105,6 +106,9 @@ class SetupAction extends _$SetupAction
   @protected
   Future<int?> restoreService(bool autoRun) =>
       _ios?.restore(autoRun) ?? Future.value(autoRun ? 0 : null);
+
+  Future<void> iosAutoConnectChanged(bool on) =>
+      _ios?.autoConnectChanged(on) ?? Future.value();
 
   @protected
   Future<void> setListening(bool on) =>

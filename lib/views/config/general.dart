@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/features/form/form.dart';
@@ -283,6 +285,22 @@ class GeneralView extends ConsumerWidget {
         select: (state) => state.autoRun,
         update: (state, value) => state.copyWith(autoRun: value),
       ),
+      if (system.isIOS)
+        ConfigToggleItem(
+          title: (l) => l.iosAutoConnect,
+          subtitle: (l) => l.iosAutoConnectDesc,
+          selector: appSettingProvider.select((state) => state.iosAutoConnect),
+          onChanged: (ref, value) {
+            ref
+                .read(appSettingProvider.notifier)
+                .update((state) => state.copyWith(iosAutoConnect: value));
+            unawaited(
+              ref
+                  .read(setupActionProvider.notifier)
+                  .iosAutoConnectChanged(value),
+            );
+          },
+        ),
       ListItem.open(
         title: Text(appLocalizations.onDemand),
         widget: const OnDemandView(),

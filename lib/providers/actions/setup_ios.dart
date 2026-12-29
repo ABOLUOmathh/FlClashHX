@@ -22,6 +22,7 @@ final class IosRun {
   final void Function() _resubscribe;
   final Future<bool> Function() _homeShared;
   final Future<bool> Function() _tunnelOutdated;
+  final bool Function() _autoConnect;
   final Duration _connectTimeout;
   final Duration _stopTimeout;
   final Duration _pollEvery;
@@ -43,6 +44,7 @@ final class IosRun {
     required void Function() resubscribe,
     required Future<bool> Function() homeShared,
     Future<bool> Function()? tunnelOutdated,
+    bool Function()? autoConnect,
     Duration connectTimeout = const Duration(seconds: 210),
     Duration stopTimeout = const Duration(seconds: 10),
     Duration pollEvery = const Duration(seconds: 1),
@@ -56,6 +58,7 @@ final class IosRun {
        _resubscribe = resubscribe,
        _homeShared = homeShared,
        _tunnelOutdated = tunnelOutdated ?? _current,
+       _autoConnect = autoConnect ?? _never,
        _connectTimeout = connectTimeout,
        _stopTimeout = stopTimeout,
        _pollEvery = pollEvery,
@@ -64,6 +67,8 @@ final class IosRun {
   static void _quiet(String _) {}
 
   static Future<bool> _current() async => false;
+
+  static bool _never() => false;
 
   void observe() {
     if (_subscriptions.isNotEmpty) {
@@ -129,7 +134,7 @@ final class IosRun {
       }
       var connecting = false;
       Future<void> start() async {
-        final steps = await _tunnel.start();
+        final steps = await _tunnel.start(onDemand: _autoConnect());
         _step('system asked in ${took()}: $steps');
       }
 
@@ -168,6 +173,13 @@ final class IosRun {
     }
     await engine(true);
     _step('engine started after ${took()}');
+  }
+
+  /// A tunnel that is down takes the choice with its next start.
+  Future<void> autoConnectChanged(bool on) async {
+    if (await _tunnel.status() == TunnelStatus.connected) {
+      await _tunnel.setOnDemand(on);
+    }
   }
 
   /// An update leaves the old extension running until the VPN restarts.

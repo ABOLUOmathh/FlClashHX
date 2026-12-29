@@ -5234,6 +5234,13 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get iosAutoConnect => '自動接続';
+
+  @override
+  String get iosAutoConnectDesc =>
+      'VPN が切れたときや端末の再起動後に、iOS が自動で接続し直します。アプリで停止すると次に開始するまで止まります。';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari が開き、証明書のプロファイルをダウンロードします。「許可」をタップし、設定 › プロファイルがダウンロードされました で「インストール」をタップします。その後、設定 › 一般 › 情報 › 証明書信頼設定 で完全な信頼をオンにしてください。';
 

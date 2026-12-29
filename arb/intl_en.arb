@@ -1825,6 +1825,8 @@
   "iosTunnelPermissionDenied": "Connecting needs the VPN configuration allowed. Tap start again to be asked once more.",
   "iosTunnelHomeNotShared": "The app data didn't move into the shared folder, so the VPN can't connect yet. Restart the app and try again.",
   "iosTunnelStartFailed": "The VPN didn't start: {reason}",
+  "iosAutoConnect": "Auto connect",
+  "iosAutoConnectDesc": "iOS connects the VPN again on its own after it drops, also after the phone restarts. Stopping in the app pauses this until the next start.",
   "@iosTunnelStartFailed": {
     "placeholders": {
       "reason": {

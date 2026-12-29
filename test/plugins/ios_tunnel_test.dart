@@ -64,6 +64,32 @@ void main() {
     expect(asked, ['start', 'stop', 'status']);
   });
 
+  test('the start sends the on demand choice', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(methods, (call) async {
+      calls.add(call);
+      return '';
+    });
+
+    await tunnel.start(onDemand: true);
+
+    expect(calls.single.method, 'start');
+    expect(calls.single.arguments, {'onDemand': true});
+  });
+
+  test('set on demand sends the choice', () async {
+    final calls = <MethodCall>[];
+    messenger.setMockMethodCallHandler(methods, (call) async {
+      calls.add(call);
+      return null;
+    });
+
+    await tunnel.setOnDemand(false);
+
+    expect(calls.single.method, 'setOnDemand');
+    expect(calls.single.arguments, {'on': false});
+  });
+
   test('a refused vpn configuration is a permission error', () async {
     messenger.setMockMethodCallHandler(
       methods,

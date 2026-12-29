@@ -1578,6 +1578,8 @@
   "iosTunnelPermissionDenied": "需要允许添加 VPN 配置才能连接，再点一次启动会重新询问。",
   "iosTunnelHomeNotShared": "App 数据没能迁移到共享目录，暂时无法连接 VPN。请重新打开 App 后再试。",
   "iosTunnelStartFailed": "VPN 没有启动：{reason}",
+  "iosAutoConnect": "自动连接",
+  "iosAutoConnectDesc": "VPN 断开后由系统自动连上，重启手机后也会连上。在 App 里点停止会暂时关闭，下次点启动时恢复。",
   "mitmIosInstallTip": "将打开 Safari 下载证书描述文件。在 Safari 里点“允许”，然后打开 设置 › 已下载描述文件，点“安装”；再到 设置 › 通用 › 关于本机 › 证书信任设置，为它打开完全信任。",
   "mitmCertificateIosTip": "安装后还要打开完全信任：设置 › 已下载描述文件 › 安装；再到 设置 › 通用 › 关于本机 › 证书信任设置 打开开关。回到 FlClashHX 后状态会重新检查。",
   "mitmRemoveIosProfileTip": "iOS 不允许应用移除描述文件。请在 设置 › 通用 › VPN与设备管理 中选中 {name}，点“移除描述文件”。",

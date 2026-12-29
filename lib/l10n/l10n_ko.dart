@@ -5320,6 +5320,13 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get iosAutoConnect => '자동 연결';
+
+  @override
+  String get iosAutoConnectDesc =>
+      'VPN이 끊기거나 기기를 다시 시작한 뒤 iOS가 자동으로 다시 연결합니다. 앱에서 중지하면 다음에 시작할 때까지 멈춥니다.';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari가 열려 인증서 프로파일을 다운로드합니다. \'허용\'을 탭한 다음 설정 › 프로파일이 다운로드됨에서 \'설치\'를 탭하세요. 그런 다음 설정 › 일반 › 정보 › 인증서 신뢰 설정에서 전체 신뢰를 켜세요.';
 

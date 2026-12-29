@@ -24,16 +24,11 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
     case "start":
-      start(result)
+      start(onDemand: Self.flag(call, "onDemand"), result)
+    case "setOnDemand":
+      setOnDemand(Self.flag(call, "on"), result)
     case "stop":
-      load(creating: false) { manager, error in
-        if let error {
-          result(Self.failure("stop_failed", error))
-          return
-        }
-        manager?.connection.stopVPNTunnel()
-        result(nil)
-      }
+      stop(result)
     case "status":
       load(creating: false) { manager, _ in
         result(Self.name(of: manager?.connection.status ?? .disconnected))
@@ -43,8 +38,52 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     }
   }
 
+  private static func flag(_ call: FlutterMethodCall, _ key: String) -> Bool {
+    (call.arguments as? [String: Any])?[key] as? Bool ?? false
+  }
+
+  /// A stop in the app holds until the next start, so the system must not connect again.
+  private func stop(_ result: @escaping FlutterResult) {
+    load(creating: false) { manager, error in
+      if let error {
+        result(Self.failure("stop_failed", error))
+        return
+      }
+      guard let manager, manager.isOnDemandEnabled else {
+        manager?.connection.stopVPNTunnel()
+        result(nil)
+        return
+      }
+      manager.isOnDemandEnabled = false
+      manager.saveToPreferences { error in
+        manager.connection.stopVPNTunnel()
+        result(error.map { Self.failure("stop_failed", $0) })
+      }
+    }
+  }
+
+  private func setOnDemand(_ on: Bool, _ result: @escaping FlutterResult) {
+    load(creating: false) { manager, error in
+      guard let manager else {
+        result(error.map { Self.failure("save_failed", $0) })
+        return
+      }
+      Self.connectOnDemand(manager, on)
+      manager.saveToPreferences { error in
+        result(error.map { Self.failure("save_failed", $0) })
+      }
+    }
+  }
+
+  private static func connectOnDemand(_ manager: NETunnelProviderManager, _ on: Bool) {
+    let rule = NEOnDemandRuleConnect()
+    rule.interfaceTypeMatch = .any
+    manager.onDemandRules = [rule]
+    manager.isOnDemandEnabled = on
+  }
+
   /// Answers with what each of the system's calls took, for the start log.
-  private func start(_ result: @escaping FlutterResult) {
+  private func start(onDemand: Bool, _ result: @escaping FlutterResult) {
     var steps: [String] = []
     var since = Date()
     func lap(_ name: String) {
@@ -58,6 +97,7 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
         return
       }
       manager.isEnabled = true
+      Self.connectOnDemand(manager, onDemand)
       manager.saveToPreferences { error in
         lap("save")
         if let error {

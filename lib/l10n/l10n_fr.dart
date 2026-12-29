@@ -5537,6 +5537,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get iosAutoConnect => 'Connexion automatique';
+
+  @override
+  String get iosAutoConnectDesc =>
+      'iOS reconnecte le VPN de lui-même après une coupure, y compris après le redémarrage du téléphone. L’arrêt dans l’app suspend cela jusqu’au prochain démarrage.';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari s’ouvre pour télécharger le profil du certificat. Touchez Autoriser, puis allez dans Réglages › Profil téléchargé et touchez Installer. Activez ensuite la confiance totale dans Réglages › Général › Informations › Réglages des certificats.';
 

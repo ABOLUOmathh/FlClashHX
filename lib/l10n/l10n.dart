@@ -9579,6 +9579,18 @@ abstract class AppLocalizations {
   /// **'The VPN didn\'t start: {reason}'**
   String iosTunnelStartFailed(String reason);
 
+  /// No description provided for @iosAutoConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto connect'**
+  String get iosAutoConnect;
+
+  /// No description provided for @iosAutoConnectDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'iOS connects the VPN again on its own after it drops, also after the phone restarts. Stopping in the app pauses this until the next start.'**
+  String get iosAutoConnectDesc;
+
   /// No description provided for @mitmIosInstallTip.
   ///
   /// In en, this message translates to:

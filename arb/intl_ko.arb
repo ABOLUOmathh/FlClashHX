@@ -1578,6 +1578,8 @@
   "iosTunnelPermissionDenied": "연결하려면 VPN 구성 추가를 허용해야 합니다. 시작을 다시 탭하면 다시 묻습니다.",
   "iosTunnelHomeNotShared": "앱 데이터를 공유 폴더로 옮기지 못해 아직 VPN에 연결할 수 없습니다. 앱을 다시 시작한 뒤 다시 시도하세요.",
   "iosTunnelStartFailed": "VPN을 시작하지 못했습니다: {reason}",
+  "iosAutoConnect": "자동 연결",
+  "iosAutoConnectDesc": "VPN이 끊기거나 기기를 다시 시작한 뒤 iOS가 자동으로 다시 연결합니다. 앱에서 중지하면 다음에 시작할 때까지 멈춥니다.",
   "mitmIosInstallTip": "Safari가 열려 인증서 프로파일을 다운로드합니다. '허용'을 탭한 다음 설정 › 프로파일이 다운로드됨에서 '설치'를 탭하세요. 그런 다음 설정 › 일반 › 정보 › 인증서 신뢰 설정에서 전체 신뢰를 켜세요.",
   "mitmCertificateIosTip": "설치 후 전체 신뢰를 켜야 합니다: 설정 › 프로파일이 다운로드됨 › 설치, 그다음 설정 › 일반 › 정보 › 인증서 신뢰 설정의 스위치. FlClashHX로 돌아오면 상태를 다시 확인합니다.",
   "mitmRemoveIosProfileTip": "iOS에서는 앱이 프로파일을 제거할 수 없습니다. 설정 › 일반 › VPN 및 기기 관리에서 {name}을(를) 선택하고 '프로파일 제거'를 탭하세요.",

@@ -1578,6 +1578,8 @@
   "iosTunnelPermissionDenied": "Para conectar, permite añadir la configuración VPN. Toca iniciar de nuevo y se te volverá a preguntar.",
   "iosTunnelHomeNotShared": "Los datos de la app no se movieron a la carpeta compartida, así que la VPN aún no puede conectarse. Reinicia la app e inténtalo de nuevo.",
   "iosTunnelStartFailed": "La VPN no se inició: {reason}",
+  "iosAutoConnect": "Conexión automática",
+  "iosAutoConnectDesc": "iOS vuelve a conectar la VPN por sí solo tras una caída, también después de reiniciar el teléfono. Detenerla en la app lo pausa hasta el próximo inicio.",
   "mitmIosInstallTip": "Safari se abrirá para descargar el perfil del certificado. Toca Permitir y luego ve a Ajustes › Perfil descargado y toca Instalar. Después activa la confianza total en Ajustes › General › Información › Ajustes de confianza de certificados.",
   "mitmCertificateIosTip": "Tras instalarlo hay que activar la confianza total: Ajustes › Perfil descargado › Instalar y luego el interruptor en Ajustes › General › Información › Ajustes de confianza de certificados. El estado se vuelve a comprobar al volver a FlClashHX.",
   "mitmRemoveIosProfileTip": "iOS no permite que las apps eliminen perfiles. En Ajustes › General › VPN y gestión de dispositivos, elige {name} y toca Eliminar perfil.",
