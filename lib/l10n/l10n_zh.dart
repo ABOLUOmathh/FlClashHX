@@ -5218,6 +5218,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get iosTunnelRestartTip => '隧道设置已改变，重新连接 VPN 后生效。';
+
+  @override
   String get mitmIosInstallTip =>
       '将打开 Safari 下载证书描述文件。在 Safari 里点“允许”，然后打开 设置 › 已下载描述文件，点“安装”；再到 设置 › 通用 › 关于本机 › 证书信任设置，为它打开完全信任。';
 

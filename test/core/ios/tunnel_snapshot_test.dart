@@ -175,4 +175,107 @@ void main() {
     expect(await TunnelSnapshot.select(file, 'G', 'b'), isNull);
     expect(file.existsSync(), isFalse);
   });
+
+  group('tunnel settings', () {
+    TunnelSnapshot snapshot({int mtu = 1500, bool ipv6 = false}) =>
+        TunnelSnapshot(
+          revision: 1,
+          apply: const {'source': 'b'},
+          mtu: mtu,
+          ipv6: ipv6,
+        );
+    const running = {
+      'revision': 1,
+      'tun': {'mtu': 1500, 'ipv6': false},
+    };
+
+    test('a changed mtu asks for a reconnect', () {
+      expect(
+        tunnelSettingsChanged(running: running, snapshot: snapshot(mtu: 1400)),
+        isTrue,
+      );
+      expect(
+        tunnelSettingsChanged(running: running, snapshot: snapshot(ipv6: true)),
+        isTrue,
+      );
+    });
+
+    test('a changed rule set asks nothing', () {
+      expect(
+        tunnelSettingsChanged(running: running, snapshot: snapshot()),
+        isFalse,
+      );
+    });
+
+    test('no running record asks nothing', () {
+      expect(
+        tunnelSettingsChanged(running: const {}, snapshot: snapshot(mtu: 1400)),
+        isFalse,
+      );
+    });
+
+    test('new tunnel settings reach the snapshot', () async {
+      await TunnelSnapshot.save(
+        file,
+        apply: const {'source': 'a'},
+        mtu: 1500,
+        ipv6: false,
+      );
+
+      final same = await TunnelSnapshot.retune(file, mtu: 1500, ipv6: false);
+      final next = await TunnelSnapshot.retune(file, mtu: 1400, ipv6: true);
+
+      expect(same?.revision, 1);
+      final read = await TunnelSnapshot.read(file);
+      expect(next?.revision, 2);
+      expect((read?.mtu, read?.ipv6), (1400, true));
+      expect(read?.apply, {'source': 'a'});
+    });
+
+    test('the record the tunnel left is read back, or nothing', () async {
+      expect(await readTunnelRunning(home.path), isEmpty);
+      File(join(home.path, 'ios', 'running.json'))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(jsonEncode(running));
+      expect(await readTunnelRunning(home.path), running);
+    });
+  });
+
+  test('a second patch of the same keys replaces the first', () async {
+    await TunnelSnapshot.save(
+      file,
+      apply: const {'source': 'a'},
+      mtu: 1500,
+      ipv6: false,
+    );
+
+    await TunnelSnapshot.addPatch(file, const {'mode': 'rule'});
+    await TunnelSnapshot.addPatch(file, const {'mode': 'global'});
+
+    expect((await TunnelSnapshot.read(file))?.patches, [
+      {'mode': 'global'},
+    ]);
+  });
+
+  test('patches of different keys are both kept', () async {
+    await TunnelSnapshot.save(
+      file,
+      apply: const {'source': 'a'},
+      mtu: 1500,
+      ipv6: false,
+    );
+
+    await TunnelSnapshot.addPatch(file, const {'mode': 'rule'});
+    await TunnelSnapshot.addPatch(file, const {
+      'mode': 'rule',
+      'allowLan': true,
+    });
+    await TunnelSnapshot.addPatch(file, const {'logLevel': 'info'});
+
+    expect((await TunnelSnapshot.read(file))?.patches, [
+      {'mode': 'rule'},
+      {'mode': 'rule', 'allowLan': true},
+      {'logLevel': 'info'},
+    ]);
+  });
 }

@@ -5578,6 +5578,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get iosTunnelRestartTip =>
+      'Les réglages du tunnel ont changé. Reconnectez le VPN pour les appliquer.';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari s’ouvre pour télécharger le profil du certificat. Touchez Autoriser, puis allez dans Réglages › Profil téléchargé et touchez Installer. Activez ensuite la confiance totale dans Réglages › Général › Informations › Réglages des certificats.';
 

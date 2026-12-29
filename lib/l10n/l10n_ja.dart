@@ -5273,6 +5273,9 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get iosTunnelRestartTip => 'トンネルの設定が変わりました。VPN を接続し直すと反映されます。';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari が開き、証明書のプロファイルをダウンロードします。「許可」をタップし、設定 › プロファイルがダウンロードされました で「インストール」をタップします。その後、設定 › 一般 › 情報 › 証明書信頼設定 で完全な信頼をオンにしてください。';
 

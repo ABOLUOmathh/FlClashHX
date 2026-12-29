@@ -1588,6 +1588,7 @@
   "iosTunnelListenFailed": "VPN 没有启动：App 和扩展之间的通道没能建立。",
   "iosTunnelStopFailed": "VPN 没能停止：{reason}",
   "iosTunnelSaveFailed": "VPN 配置没能保存：{reason}",
+  "iosTunnelRestartTip": "隧道设置已改变，重新连接 VPN 后生效。",
   "mitmIosInstallTip": "将打开 Safari 下载证书描述文件。在 Safari 里点“允许”，然后打开 设置 › 已下载描述文件，点“安装”；再到 设置 › 通用 › 关于本机 › 证书信任设置，为它打开完全信任。",
   "mitmCertificateIosTip": "安装后还要打开完全信任：设置 › 已下载描述文件 › 安装；再到 设置 › 通用 › 关于本机 › 证书信任设置 打开开关。回到 FlClashHX 后状态会重新检查。",
   "mitmRemoveIosProfileTip": "iOS 不允许应用移除描述文件。请在 设置 › 通用 › VPN与设备管理 中选中 {name}，点“移除描述文件”。",

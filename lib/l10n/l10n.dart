@@ -9639,6 +9639,12 @@ abstract class AppLocalizations {
   /// **'The VPN configuration wasn\'t saved: {reason}'**
   String iosTunnelSaveFailed(String reason);
 
+  /// No description provided for @iosTunnelRestartTip.
+  ///
+  /// In en, this message translates to:
+  /// **'The tunnel settings changed. Reconnect the VPN for them to take effect.'**
+  String get iosTunnelRestartTip;
+
   /// No description provided for @mitmIosInstallTip.
   ///
   /// In en, this message translates to:

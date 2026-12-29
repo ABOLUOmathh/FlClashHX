@@ -5361,6 +5361,9 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get iosTunnelRestartTip => '터널 설정이 바뀌었습니다. VPN을 다시 연결하면 적용됩니다.';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari가 열려 인증서 프로파일을 다운로드합니다. \'허용\'을 탭한 다음 설정 › 프로파일이 다운로드됨에서 \'설치\'를 탭하세요. 그런 다음 설정 › 일반 › 정보 › 인증서 신뢰 설정에서 전체 신뢰를 켜세요.';
 

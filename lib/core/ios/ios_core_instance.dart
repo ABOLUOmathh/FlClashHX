@@ -7,6 +7,7 @@ import 'package:fl_clash/core/lib.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/plugins/ios_host.dart';
 import 'package:fl_clash/plugins/ios_tunnel.dart';
+import 'package:fl_clash/core/ios/tunnel_status.dart';
 import 'package:fl_clash/providers/providers.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart';
@@ -45,6 +46,32 @@ IosCore? get iosCore {
     }),
     step: noteIosStart,
   );
+}
+
+/// True when the running tunnel was built with other values, which only a reconnect applies.
+Future<bool> keepTunnelSettings({required int mtu, required bool ipv6}) async {
+  try {
+    final home = await appPath.homeDirPath;
+    final snapshot = await TunnelSnapshot.retune(
+      tunnelSnapshotFile(home),
+      mtu: mtu,
+      ipv6: ipv6,
+    );
+    if (snapshot == null ||
+        await iosTunnel?.status() != TunnelStatus.connected) {
+      return false;
+    }
+    return tunnelSettingsChanged(
+      running: await readTunnelRunning(home),
+      snapshot: snapshot,
+    );
+  } catch (error) {
+    commonPrint.log(
+      'tunnel settings not kept: $error',
+      logLevel: LogLevel.error,
+    );
+    return false;
+  }
 }
 
 Future<File> _snapshotFile() async =>

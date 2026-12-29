@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/core/ios/ios_core_instance.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/action.dart';
@@ -50,6 +51,30 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
         _showRestartTip(next);
       }
     });
+    if (system.isIOS) {
+      ref.listenManual(
+        vpnOptionsProvider.select(
+          (state) => switch (state.value) {
+            final options? => (mtu: options.mtu, ipv6: options.ipv6),
+            null => null,
+          },
+        ),
+        (prev, next) {
+          if (prev != null && next != null && prev != next) {
+            unawaited(_tipIfTunnelChanged(next.mtu, next.ipv6));
+          }
+        },
+      );
+    }
+  }
+
+  Future<void> _tipIfTunnelChanged(int mtu, bool ipv6) async {
+    if (await keepTunnelSettings(mtu: mtu, ipv6: ipv6) && mounted) {
+      dialogs.showBanner(
+        currentAppLocalizations.iosTunnelRestartTip,
+        level: BannerLevel.warning,
+      );
+    }
   }
 
   void _showRestartTip(VpnRestartTarget target) {

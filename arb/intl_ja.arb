@@ -1588,6 +1588,7 @@
   "iosTunnelListenFailed": "VPN を開始できませんでした：アプリと拡張機能の間の通信を確立できませんでした。",
   "iosTunnelStopFailed": "VPN を停止できませんでした：{reason}",
   "iosTunnelSaveFailed": "VPN 構成を保存できませんでした：{reason}",
+  "iosTunnelRestartTip": "トンネルの設定が変わりました。VPN を接続し直すと反映されます。",
   "mitmIosInstallTip": "Safari が開き、証明書のプロファイルをダウンロードします。「許可」をタップし、設定 › プロファイルがダウンロードされました で「インストール」をタップします。その後、設定 › 一般 › 情報 › 証明書信頼設定 で完全な信頼をオンにしてください。",
   "mitmCertificateIosTip": "インストール後に完全な信頼をオンにする必要があります：設定 › プロファイルがダウンロードされました › インストール、続いて 設定 › 一般 › 情報 › 証明書信頼設定 のスイッチ。FlClashHX に戻ると状態を再確認します。",
   "mitmRemoveIosProfileTip": "iOS ではアプリからプロファイルを削除できません。設定 › 一般 › VPNとデバイス管理 で {name} を選び、「プロファイルを削除」をタップしてください。",

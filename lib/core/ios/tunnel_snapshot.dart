@@ -9,6 +9,30 @@ const _defaultMtu = 9000;
 
 File tunnelSnapshotFile(String home) => File(join(home, 'ios', 'tunnel.json'));
 
+Future<JsonMap> readTunnelRunning(String home) async {
+  try {
+    final record = await File(join(home, 'ios', 'running.json')).readAsString();
+    return switch (jsonDecode(record)) {
+      final Map<String, Object?> running => running,
+      _ => const {},
+    };
+  } on FileSystemException {
+    return const {};
+  } on FormatException {
+    return const {};
+  }
+}
+
+/// The tunnel takes its MTU and IPv6 only when it starts.
+bool tunnelSettingsChanged({
+  required JsonMap running,
+  required TunnelSnapshot snapshot,
+}) => switch (running['tun']) {
+  {'mtu': final Object? mtu, 'ipv6': final Object? ipv6} =>
+    mtu != snapshot.mtu || ipv6 != snapshot.ipv6,
+  _ => false,
+};
+
 /// What the tunnel loads when it starts without the app; [revision] tells which.
 final class TunnelSnapshot {
   final int revision;
@@ -89,7 +113,36 @@ final class TunnelSnapshot {
         apply: last.apply,
         mtu: last.mtu,
         ipv6: last.ipv6,
-        patches: [...last.patches, patch],
+        patches: [
+          for (final kept in last.patches)
+            if (!_sameKeys(kept, patch)) kept,
+          patch,
+        ],
+      ),
+    );
+  }
+
+  static bool _sameKeys(JsonMap a, JsonMap b) =>
+      a.length == b.length && a.keys.every(b.containsKey);
+
+  static Future<TunnelSnapshot?> retune(
+    File file, {
+    required int mtu,
+    required bool ipv6,
+  }) async {
+    final last = await read(file);
+    final next = mtu > 0 ? mtu : _defaultMtu;
+    if (last == null || (last.mtu == next && last.ipv6 == ipv6)) {
+      return last;
+    }
+    return _write(
+      file,
+      TunnelSnapshot(
+        revision: last.revision + 1,
+        apply: last.apply,
+        mtu: next,
+        ipv6: ipv6,
+        patches: last.patches,
       ),
     );
   }
