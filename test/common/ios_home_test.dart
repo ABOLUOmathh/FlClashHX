@@ -50,6 +50,22 @@ void main() {
     },
   );
 
+  test(
+    'a shared home holding only tunnel logs still adopts the legacy data',
+    () async {
+      put(legacy, 'profiles/a.yaml', 'proxies: []');
+      put(shared, 'home/logs/tunnel.log', 'tunnel start');
+      put(shared, 'home/ios/memory.json', '{}');
+      put(shared, 'home/.DS_Store', '');
+
+      final path = await adoptIosHome(legacy: legacy, shared: shared);
+
+      expect(path, home());
+      expect(read(join(home(), 'profiles', 'a.yaml')), 'proxies: []');
+      expect(read(join(backup(), 'profiles', 'a.yaml')), 'proxies: []');
+    },
+  );
+
   test('a copy that fails leaves the old home in use', () async {
     put(legacy, 'profiles/a.yaml', 'proxies: []');
     put(legacy, 'locked.bin', 'secret');

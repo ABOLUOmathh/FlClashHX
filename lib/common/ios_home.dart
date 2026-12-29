@@ -20,7 +20,7 @@ Future<String> adoptIosHome({
   if (await mark.exists()) {
     return home.path;
   }
-  if (await _holdsData(home) || !await _holdsData(legacy)) {
+  if (await _holdsUserData(home) || !await _holdsData(legacy)) {
     await mark.create(recursive: true);
     return home.path;
   }
@@ -82,6 +82,15 @@ Future<String?> restoreIosHomeBackup({
 
 Future<bool> _holdsData(Directory directory) async =>
     await directory.exists() && !await directory.list().isEmpty;
+
+/// The tunnel writes its logs and records into the shared home even before
+/// the app has moved its data in.
+Future<bool> _holdsUserData(Directory home) async =>
+    await home.exists() &&
+    await home.list().any((entry) {
+      final name = basename(entry.path);
+      return name != 'logs' && name != 'ios' && !name.startsWith('.');
+    });
 
 Future<String> _freeName(String path) async {
   var candidate = path;
