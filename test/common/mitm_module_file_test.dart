@@ -53,6 +53,11 @@ void main() {
   test('a web page is told from a module', () {
     expect(
       looksLikeWebPage('#!name=x', contentType: 'text/html; charset=utf-8'),
+      isFalse,
+      reason: 'a module its server labels as html is still a module',
+    );
+    expect(
+      looksLikeWebPage('\n<head><title>x</title>', contentType: 'text/html'),
       isTrue,
     );
     expect(looksLikeWebPage('\uFEFF  \n<HTML><body></body></HTML>'), isTrue);

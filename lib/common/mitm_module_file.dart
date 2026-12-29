@@ -23,12 +23,14 @@ const mitmInlineResource = 'inline:';
 /// Some sites answer a browser with a page and send their modules to this.
 const mitmModuleClientUa = 'Quantumult%20X/1.5.0';
 
+/// No module format starts with a tag, so an html label counts only for a
+/// text that does.
 bool looksLikeWebPage(String text, {String? contentType}) {
-  if (contentType?.toLowerCase().startsWith('text/html') ?? false) {
-    return true;
-  }
   final head = text.replaceFirst('\uFEFF', '').trimLeft().toLowerCase();
-  return head.startsWith('<!doctype html') || head.startsWith('<html');
+  final labelled = contentType?.toLowerCase().startsWith('text/html') ?? false;
+  return head.startsWith('<!doctype html') ||
+      head.startsWith('<html') ||
+      (labelled && head.startsWith('<'));
 }
 
 typedef MitmModuleDownload =
