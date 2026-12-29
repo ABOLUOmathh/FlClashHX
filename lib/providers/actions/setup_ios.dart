@@ -28,6 +28,7 @@ final class IosRun {
   final void Function(String step) _step;
   final List<StreamSubscription<Object?>> _subscriptions = [];
   Future<void>? _starting;
+  Future<void>? _adopting;
   Future<bool>? _moving;
   var _stopping = false;
   var _buildChecked = false;
@@ -83,6 +84,11 @@ final class IosRun {
       _step('connected ignored while stopping');
       return;
     }
+    await (_adopting ??= _adopt().whenComplete(() => _adopting = null));
+  }
+
+  /// The system posts a status for each connection object the app loaded.
+  Future<void> _adopt() async {
     if (await _tunnel.status() == TunnelStatus.connected &&
         !_stopping &&
         !_wantsRunning()) {

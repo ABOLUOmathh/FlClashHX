@@ -72,6 +72,7 @@ void main() {
   late List<String> asked;
   late List<String> steps;
   late Completer<void>? moving;
+  late Completer<void>? applying;
   late bool outdated;
   late IosRun run;
 
@@ -96,6 +97,7 @@ void main() {
     asked = [];
     steps = [];
     moving = null;
+    applying = null;
     outdated = false;
     run = IosRun(
       tunnel: tunnel,
@@ -113,6 +115,9 @@ void main() {
       },
       setRunning: (on) async {
         asked.add('setRunning($on)');
+        if (applying case final gate?) {
+          await gate.future;
+        }
         running = on;
         return true;
       },
@@ -329,6 +334,21 @@ void main() {
     await pumpEventQueue();
 
     expect(asked, isEmpty);
+  });
+
+  test('a burst of connected takes the tunnel over once', () async {
+    applying = Completer();
+    for (var i = 0; i < 14; i++) {
+      tunnel.become(TunnelStatus.connected);
+    }
+    await pumpEventQueue();
+    applying!.complete();
+    await pumpEventQueue();
+
+    expect(asked, ['setRunning(true)']);
+    expect(steps.where((step) => step == 'vpn started outside the app'), [
+      'vpn started outside the app',
+    ]);
   });
 
   test('starts asked together bring the tunnel up once', () async {
