@@ -3346,6 +3346,22 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get mitmPressureNoScripts =>
+      'Не хватает памяти: MITM пока не запускает новые скрипты.';
+
+  @override
+  String get mitmPressureNoBodies =>
+      'Не хватает памяти: MITM пока не переписывает тела и применяет только правила.';
+
+  @override
+  String get mitmPressureRelay =>
+      'Очень не хватает памяти: MITM пока пропускает все запросы без изменений.';
+
+  @override
+  String get mitmPressureEased =>
+      'Память восстановилась: MITM снова работает как обычно.';
+
+  @override
   String customIssuesSummary(Object count) {
     return 'Проблем: $count, применение профиля может завершиться ошибкой';
   }

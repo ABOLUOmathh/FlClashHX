@@ -3330,6 +3330,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mitmPressureNoScripts =>
+      'Memory is short: MITM runs no new scripts for now.';
+
+  @override
+  String get mitmPressureNoBodies =>
+      'Memory is short: MITM rewrites no bodies for now and only applies its rules.';
+
+  @override
+  String get mitmPressureRelay =>
+      'Memory is very short: MITM lets every request through untouched for now.';
+
+  @override
+  String get mitmPressureEased =>
+      'Memory has recovered: MITM is back to normal.';
+
+  @override
   String customIssuesSummary(Object count) {
     return '$count items have problems, and applying this profile may fail';
   }

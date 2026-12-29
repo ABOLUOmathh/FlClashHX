@@ -6021,6 +6021,30 @@ abstract class AppLocalizations {
   /// **'Script {script}\n{text}'**
   String scriptNotification(Object script, Object text);
 
+  /// No description provided for @mitmPressureNoScripts.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory is short: MITM runs no new scripts for now.'**
+  String get mitmPressureNoScripts;
+
+  /// No description provided for @mitmPressureNoBodies.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory is short: MITM rewrites no bodies for now and only applies its rules.'**
+  String get mitmPressureNoBodies;
+
+  /// No description provided for @mitmPressureRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory is very short: MITM lets every request through untouched for now.'**
+  String get mitmPressureRelay;
+
+  /// No description provided for @mitmPressureEased.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory has recovered: MITM is back to normal.'**
+  String get mitmPressureEased;
+
   /// No description provided for @customIssuesSummary.
   ///
   /// In en, this message translates to:

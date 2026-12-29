@@ -3198,6 +3198,20 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get mitmPressureNoScripts => 'メモリが不足しています。MITM は一時的に新しいスクリプトを実行しません。';
+
+  @override
+  String get mitmPressureNoBodies =>
+      'メモリが不足しています。MITM は一時的に本文を書き換えず、ルールだけを適用します。';
+
+  @override
+  String get mitmPressureRelay =>
+      'メモリが大きく不足しています。MITM は一時的にすべてのリクエストをそのまま通します。';
+
+  @override
+  String get mitmPressureEased => 'メモリが回復しました。MITM は通常どおり動作します。';
+
+  @override
   String customIssuesSummary(Object count) {
     return '$count 件に問題があり、プロファイルの適用に失敗する可能性があります';
   }

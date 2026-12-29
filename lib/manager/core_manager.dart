@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/mitm_pressure.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
@@ -35,6 +36,7 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
   StreamSubscription<String>? _crashes;
   ProviderSubscription<ConfigPatch>? _edits;
   bool _away = false;
+  final _mitmPressure = MitmPressureNotice();
   var _shownSince = 0;
   bool _usageOn = false;
   Timer? _usageTimer;
@@ -332,6 +334,8 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
           _onDialerLoop(name);
         case final ScriptNotificationEvent notice:
           _onScriptNotification(notice);
+        case MitmPressureEvent(:final level):
+          _onMitmPressure(level);
         case EventsResynced():
           unawaited(_onResynced());
           unawaited(_resyncState());
@@ -511,6 +515,29 @@ class _CoreContainerState extends ConsumerState<CoreManager> {
       duration: const Duration(seconds: 1),
       fire: true,
     );
+  }
+
+  void _onMitmPressure(int level) {
+    final banner = _mitmPressure.take(level, DateTime.now());
+    if (banner == null ||
+        !ref.read(patchClashConfigProvider).mitm.enable ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    final texts = currentAppLocalizations;
+    final (text, shade) = switch (banner) {
+      MitmPressureBanner.noScripts => (
+        texts.mitmPressureNoScripts,
+        BannerLevel.warning,
+      ),
+      MitmPressureBanner.noBodies => (
+        texts.mitmPressureNoBodies,
+        BannerLevel.warning,
+      ),
+      MitmPressureBanner.relay => (texts.mitmPressureRelay, BannerLevel.error),
+      MitmPressureBanner.eased => (texts.mitmPressureEased, BannerLevel.info),
+    };
+    dialogs.showBanner(text, level: shade);
   }
 
   void _onCrash(String message) {

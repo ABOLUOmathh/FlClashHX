@@ -3252,6 +3252,20 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get mitmPressureNoScripts =>
+      '메모리가 부족합니다. MITM이 당분간 새 스크립트를 실행하지 않습니다.';
+
+  @override
+  String get mitmPressureNoBodies =>
+      '메모리가 부족합니다. MITM이 당분간 본문을 다시 쓰지 않고 규칙만 적용합니다.';
+
+  @override
+  String get mitmPressureRelay => '메모리가 매우 부족합니다. MITM이 당분간 모든 요청을 그대로 통과시킵니다.';
+
+  @override
+  String get mitmPressureEased => '메모리가 회복되었습니다. MITM이 정상으로 돌아왔습니다.';
+
+  @override
   String customIssuesSummary(Object count) {
     return '문제가 있는 항목 $count개, 이 프로필을 적용하면 실패할 수 있습니다';
   }

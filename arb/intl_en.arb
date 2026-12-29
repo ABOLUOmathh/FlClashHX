@@ -1107,6 +1107,10 @@
       "text": {}
     }
   },
+  "mitmPressureNoScripts": "Memory is short: MITM runs no new scripts for now.",
+  "mitmPressureNoBodies": "Memory is short: MITM rewrites no bodies for now and only applies its rules.",
+  "mitmPressureRelay": "Memory is very short: MITM lets every request through untouched for now.",
+  "mitmPressureEased": "Memory has recovered: MITM is back to normal.",
   "customIssuesSummary": "{count} items have problems, and applying this profile may fail",
   "providerInUse": "{label} is still used by {profiles}, which will not work properly once it is deleted. Are you sure you want to delete it?",
   "@providerInUse": {

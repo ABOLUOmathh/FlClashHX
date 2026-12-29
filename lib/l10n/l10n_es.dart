@@ -3368,6 +3368,22 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get mitmPressureNoScripts =>
+      'Falta memoria: MITM no ejecuta scripts nuevos por ahora.';
+
+  @override
+  String get mitmPressureNoBodies =>
+      'Falta memoria: MITM no reescribe cuerpos por ahora y solo aplica sus reglas.';
+
+  @override
+  String get mitmPressureRelay =>
+      'Falta mucha memoria: MITM deja pasar todas las solicitudes sin tocarlas por ahora.';
+
+  @override
+  String get mitmPressureEased =>
+      'La memoria se ha recuperado: MITM vuelve a funcionar con normalidad.';
+
+  @override
   String customIssuesSummary(Object count) {
     return '$count elementos tienen problemas, y aplicar este perfil puede fallar';
   }

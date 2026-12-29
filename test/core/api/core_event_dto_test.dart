@@ -2,6 +2,12 @@ import 'package:fl_clash/core/api/dto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('a mitm pressure event reads its level', () {
+    final event = CoreEventDto.fromJson({'type': 'mitmPressure', 'level': 2});
+    expect(event, isA<MitmPressureEvent>());
+    expect((event as MitmPressureEvent).level, 2);
+  });
+
   test('a script notification reads its url and joins what it has', () {
     final event = CoreEventDto.fromJson({
       'type': 'scriptNotification',

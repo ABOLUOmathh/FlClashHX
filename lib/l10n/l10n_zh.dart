@@ -3174,6 +3174,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get mitmPressureNoScripts => '内存紧张，MITM 暂停运行新脚本。';
+
+  @override
+  String get mitmPressureNoBodies => '内存紧张，MITM 暂时不改写报文，只按规则处理。';
+
+  @override
+  String get mitmPressureRelay => '内存非常紧张，MITM 暂时直接放行所有请求。';
+
+  @override
+  String get mitmPressureEased => '内存已恢复，MITM 恢复正常。';
+
+  @override
   String customIssuesSummary(Object count) {
     return '$count 项存在问题，应用配置可能失败';
   }

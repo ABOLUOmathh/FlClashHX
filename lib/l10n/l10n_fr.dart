@@ -3370,6 +3370,22 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get mitmPressureNoScripts =>
+      'Mémoire insuffisante : MITM ne lance plus de nouveaux scripts pour l’instant.';
+
+  @override
+  String get mitmPressureNoBodies =>
+      'Mémoire insuffisante : MITM ne réécrit plus les corps pour l’instant et n’applique que ses règles.';
+
+  @override
+  String get mitmPressureRelay =>
+      'Mémoire très insuffisante : MITM laisse passer toutes les requêtes telles quelles pour l’instant.';
+
+  @override
+  String get mitmPressureEased =>
+      'La mémoire est revenue : MITM fonctionne de nouveau normalement.';
+
+  @override
   String customIssuesSummary(Object count) {
     return '$count éléments posent problème, et l’application de ce profil peut échouer';
   }

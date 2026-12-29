@@ -9,6 +9,7 @@ sealed class CoreEventDto {
     'stateChanged' => StateChangedEvent.fromJson(json),
     'dialerLoop' => DialerLoopEvent(json['name'] as String),
     'scriptNotification' => ScriptNotificationEvent.fromJson(json),
+    'mitmPressure' => MitmPressureEvent(json['level'] as int),
     'delay' => DelayEvent(
       DelayResult(
         name: json['name'] as String,
@@ -196,6 +197,14 @@ final class ScriptNotificationEvent extends CoreEventDto {
 
   String get text =>
       [title, subtitle, body].where((part) => part.isNotEmpty).join('\n');
+}
+
+/// How far memory pressure holds MITM back: 0 not at all, 1 no new scripts,
+/// 2 no bodies, 3 everything relayed.
+final class MitmPressureEvent extends CoreEventDto {
+  final int level;
+
+  const MitmPressureEvent(this.level);
 }
 
 final class DelayEvent extends CoreEventDto {
