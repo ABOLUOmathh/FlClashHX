@@ -543,6 +543,14 @@ final class RpcCoreApi implements CoreApi {
   );
 
   @override
+  Future<JsonMap?> reloadMitmCertificate() => _call(
+    'mitm.reloadCertificate',
+    (r) => _object(r)['certificate'] == null
+        ? null
+        : _object(_object(r)['certificate']),
+  );
+
+  @override
   Future<JsonMap> validateMitm(JsonMap config) =>
       _call('mitm.validate', (r) => _object(r), params: {'config': config});
 

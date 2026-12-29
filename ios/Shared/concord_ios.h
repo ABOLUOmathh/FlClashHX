@@ -19,6 +19,7 @@ typedef void (*ConcordRelease)(void *context);
 
 int32_t concord_start(const ConcordIosOptions *options);
 void concord_memory_pressure(int32_t level);
+int32_t concord_watch_notifications(ConcordDeliver deliver, void *context, ConcordRelease release);
 uint64_t concord_adopt_fd(int32_t fd);
 int32_t concord_listen(const char *path, const char *token);
 void concord_listen_stop(void);

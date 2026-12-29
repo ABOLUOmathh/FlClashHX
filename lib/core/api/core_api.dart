@@ -381,6 +381,9 @@ abstract interface class CoreApi {
 
   Future<JsonMap> generateMitmCertificate();
 
+  /// Takes the certificate another core renewed on disk.
+  Future<JsonMap?> reloadMitmCertificate();
+
   Future<JsonMap> validateMitm(JsonMap config);
 
   Future<String> issueMitmCertificate(String host);

@@ -199,6 +199,7 @@ final Map<String, _Call> _calls = {
   ),
   'mitm.certificate': (api) => api.mitmCertificate(),
   'mitm.generateCertificate': (api) => api.generateMitmCertificate(),
+  'mitm.reloadCertificate': (api) => api.reloadMitmCertificate(),
   'mitm.validate': (api) => api.validateMitm({'hostname': <String>[]}),
   'mitm.issueCertificate': (api) => api.issueMitmCertificate('h'),
   'mitm.runScript': (api) =>

@@ -324,6 +324,9 @@ final class RoutedCoreApi implements CoreApi {
   Future<JsonMap> generateMitmCertificate() => _app.generateMitmCertificate();
 
   @override
+  Future<JsonMap?> reloadMitmCertificate() => _live().reloadMitmCertificate();
+
+  @override
   Future<JsonMap> validateMitm(JsonMap config) => _app.validateMitm(config);
 
   @override
