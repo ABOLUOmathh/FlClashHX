@@ -150,3 +150,68 @@
 
 - 同 1b：每一项的编号和是否符合预期；`tunnel.log`、`ios_start.log`、`memory.json`、`flutter_errors.log`。
 - VPN 没启动时，App 会把扩展留下的错误码 `<App Group>/home/ios/last_failure.json` 翻成中文提示。这个文件只有错误码和时间，可以一起回传。
+
+# iOS 2 真机验证清单（MITM 和脚本）
+
+这一版的隧道里打开了 MITM：改写、脚本、定时任务都在隧道里跑，App 不开着也照常工作。脚本用 `$notification.post` 发的通知由隧道发成系统通知：点开时先回到 App，App 显示完整链接，确认后才打开。安装方法同 1b，覆盖安装，不要删 App，HTTPS 解密、证书和模块都会保留。
+
+## 准备
+
+- MITM 页的 HTTPS 解密保持打开，证书显示“已信任”。
+- 自写的验证模块，Surge 版和 Loon 版内容相同，两个不要同时开，各测一轮：
+  - Surge：`https://raw.githubusercontent.com/ABOLUOmathh/FlClashHX/feat/ios/ios/mitm-check/check.sgmodule`
+  - Loon：`https://raw.githubusercontent.com/ABOLUOmathh/FlClashHX/feat/ios/ios/mitm-check/check.plugin`
+  - 用“从链接添加”导入。脚本是同目录的 `check.js`：每 5 分钟计数一次，请求一次 `https://httpbin.org/get` 并发通知；同时把 `httpbin.org/get` 的返回改写成带 `"flclashhx": "rewritten"`。
+- 验收样本：
+
+| 类别 | 格式 | 模块 |
+|---|---|---|
+| 去广告 | 圈X | `https://raw.githubusercontent.com/ddgksf2013/Rewrite/master/AdBlock/WeiboAds.conf`，同目录的 `YoutubeAds.conf`、`AmapAds.conf` |
+| 去广告 | Surge | `https://raw.githubusercontent.com/Maasea/sgmodule/master/YouTube.Enhance.sgmodule` |
+| 改写和脚本 | Loon | 上面的 `check.plugin` |
+| 签到（数据和持久化） | Surge、Loon、圈X | BoxJs：`https://raw.githubusercontent.com/chavyleung/scripts/master/box/rewrite/boxjs.rewrite.surge.sgmodule`，同目录的 `boxjs.rewrite.loon.plugin`、`boxjs.rewrite.quanx.conf` |
+| 定时、通知、持久化 | Surge | 上面的 `check.sgmodule` |
+
+- 按用户的决定，不用绕开平台限制的模块（包括 TestFlight 区域限制）做样本。
+
+## 检查项
+
+| # | 操作 | 预期 |
+|---|---|---|
+| 1 | 证书和通知权限 | MITM 页显示“已信任”。第一次有“已启用并且带脚本”的模块时，系统弹出通知权限，选“允许”。手机上已经开着带脚本的模块，所以升级后第一次打开 App 就会弹；之后不再弹 |
+| 2 | YouTube（重点） | 见细项 |
+| 3 | 验证模块 | 见细项 |
+| 4 | 每个验收样本 | 导入成功；记下规则条数，以及 App 列出的不支持的行；在对应的 App 里生效（微博、高德没有开屏广告；BoxJs 打开 `http://boxjs.com` 能看到页面） |
+| 5 | 运行中改模块 | VPN 连着时开一个模块、关一个模块：不重启 VPN 就生效（例如关掉验证模块后，httpbin 不再被改写） |
+| 6 | 从“设置”打开 VPN | App 彻底关掉，在“设置 → VPN”里连上：httpbin 照样被改写，5 分钟内照样收到通知 |
+| 7 | 重新生成证书 | VPN 连着时在 MITM 页重新生成证书，按引导安装并完全信任新证书，不重启 VPN：Safari 打开 httpbin 仍被改写，没有证书错误 |
+| 8 | 内存 | 见细项 |
+| 9 | 日志 | MITM 的改写日志里能看到接口的主机和路径（例如 `youtubei.googleapis.com/youtubei/v1/browse`），看不到 `?` 后面的内容；路径里像账号、编号、令牌的一段显示成 `<id>` |
+
+### 第 2 项：YouTube
+
+- 已有的 YouTube 模块保持打开，在 YouTube App 里播放几个视频：没有贴片广告；刷 Shorts 也没有广告。
+- QUIC 必须被拦住（UDP 443），否则解密不到。MITM 的 `auto-quic-block` 默认开着：
+  - 日志里 `youtubei.googleapis.com` 的请求都经过 MITM；
+  - 连接页里看不到 YouTube 相关主机（`googlevideo.com`、`youtubei.googleapis.com` 等）的 UDP 443 连接。
+- 如果仍看到 UDP 443：把连接页截图回传，再临时在配置的规则最前面加一条 `AND,((NETWORK,UDP),(DST-PORT,443)),REJECT`，重测一次并记下结果。
+
+### 第 3 项：验证模块
+
+- Safari 打开 `https://httpbin.org/get`：返回里有 `"flclashhx": "rewritten"`。
+- 5 分钟内收到标题为“FlClashHX 验证”的通知：副标题以脚本名开头，例如 `flclashhx-cron · 第 1 次`；正文是 `HTTP 200`。点开通知先回到 App，App 里没有要打开的链接。
+- App 彻底关掉后，下一次通知照样到达。
+- 次数一直往上加，重启 VPN 后不归零。
+- 通知时间是北京时间的整 5 分钟（定时按本地时区）。
+- App 在前台时只出现 App 顶部的横幅，不会再弹一条系统通知。
+
+### 第 8 项：内存
+
+- `tunnel.log` 里有一行 `mitm on budgetMiB=`，数字应不小于 128，这样走的是宽松档（内存上限不到 128 MiB 时走严格档：单个响应体最多 1 MiB，脚本内存 16 MiB）。
+- YouTube 连续播放 10 分钟，记下 `memory.json` 的 `peak_mib`。
+- 如果顶部出现“内存不足”一类的横幅，记下时间和原文。
+
+## 回传
+
+- 同 1c：每一项的编号和是否符合预期；`tunnel.log`、`ios_start.log`、`memory.json`、`flutter_errors.log`。
+- 另外回传：通知的截图；`<App Group>/home/mitm/store.json` 的大小（不用传内容）。

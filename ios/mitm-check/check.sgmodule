@@ -1,0 +1,9 @@
+#!name=FlClashHX 验证
+#!desc=每 5 分钟请求一次 httpbin、计数并发通知；把 httpbin.org/get 的返回改写成带 "flclashhx": "rewritten"
+
+[Script]
+flclashhx-cron = type=cron,cronexp="*/5 * * * *",script-path=https://raw.githubusercontent.com/ABOLUOmathh/FlClashHX/feat/ios/ios/mitm-check/check.js,timeout=30
+flclashhx-rewrite = type=http-response,pattern=^https://httpbin\.org/get,requires-body=1,script-path=https://raw.githubusercontent.com/ABOLUOmathh/FlClashHX/feat/ios/ios/mitm-check/check.js
+
+[MITM]
+hostname = %APPEND% httpbin.org
