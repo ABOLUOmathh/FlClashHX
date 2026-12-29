@@ -3,7 +3,7 @@
 
 [Script]
 flclashhx-cron = type=cron,cronexp="*/5 * * * *",script-path=https://raw.githubusercontent.com/ABOLUOmathh/FlClashHX/feat/ios/ios/mitm-check/check.js,timeout=30
-flclashhx-rewrite = type=http-response,pattern=^https://httpbin\.org/get,requires-body=1,script-path=https://raw.githubusercontent.com/ABOLUOmathh/FlClashHX/feat/ios/ios/mitm-check/check.js
+flclashhx-rewrite = type=http-response,script-path=https://raw.githubusercontent.com/ABOLUOmathh/FlClashHX/feat/ios/ios/mitm-check/check.js,requires-body=1,pattern=^https://httpbin\.org/get
 
 [MITM]
 hostname = %APPEND% httpbin.org

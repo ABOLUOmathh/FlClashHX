@@ -162,14 +162,14 @@
   - Surge：`https://raw.githubusercontent.com/ABOLUOmathh/FlClashHX/feat/ios/ios/mitm-check/check.sgmodule`
   - Loon：`https://raw.githubusercontent.com/ABOLUOmathh/FlClashHX/feat/ios/ios/mitm-check/check.plugin`
   - 用“从链接添加”导入。脚本是同目录的 `check.js`：每 5 分钟计数一次，请求一次 `https://httpbin.org/get` 并发通知；同时把 `httpbin.org/get` 的返回改写成带 `"flclashhx": "rewritten"`。
-- 验收样本：
+- 验收样本。仓库里不写第三方模块的链接和作者，具体链接随出包说明给出：
 
 | 类别 | 格式 | 模块 |
 |---|---|---|
-| 去广告 | 圈X | `https://raw.githubusercontent.com/ddgksf2013/Rewrite/master/AdBlock/WeiboAds.conf`，同目录的 `YoutubeAds.conf`、`AmapAds.conf` |
-| 去广告 | Surge | `https://raw.githubusercontent.com/Maasea/sgmodule/master/YouTube.Enhance.sgmodule` |
+| 去广告 | 圈X | 微博、YouTube、高德各一个去广告模块 |
+| 去广告 | Surge | 一个 YouTube 增强模块 |
 | 改写和脚本 | Loon | 上面的 `check.plugin` |
-| 签到（数据和持久化） | Surge、Loon、圈X | BoxJs：`https://raw.githubusercontent.com/chavyleung/scripts/master/box/rewrite/boxjs.rewrite.surge.sgmodule`，同目录的 `boxjs.rewrite.loon.plugin`、`boxjs.rewrite.quanx.conf` |
+| 签到（数据和持久化） | Surge、Loon、圈X | BoxJs 的三种格式 |
 | 定时、通知、持久化 | Surge | 上面的 `check.sgmodule` |
 
 - 按用户的决定，不用绕开平台限制的模块（包括 TestFlight 区域限制）做样本。
