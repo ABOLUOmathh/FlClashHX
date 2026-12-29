@@ -59,7 +59,7 @@
 | 6 | 在“设置 → VPN”里关掉 FlClashHX | App 在几秒内显示未运行，不报错。再在“设置”里打开它（不打开 App）：Safari 能上网。之后打开 App：显示运行中，策略组可操作 |
 | 7 | App 里关掉 VPN 再打开；运行中切换到另一个配置 | 点停止后 VPN 一直保持断开，不会自己再连上；点启动后 `ios_start.log` 里只有一次 `vpn start asked`、一次 `core moving to the tunnel`（后面跟一次 `engine start asked` 是正常的），`flutter_errors.log` 没有新的 `the tunnel closed`。切换配置后新配置生效（策略组和出口 IP 跟着变） |
 | 8 | 探路包和 FlClashHX 来回切换，**每个方向至少 3 次** | 用户决定不测（探路包不再测试），见下面的细项 |
-| 9 | 内存峰值记录（连续使用 1 小时） | 见下面的细项 |
+| 9 | 内存峰值记录（连续使用 1 小时） | 见下面的细项。0e44ea18 实测 65 分钟通过：上限一直是 200，每分钟内存 17 MiB，没有被系统断开 |
 
 ### 第 8 项：两个 VPN 来回切换
 
@@ -73,7 +73,7 @@
 ### 第 9 项：内存峰值
 
 - 连续使用 1 小时，其中看一段视频、测一次速，并在 VPN 连着时把 App 彻底关掉再打开一次（这时 App 会把配置重新下发给隧道，是内存的一个高点）；过程中 VPN 没有被系统断开。
-- 结束后读 `<App Group>/home/ios/memory.json`（`peak_mib` 是峰值，`limit_mib` 是上限，单位 MiB），以及 `<App Group>/home/logs/tunnel.log` 里以 `memory` 开头的行（每分钟一行）。每分钟那行的 `limit` 应一直是 200；系统把上限改回 50 时，日志会出现 `memory limit reset by the system to 50; raised again result=.. readBack=..`，其中 `readBack=200` 表示已重新提升成功。隧道连上后的前 10 秒，内存每变化 4 MiB 记一行 `memory step footprint=.. limit=..`，用来对照 `ios_start.log` 看是哪一步让内存上涨。
+- 结束后读 `<App Group>/home/ios/memory.json`（`peak_mib` 是隧道启动以来的峰值，取内核记录的值，包括两次采样之间和刚连上时的高点；`limit_mib` 是上限，单位 MiB），以及 `<App Group>/home/logs/tunnel.log` 里以 `memory` 开头的行（每分钟一行）。每分钟那行的 `limit` 应一直是 200；系统把上限改回 50 时，日志会出现 `memory limit reset by the system to 50; raised again result=.. readBack=..`，其中 `readBack=200` 表示已重新提升成功。隧道连上后的前 10 秒，内存每变化 4 MiB 记一行 `memory step footprint=.. limit=..`，用来对照 `ios_start.log` 看是哪一步让内存上涨。
 - 如果中途 VPN 自己断了：到“设置 → 隐私与安全性 → 分析与改进 → 分析数据”，找 `JetsamEvent` 开头、时间对得上的记录，一并回传。
 
 ## 回传

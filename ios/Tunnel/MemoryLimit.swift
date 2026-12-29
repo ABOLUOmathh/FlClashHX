@@ -47,7 +47,14 @@ final class MemoryWatch {
   private var peak: UInt64 = 0
   private var lastRaise = ""
 
-  static func footprint() -> UInt64 {
+  static func footprint() -> UInt64 { vmInfo()?.phys_footprint ?? 0 }
+
+  /// The kernel's peak also holds the spikes between two samples.
+  static func lifetimePeak() -> UInt64 {
+    UInt64(max(vmInfo()?.ledger_phys_footprint_peak ?? 0, 0))
+  }
+
+  private static func vmInfo() -> task_vm_info_data_t? {
     var info = task_vm_info_data_t()
     var count = mach_msg_type_number_t(
       MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
@@ -56,7 +63,7 @@ final class MemoryWatch {
         task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
       }
     }
-    return status == KERN_SUCCESS ? info.phys_footprint : 0
+    return status == KERN_SUCCESS ? info : nil
   }
 
   func start(onPressure: @escaping (Int32) -> Void) {
@@ -93,7 +100,8 @@ final class MemoryWatch {
       hold = nil
       trace = nil
       pressure = nil
-      TunnelLog.write("memory final peak=\(peak >> 20) limit=\(MemoryLimit.current())")
+      peak = max(peak, Self.lifetimePeak())
+    TunnelLog.write("memory final peak=\(peak >> 20) limit=\(MemoryLimit.current())")
     }
   }
 
@@ -140,8 +148,9 @@ final class MemoryWatch {
   private func sample(_ suffix: String) {
     let now = Self.footprint()
     let limit = MemoryLimit.current()
-    if now > peak {
-      peak = now
+    let highest = max(now, Self.lifetimePeak())
+    if highest > peak {
+      peak = highest
       writePeak(limit: limit)
     }
     TunnelLog.write("memory footprint=\(now >> 20) peak=\(peak >> 20) limit=\(limit)\(suffix)")
