@@ -24,6 +24,9 @@ final class IosRun {
   final Duration _pollEvery;
   final void Function(String step) _step;
   final List<StreamSubscription<Object?>> _subscriptions = [];
+  Future<void>? _starting;
+  Future<bool>? _moving;
+  var _stopping = false;
 
   IosRun({
     required IosTunnel tunnel,
@@ -58,18 +61,33 @@ final class IosRun {
       return;
     }
     _subscriptions
-      ..add(_tunnel.statuses.listen(_onStatus))
+      ..add(_tunnel.statuses.listen((status) => unawaited(_onStatus(status))))
       ..add(_core.runEnded.listen((_) => unawaited(_ended())))
       ..add(_core.reattached.listen((_) => _resubscribe()));
   }
 
-  void _onStatus(TunnelStatus status) {
-    if (status == TunnelStatus.connected && !_wantsRunning()) {
-      unawaited(_setRunning(true));
+  /// A late connected from the tunnel a stop is taking down is no start.
+  Future<void> _onStatus(TunnelStatus status) async {
+    if (status != TunnelStatus.connected || _wantsRunning()) {
+      return;
+    }
+    if (_stopping) {
+      _step('connected ignored while stopping');
+      return;
+    }
+    if (await _tunnel.status() == TunnelStatus.connected &&
+        !_stopping &&
+        !_wantsRunning()) {
+      _step('vpn started outside the app');
+      await _setRunning(true);
     }
   }
 
   Future<void> _ended() async {
+    if (_starting != null) {
+      _step('old tunnel ended while starting');
+      return;
+    }
     if (_wantsRunning()) {
       await _setRunning(false);
     }
@@ -83,10 +101,13 @@ final class IosRun {
   Future<void> listen(bool on, Future<void> Function(bool on) engine) =>
       on ? _up(engine) : _down();
 
-  Future<void> _up(Future<void> Function(bool on) engine) async {
+  Future<void> _up(Future<void> Function(bool on) engine) =>
+      _starting ??= _start(engine).whenComplete(() => _starting = null);
+
+  Future<void> _start(Future<void> Function(bool on) engine) async {
     final clock = Stopwatch()..start();
     String took() => '${clock.elapsedMilliseconds}ms';
-    _step('vpn start asked');
+    _step(_core.carriesTraffic ? 'engine start asked' : 'vpn start asked');
     if (await _tunnel.status() != TunnelStatus.connected) {
       if (!await _homeShared()) {
         throw const IosTunnelException('home_not_shared');
@@ -114,10 +135,17 @@ final class IosRun {
       _step('tunnel already up');
     }
     if (!_core.carriesTraffic) {
+      if (_moving != null) {
+        _step('core already moving to the tunnel');
+        return;
+      }
       _step('core moving to the tunnel');
       // The relaunch leaves the run to the tunnel core, which sends it again.
+      final moving = _moving = _relaunchCore().whenComplete(
+        () => _moving = null,
+      );
       unawaited(
-        _relaunchCore().then(
+        moving.then(
           (ok) => _step('core on the tunnel after ${took()}, ok=$ok'),
         ),
       );
@@ -128,10 +156,12 @@ final class IosRun {
   }
 
   Future<void> _down() async {
-    if (await _tunnel.status() == TunnelStatus.disconnected) {
-      return;
-    }
+    _stopping = true;
     try {
+      if (await _tunnel.status() == TunnelStatus.disconnected) {
+        return;
+      }
+      _step('vpn stop asked');
       await _waitWhile(
         _tunnel.stop,
         (status) => status == TunnelStatus.disconnected,
@@ -141,6 +171,8 @@ final class IosRun {
       if (error.code != 'timeout') {
         rethrow;
       }
+    } finally {
+      _stopping = false;
     }
   }
 

@@ -19,6 +19,7 @@ final class _Tunnel implements IosTunnel {
     TunnelStatus.connecting,
     TunnelStatus.connected,
   ];
+  List<TunnelStatus> onStop = [TunnelStatus.disconnected];
   Exception? refusal;
   String systemSteps = '';
   bool silent = false;
@@ -47,7 +48,9 @@ final class _Tunnel implements IosTunnel {
   @override
   Future<void> stop() async {
     stops++;
-    scheduleMicrotask(() => become(TunnelStatus.disconnected));
+    for (final next in onStop) {
+      scheduleMicrotask(() => become(next));
+    }
   }
 
   @override
@@ -68,6 +71,7 @@ void main() {
   late bool shared;
   late List<String> asked;
   late List<String> steps;
+  late Completer<void>? moving;
   late IosRun run;
 
   setUp(() {
@@ -90,6 +94,7 @@ void main() {
     shared = true;
     asked = [];
     steps = [];
+    moving = null;
     run = IosRun(
       tunnel: tunnel,
       core: core,
@@ -100,6 +105,7 @@ void main() {
       },
       relaunchCore: () async {
         asked.add('relaunchCore');
+        await moving?.future;
         await core.restart();
         return true;
       },
@@ -156,7 +162,7 @@ void main() {
       'tunnel connected after N',
       'core moving to the tunnel',
       'core on the tunnel after N, ok=true',
-      'vpn start asked',
+      'engine start asked',
       'tunnel already up',
       'engine started after N',
     ]);
@@ -295,5 +301,73 @@ void main() {
 
     expect(tunnel.starts, 1);
     expect(asked, ['relaunchCore']);
+  });
+
+  test(
+    'a connected seen while stopping does not start the run again',
+    () async {
+      tunnel.become(TunnelStatus.connected);
+      running = true;
+      await core.restart();
+      asked.clear();
+      running = false;
+      tunnel.onStop = [TunnelStatus.connected, TunnelStatus.disconnected];
+
+      await run.listen(false, engine);
+      await pumpEventQueue();
+
+      expect(asked, ['restartCore']);
+      expect(steps, contains('connected ignored while stopping'));
+    },
+  );
+
+  test('a connected the system does not confirm starts nothing', () async {
+    tunnel.changes.add(TunnelStatus.connected);
+    await pumpEventQueue();
+
+    expect(asked, isEmpty);
+  });
+
+  test('starts asked together bring the tunnel up once', () async {
+    running = true;
+
+    await Future.wait([run.listen(true, engine), run.listen(true, engine)]);
+    await pumpEventQueue();
+
+    expect(tunnel.starts, 1);
+    expect(asked, ['relaunchCore']);
+  });
+
+  test('a start asked while the core is moving moves it once', () async {
+    running = true;
+    tunnel.become(TunnelStatus.connected);
+    moving = Completer<void>();
+
+    await run.listen(true, engine);
+    await run.listen(true, engine);
+    moving!.complete();
+    await pumpEventQueue();
+
+    expect(asked, ['relaunchCore']);
+    expect(core.carriesTraffic, isTrue);
+  });
+
+  test('the old tunnel ending while a new one starts keeps the run', () async {
+    tunnel.become(TunnelStatus.connected);
+    running = true;
+    await core.restart();
+    asked.clear();
+    tunnel.now = TunnelStatus.disconnected;
+    tunnel.onStart = [
+      TunnelStatus.disconnected,
+      TunnelStatus.connecting,
+      TunnelStatus.connected,
+    ];
+
+    await run.listen(true, engine);
+    await pumpEventQueue();
+
+    expect(asked, ['relaunchCore']);
+    expect(running, isTrue);
   });
 }
