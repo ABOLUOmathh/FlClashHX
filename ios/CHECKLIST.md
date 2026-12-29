@@ -58,10 +58,12 @@
 | 5 | 运行中退到后台 5 分钟再回来 | 状态仍是运行中，策略组能切换，切换后生效 |
 | 6 | 在“设置 → VPN”里关掉 FlClashHX | App 在几秒内显示未运行，不报错。再在“设置”里打开它（不打开 App）：Safari 能上网。之后打开 App：显示运行中，策略组可操作 |
 | 7 | App 里关掉 VPN 再打开；运行中切换到另一个配置 | 点停止后 VPN 一直保持断开，不会自己再连上；点启动后 `ios_start.log` 里只有一次 `vpn start asked`、一次 `core moving to the tunnel`（后面跟一次 `engine start asked` 是正常的），`flutter_errors.log` 没有新的 `the tunnel closed`。切换配置后新配置生效（策略组和出口 IP 跟着变） |
-| 8 | 探路包和 FlClashHX 来回切换，**每个方向至少 3 次** | 见下面的细项 |
+| 8 | 探路包和 FlClashHX 来回切换，**每个方向至少 3 次** | 用户决定不测（探路包不再测试），见下面的细项 |
 | 9 | 内存峰值记录（连续使用 1 小时） | 见下面的细项 |
 
 ### 第 8 项：两个 VPN 来回切换
+
+> 用户决定不测：探路包不再测试，本项跳过。已观察到的现象：FlClashHX 接管 VPN 后，系统把探路包的 VPN 配置停用，再从探路包 App 里启动会直接失败，探路包的扩展不会被拉起。探路包不修。
 
 - FlClashHX 运行中，打开探路包的 VPN：FlClashHX 在几秒内显示未运行，不报错。
 - 再在 FlClashHX 里点启动：探路包的 VPN 被系统断开，FlClashHX 正常连上并能上网。
