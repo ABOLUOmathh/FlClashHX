@@ -2,7 +2,8 @@ import Flutter
 import UIKit
 import UserNotifications
 
-/// The tunnel posts the scripts' notifications; in front, the app shows its own banner instead.
+/// The tunnel posts the scripts' notifications; in front, the app shows its own banner and they
+/// go only to the list, where one the banner missed is still found.
 /// A tapped one's link waits for the app, which opens it once the user confirms it.
 final class ScriptNotificationOpener: NSObject, UNUserNotificationCenterDelegate {
   static let shared = ScriptNotificationOpener()
@@ -18,7 +19,7 @@ final class ScriptNotificationOpener: NSObject, UNUserNotificationCenterDelegate
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
-    completionHandler([])
+    completionHandler([.list])
   }
 
   func userNotificationCenter(
