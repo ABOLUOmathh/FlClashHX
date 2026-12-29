@@ -71,7 +71,7 @@
 ### 第 9 项：内存峰值
 
 - 连续使用 1 小时，其中看一段视频、测一次速，并在 VPN 连着时把 App 彻底关掉再打开一次（这时 App 会把配置重新下发给隧道，是内存的一个高点）；过程中 VPN 没有被系统断开。
-- 结束后读 `<App Group>/home/ios/memory.json`（`peak_mib` 是峰值，`limit_mib` 是上限，单位 MiB），以及 `<App Group>/home/logs/tunnel.log` 里以 `memory` 开头的行（每分钟一行）。每分钟那行的 `limit` 应一直是 200；系统把上限改回 50 时，日志会出现 `memory limit reset by the system to 50; raised again result=.. readBack=..`，其中 `readBack=200` 表示已重新提升成功。
+- 结束后读 `<App Group>/home/ios/memory.json`（`peak_mib` 是峰值，`limit_mib` 是上限，单位 MiB），以及 `<App Group>/home/logs/tunnel.log` 里以 `memory` 开头的行（每分钟一行）。每分钟那行的 `limit` 应一直是 200；系统把上限改回 50 时，日志会出现 `memory limit reset by the system to 50; raised again result=.. readBack=..`，其中 `readBack=200` 表示已重新提升成功。隧道连上后的前 10 秒，内存每变化 4 MiB 记一行 `memory step footprint=.. limit=..`，用来对照 `ios_start.log` 看是哪一步让内存上涨。
 - 如果中途 VPN 自己断了：到“设置 → 隐私与安全性 → 分析与改进 → 分析数据”，找 `JetsamEvent` 开头、时间对得上的记录，一并回传。
 
 ## 回传

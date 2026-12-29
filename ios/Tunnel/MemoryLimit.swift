@@ -36,9 +36,13 @@ enum MemoryLimit {
 /// the peak also goes to memory.json. The system resets the limit to 50 MiB.
 final class MemoryWatch {
   private static let holdEvery: TimeInterval = 5
+  private static let traceEvery: TimeInterval = 0.25
+  private static let traceFor: TimeInterval = 10
   private let queue = DispatchQueue(label: "flclashhx.tunnel.memory")
   private var timer: DispatchSourceTimer?
   private var hold: DispatchSourceTimer?
+  private var trace: DispatchSourceTimer?
+  private var traced: UInt64 = 0
   private var pressure: DispatchSourceMemoryPressure?
   private var peak: UInt64 = 0
   private var lastRaise = ""
@@ -71,6 +75,7 @@ final class MemoryWatch {
     pressure.setEventHandler { [weak self, weak pressure] in
       guard let event = pressure?.data else { return }
       let level: Int32 = event.contains(.critical) ? 3 : 2
+      self?.holdLimit()
       onPressure(level)
       self?.sample(" pressure=\(level)")
     }
@@ -82,16 +87,40 @@ final class MemoryWatch {
     queue.sync {
       timer?.cancel()
       hold?.cancel()
+      trace?.cancel()
       pressure?.cancel()
       timer = nil
       hold = nil
+      trace = nil
       pressure = nil
       TunnelLog.write("memory final peak=\(peak >> 20) limit=\(MemoryLimit.current())")
     }
   }
 
-  func holdLimitSoon() {
-    queue.asyncAfter(deadline: .now() + 1) { [weak self] in self?.holdLimit() }
+  /// The system lowers the limit just after up, as the app's first calls land.
+  func tunnelUp() {
+    for delay in [0, 0.2, 1] {
+      queue.asyncAfter(deadline: .now() + delay) { [weak self] in self?.holdLimit() }
+    }
+    let trace = DispatchSource.makeTimerSource(queue: queue)
+    trace.schedule(deadline: .now(), repeating: Self.traceEvery)
+    let until = Date().addingTimeInterval(Self.traceFor)
+    trace.setEventHandler { [weak self] in self?.traceStep(until: until) }
+    trace.resume()
+    queue.async { self.trace = trace }
+  }
+
+  private func traceStep(until: Date) {
+    guard Date() < until else {
+      trace?.cancel()
+      trace = nil
+      return
+    }
+    let now = Self.footprint()
+    let moved = now > traced ? now - traced : traced - now
+    guard moved >= 4 << 20 else { return }
+    traced = now
+    TunnelLog.write("memory step footprint=\(now >> 20) limit=\(MemoryLimit.current())")
   }
 
   private func holdLimit() {
