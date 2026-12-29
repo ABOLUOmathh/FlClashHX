@@ -15,6 +15,8 @@ final class RoutedCoreApi implements CoreApi {
   final Future<void> Function(JsonMap applyParams) _onApplied;
   final Future<void> Function(JsonMap patch) _onPatched;
   final Future<void> Function(String group, String proxy) _onSelected;
+  final bool Function() _onTunnel;
+  final void Function(String step) _step;
 
   RoutedCoreApi({
     required CoreApi app,
@@ -22,11 +24,19 @@ final class RoutedCoreApi implements CoreApi {
     required Future<void> Function(JsonMap applyParams) onApplied,
     required Future<void> Function(JsonMap patch) onPatched,
     required Future<void> Function(String group, String proxy) onSelected,
+    bool Function()? onTunnel,
+    void Function(String step)? step,
   }) : _app = app,
        _live = live,
        _onApplied = onApplied,
        _onPatched = onPatched,
-       _onSelected = onSelected;
+       _onSelected = onSelected,
+       _onTunnel = onTunnel ?? _never,
+       _step = step ?? _quiet;
+
+  static bool _never() => false;
+
+  static void _quiet(String _) {}
 
   @override
   Future<void> init({required String home, int? sdkInt}) =>
@@ -84,14 +94,31 @@ final class RoutedCoreApi implements CoreApi {
     required JsonMap tailscaleInbound,
     int? generation,
   }) async {
-    final result = await _live().applyConfig(
-      profile: profile,
-      selection: selection,
-      options: options,
-      host: host,
-      tailscaleInbound: tailscaleInbound,
-      generation: generation,
-    );
+    final clock = _onTunnel() ? (Stopwatch()..start()) : null;
+    if (clock != null) _step('config sent to the tunnel');
+    final ConfigApplyResult result;
+    try {
+      result = await _live().applyConfig(
+        profile: profile,
+        selection: selection,
+        options: options,
+        host: host,
+        tailscaleInbound: tailscaleInbound,
+        generation: generation,
+      );
+    } catch (_) {
+      if (clock != null) {
+        _step(
+          'config apply on the tunnel failed after ${clock.elapsedMilliseconds}ms',
+        );
+      }
+      rethrow;
+    }
+    if (clock != null) {
+      _step(
+        'config applied on the tunnel after ${clock.elapsedMilliseconds}ms',
+      );
+    }
     await _onApplied(
       configApplyParams(
         profile: profile,

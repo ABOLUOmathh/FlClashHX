@@ -137,6 +137,42 @@ void main() {
     ]);
   });
 
+  test('a move onto the tunnel notes the config apply', () async {
+    final steps = <String>[];
+    var onTunnel = false;
+    ConfigApplyResult? answer = ConfigApplyResult.fromJson(const {});
+    final routed = RoutedCoreApi(
+      app: app,
+      live: () => _Applying(answer),
+      onApplied: (params) async => applied.add(params),
+      onPatched: (patch) async => patched.add(patch),
+      onSelected: (group, proxy) async => selected.add('$group=$proxy'),
+      onTunnel: () => onTunnel,
+      step: steps.add,
+    );
+    Future<void> apply() => routed.applyConfig(
+      profile: const FallbackProfile('none'),
+      selection: const {},
+      options: const CoreOptionsArg(testUrl: 'https://example.com'),
+      host: _host,
+      tailscaleInbound: const {},
+    );
+
+    await apply();
+    expect(steps, isEmpty);
+    onTunnel = true;
+    await apply();
+    answer = null;
+    await expectLater(apply(), throwsStateError);
+
+    expect(steps.map((step) => step.replaceAll(RegExp(r'\d+ms'), 'Nms')), [
+      'config sent to the tunnel',
+      'config applied on the tunnel after Nms',
+      'config sent to the tunnel',
+      'config apply on the tunnel failed after Nms',
+    ]);
+  });
+
   test('a config the core refuses is not handed over', () async {
     final routed = RoutedCoreApi(
       app: app,

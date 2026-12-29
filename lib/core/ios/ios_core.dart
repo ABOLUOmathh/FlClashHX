@@ -61,6 +61,8 @@ final class IosCore extends CoreBackend {
       onApplied: onApplied,
       onPatched: onPatched,
       onSelected: onSelected,
+      onTunnel: () => _tunnel != null,
+      step: _step,
     );
     _statuses = status.listen(_onStatus);
     _resumes = resumed.listen((_) => unawaited(_reattach()));
