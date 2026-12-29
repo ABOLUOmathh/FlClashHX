@@ -1823,11 +1823,33 @@
   "mitmTrustNotGenerated": "Not generated",
   "iosNetworkAccessTip": "If iOS asks whether FlClashHX may use wireless data, choose WLAN & Cellular Data.",
   "iosTunnelPermissionDenied": "Connecting needs the VPN configuration allowed. Tap start again to be asked once more.",
-  "iosTunnelHomeNotShared": "The app data didn't move into the shared folder, so the VPN can't connect yet. Restart the app and try again.",
+  "iosTunnelHomeNotShared": "The app data couldn't be placed in the shared folder, so the VPN can't connect yet. Reinstall the app, and send the logs if that doesn't help.",
   "iosTunnelStartFailed": "The VPN didn't start: {reason}",
+  "@iosTunnelStartFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "iosAutoConnect": "Auto connect",
   "iosAutoConnectDesc": "iOS connects the VPN again on its own after it drops, also after the phone restarts. Stopping in the app pauses this until the next start.",
-  "@iosTunnelStartFailed": {
+  "iosTunnelStopped": "The VPN didn't start: the extension quit right after starting. Try again shortly, and send tunnel.log if it keeps happening.",
+  "iosTunnelNoSnapshot": "The VPN didn't start: there is no config for it yet. Tap start in the app once.",
+  "iosTunnelCoreFailed": "The VPN didn't start: the core in the extension didn't start.",
+  "iosTunnelApplyFailed": "The VPN didn't start: the config didn't load in the extension.",
+  "iosTunnelNetworkFailed": "The VPN didn't start: iOS didn't accept the tunnel's network settings.",
+  "iosTunnelListenFailed": "The VPN didn't start: the app couldn't reach the extension.",
+  "iosTunnelStopFailed": "The VPN didn't stop: {reason}",
+  "@iosTunnelStopFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "iosTunnelSaveFailed": "The VPN configuration wasn't saved: {reason}",
+  "@iosTunnelSaveFailed": {
     "placeholders": {
       "reason": {
         "type": "String"

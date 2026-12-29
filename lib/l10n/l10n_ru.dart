@@ -5475,7 +5475,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get iosTunnelHomeNotShared =>
-      'Данные приложения не удалось перенести в общую папку, поэтому VPN пока не может подключиться. Перезапустите приложение и попробуйте снова.';
+      'Данные приложения не удалось поместить в общую папку, поэтому VPN пока не может подключиться. Переустановите приложение, а если не поможет — пришлите журналы.';
 
   @override
   String iosTunnelStartFailed(String reason) {
@@ -5488,6 +5488,40 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get iosAutoConnectDesc =>
       'iOS сама снова подключает VPN после обрыва и после перезагрузки телефона. Остановка в приложении приостанавливает это до следующего запуска.';
+
+  @override
+  String get iosTunnelStopped =>
+      'VPN не запустился: расширение завершилось сразу после запуска. Попробуйте чуть позже, а если повторится — пришлите tunnel.log.';
+
+  @override
+  String get iosTunnelNoSnapshot =>
+      'VPN не запустился: для него ещё нет конфигурации. Один раз нажмите «Старт» в приложении.';
+
+  @override
+  String get iosTunnelCoreFailed =>
+      'VPN не запустился: ядро в расширении не запустилось.';
+
+  @override
+  String get iosTunnelApplyFailed =>
+      'VPN не запустился: конфигурация не загрузилась в расширение.';
+
+  @override
+  String get iosTunnelNetworkFailed =>
+      'VPN не запустился: iOS не приняла сетевые настройки туннеля.';
+
+  @override
+  String get iosTunnelListenFailed =>
+      'VPN не запустился: приложение не смогло связаться с расширением.';
+
+  @override
+  String iosTunnelStopFailed(String reason) {
+    return 'VPN не остановился: $reason';
+  }
+
+  @override
+  String iosTunnelSaveFailed(String reason) {
+    return 'Конфигурация VPN не сохранилась: $reason';
+  }
 
   @override
   String get mitmIosInstallTip =>

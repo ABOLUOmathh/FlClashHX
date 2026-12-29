@@ -9570,7 +9570,7 @@ abstract class AppLocalizations {
   /// No description provided for @iosTunnelHomeNotShared.
   ///
   /// In en, this message translates to:
-  /// **'The app data didn\'t move into the shared folder, so the VPN can\'t connect yet. Restart the app and try again.'**
+  /// **'The app data couldn\'t be placed in the shared folder, so the VPN can\'t connect yet. Reinstall the app, and send the logs if that doesn\'t help.'**
   String get iosTunnelHomeNotShared;
 
   /// No description provided for @iosTunnelStartFailed.
@@ -9590,6 +9590,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'iOS connects the VPN again on its own after it drops, also after the phone restarts. Stopping in the app pauses this until the next start.'**
   String get iosAutoConnectDesc;
+
+  /// No description provided for @iosTunnelStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN didn\'t start: the extension quit right after starting. Try again shortly, and send tunnel.log if it keeps happening.'**
+  String get iosTunnelStopped;
+
+  /// No description provided for @iosTunnelNoSnapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN didn\'t start: there is no config for it yet. Tap start in the app once.'**
+  String get iosTunnelNoSnapshot;
+
+  /// No description provided for @iosTunnelCoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN didn\'t start: the core in the extension didn\'t start.'**
+  String get iosTunnelCoreFailed;
+
+  /// No description provided for @iosTunnelApplyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN didn\'t start: the config didn\'t load in the extension.'**
+  String get iosTunnelApplyFailed;
+
+  /// No description provided for @iosTunnelNetworkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN didn\'t start: iOS didn\'t accept the tunnel\'s network settings.'**
+  String get iosTunnelNetworkFailed;
+
+  /// No description provided for @iosTunnelListenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN didn\'t start: the app couldn\'t reach the extension.'**
+  String get iosTunnelListenFailed;
+
+  /// No description provided for @iosTunnelStopFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN didn\'t stop: {reason}'**
+  String iosTunnelStopFailed(String reason);
+
+  /// No description provided for @iosTunnelSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN configuration wasn\'t saved: {reason}'**
+  String iosTunnelSaveFailed(String reason);
 
   /// No description provided for @mitmIosInstallTip.
   ///

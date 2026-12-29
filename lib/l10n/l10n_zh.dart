@@ -5174,7 +5174,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get iosTunnelHomeNotShared =>
-      'App 数据没能迁移到共享目录，暂时无法连接 VPN。请重新打开 App 后再试。';
+      'App 数据没能放进共享目录，暂时无法连接 VPN。请重新安装 App；仍不行时请回传日志。';
 
   @override
   String iosTunnelStartFailed(String reason) {
@@ -5187,6 +5187,35 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get iosAutoConnectDesc =>
       'VPN 断开后由系统自动连上，重启手机后也会连上。在 App 里点停止会暂时关闭，下次点启动时恢复。';
+
+  @override
+  String get iosTunnelStopped =>
+      'VPN 没有启动：扩展启动后立刻退出了。请稍后再试，仍不行时请回传 tunnel.log。';
+
+  @override
+  String get iosTunnelNoSnapshot => 'VPN 没有启动：还没有可用的配置。请在 App 里点一次启动。';
+
+  @override
+  String get iosTunnelCoreFailed => 'VPN 没有启动：扩展里的内核没能启动。';
+
+  @override
+  String get iosTunnelApplyFailed => 'VPN 没有启动：配置没能加载到扩展里。';
+
+  @override
+  String get iosTunnelNetworkFailed => 'VPN 没有启动：系统没有接受隧道的网络设置。';
+
+  @override
+  String get iosTunnelListenFailed => 'VPN 没有启动：App 和扩展之间的通道没能建立。';
+
+  @override
+  String iosTunnelStopFailed(String reason) {
+    return 'VPN 没能停止：$reason';
+  }
+
+  @override
+  String iosTunnelSaveFailed(String reason) {
+    return 'VPN 配置没能保存：$reason';
+  }
 
   @override
   String get mitmIosInstallTip =>

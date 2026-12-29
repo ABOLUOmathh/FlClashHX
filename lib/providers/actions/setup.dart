@@ -94,6 +94,7 @@ class SetupAction extends _$SetupAction
       homeShared: iosHomeShared,
       tunnelOutdated: iosTunnelOutdated,
       autoConnect: () => ref.read(appSettingProvider).iosAutoConnect,
+      lastTunnelFailure: iosLastTunnelFailure,
       step: noteIosStart,
     ),
     _ => null,

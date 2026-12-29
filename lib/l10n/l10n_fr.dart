@@ -5529,7 +5529,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get iosTunnelHomeNotShared =>
-      'Les données de l\'app n\'ont pas pu être déplacées dans le dossier partagé, le VPN ne peut donc pas encore se connecter. Redémarrez l\'app et réessayez.';
+      'Les données de l\'app n\'ont pas pu être placées dans le dossier partagé, le VPN ne peut donc pas encore se connecter. Réinstallez l\'app, et envoyez les journaux si cela ne suffit pas.';
 
   @override
   String iosTunnelStartFailed(String reason) {
@@ -5542,6 +5542,40 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get iosAutoConnectDesc =>
       'iOS reconnecte le VPN de lui-même après une coupure, y compris après le redémarrage du téléphone. L’arrêt dans l’app suspend cela jusqu’au prochain démarrage.';
+
+  @override
+  String get iosTunnelStopped =>
+      'Le VPN n\'a pas démarré : l\'extension s\'est arrêtée juste après son lancement. Réessayez dans un instant, et envoyez tunnel.log si cela se reproduit.';
+
+  @override
+  String get iosTunnelNoSnapshot =>
+      'Le VPN n\'a pas démarré : il n\'a pas encore de configuration. Appuyez une fois sur Démarrer dans l\'app.';
+
+  @override
+  String get iosTunnelCoreFailed =>
+      'Le VPN n\'a pas démarré : le cœur de l\'extension n\'a pas démarré.';
+
+  @override
+  String get iosTunnelApplyFailed =>
+      'Le VPN n\'a pas démarré : la configuration ne s\'est pas chargée dans l\'extension.';
+
+  @override
+  String get iosTunnelNetworkFailed =>
+      'Le VPN n\'a pas démarré : iOS n\'a pas accepté les réglages réseau du tunnel.';
+
+  @override
+  String get iosTunnelListenFailed =>
+      'Le VPN n\'a pas démarré : l\'app n\'a pas pu joindre l\'extension.';
+
+  @override
+  String iosTunnelStopFailed(String reason) {
+    return 'Le VPN ne s\'est pas arrêté : $reason';
+  }
+
+  @override
+  String iosTunnelSaveFailed(String reason) {
+    return 'La configuration VPN n\'a pas été enregistrée : $reason';
+  }
 
   @override
   String get mitmIosInstallTip =>

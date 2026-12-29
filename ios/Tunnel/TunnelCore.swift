@@ -1,8 +1,13 @@
 import Foundation
 
+/// [code] is one of a fixed set the app reads back to name the failure in the user's language.
 struct TunnelFailure: Error, CustomStringConvertible {
+  let code: String
   let description: String
-  init(_ description: String) { self.description = description }
+  init(_ code: String, _ description: String) {
+    self.code = code
+    self.description = description
+  }
 }
 
 /// The tunnel's own JSON-RPC session with the core in this process.
@@ -26,7 +31,7 @@ final class TunnelCore {
         guard let context else { return }
         Unmanaged<TunnelCore>.fromOpaque(context).release()
       })
-    if session == 0 { throw TunnelFailure("concord_open_callback returned 0") }
+    if session == 0 { throw TunnelFailure("core_open", "concord_open_callback returned 0") }
   }
 
   func close() {
@@ -50,11 +55,11 @@ final class TunnelCore {
         concord_send(session, raw.bindMemory(to: UInt8.self).baseAddress, data.count)
       }
       if sent == 0 {
-        finish(id, .failure(TunnelFailure("\(method): the core took no request")))
+        finish(id, .failure(TunnelFailure("rpc", "\(method): the core took no request")))
         return
       }
       DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak self] in
-        self?.finish(id, .failure(TunnelFailure("\(method): no answer in \(Int(timeout))s")))
+        self?.finish(id, .failure(TunnelFailure("rpc", "\(method): no answer in \(Int(timeout))s")))
       }
     }
   }
@@ -66,7 +71,7 @@ final class TunnelCore {
     if let error = message["error"] as? [String: Any] {
       let code = error["code"] ?? "?"
       let text = error["message"] ?? "?"
-      finish(id, .failure(TunnelFailure("rpc error \(code): \(text)")))
+      finish(id, .failure(TunnelFailure("rpc", "rpc error \(code): \(text)")))
     } else {
       finish(id, .success(message["result"] ?? NSNull()))
     }

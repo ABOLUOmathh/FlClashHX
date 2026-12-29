@@ -40,6 +40,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
   private var home: URL? { SharedAccess.container?.appendingPathComponent("home") }
   private var running: URL? { home?.appendingPathComponent("ios/running.json") }
+  private var lastFailure: URL? { home?.appendingPathComponent("ios/last_failure.json") }
 
   override func startTunnel(
     options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void
@@ -53,6 +54,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         memory.tunnelUp()
       } catch {
         TunnelLog.write("start failed: \(error)")
+        if let failure = error as? TunnelFailure { leave(failure.code) }
         completionHandler(error)
         exitSoon()
       }
@@ -74,13 +76,23 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
   }
 
+  /// Written before the system hears of the failure, so the app finds it when the VPN drops.
+  private func leave(_ code: String) {
+    guard let lastFailure else { return }
+    let record = ["code": code, "at": ISO8601DateFormatter().string(from: Date())]
+    try? FileManager.default.createDirectory(
+      at: lastFailure.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try? JSONSerialization.data(withJSONObject: record).write(to: lastFailure, options: .atomic)
+  }
+
   /// A core left in this process would hold the next start back.
   private func exitSoon() {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { exit(0) }
   }
 
   private func run() async throws {
-    guard let home else { throw TunnelFailure("the app group is not available") }
+    guard let home else { throw TunnelFailure("no_app_group", "the app group is not available") }
+    if let lastFailure { try? FileManager.default.removeItem(at: lastFailure) }
     var options = ConcordIosOptions()
     let limit = MemoryLimit.raise()
     TunnelLog.write(
@@ -89,44 +101,47 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       options.memory_limit = UInt64(limit.readBack - 16) << 20
       options.memory_safety_margin = 8 << 20
     }
-    guard concord_start(&options) == 0 else { throw TunnelFailure("concord_start failed") }
+    guard concord_start(&options) == 0 else { throw TunnelFailure("core_start", "concord_start failed") }
     memory.start { level in concord_memory_pressure(level) }
 
     let core = TunnelCore()
     try core.open()
     self.core = core
-    try await step(core, "core.hello", [
+    try await step(core, "core.hello", code: "core_start", [
       "protocol": ["min": 1, "max": 1],
       "client": ["name": "flclashhx-tunnel", "version": Self.version],
     ])
-    try await step(core, "core.init", ["home": home.path])
+    try await step(core, "core.init", code: "core_start", ["home": home.path])
 
     guard let snapshot = TunnelSnapshot(home.appendingPathComponent("ios/tunnel.json")) else {
-      TunnelLog.write("no tunnel snapshot: start the VPN from the app once")
-      throw NEVPNError(.configurationInvalid)
+      throw TunnelFailure("no_snapshot", "no tunnel snapshot: start the VPN from the app once")
     }
     TunnelLog.write("snapshot revision=\(snapshot.revision) patches=\(snapshot.patches.count)")
-    try await step(core, "config.apply", snapshot.apply, timeout: Self.applyTimeout)
+    try await step(
+      core, "config.apply", code: "apply", snapshot.apply, timeout: Self.applyTimeout)
     for patch in snapshot.patches {
-      try await step(core, "config.patch", patch)
+      try await step(core, "config.patch", code: "apply", patch)
     }
 
-    try await setTunnelNetworkSettings(Self.settings(snapshot))
+    do {
+      try await setTunnelNetworkSettings(Self.settings(snapshot))
+    } catch {
+      throw TunnelFailure("network", "setTunnelNetworkSettings failed: \(error)")
+    }
     guard let fd = TunnelFD.find() else {
-      TunnelLog.write("utun not found in \(TunnelFD.scanned)")
-      throw NEVPNError(.configurationInvalid)
+      throw TunnelFailure("fd", "utun not found in \(TunnelFD.scanned)")
     }
     let handle = concord_adopt_fd(fd)
-    guard handle != 0 else { throw TunnelFailure("concord_adopt_fd returned 0") }
+    guard handle != 0 else { throw TunnelFailure("fd", "concord_adopt_fd returned 0") }
     var addresses = ["\(Self.address)/30"]
     if snapshot.ipv6 { addresses.append("\(Self.address6)/126") }
-    try await step(core, "tun.start", [
+    try await step(core, "tun.start", code: "fd", [
       "source": ["kind": "inherited", "handle": handle],
       "mtu": snapshot.mtu,
       "address": addresses,
       "dns": [Self.dns],
     ])
-    try await step(core, "engine.start", [:])
+    try await step(core, "engine.start", code: "core_start", [:])
 
     try listen()
     try writeRunning(snapshot)
@@ -134,11 +149,16 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
   private func listen() throws {
     guard let socket = SharedAccess.socketPath else {
-      throw TunnelFailure("the socket path is missing or too long")
+      throw TunnelFailure("listen", "the socket path is missing or too long")
     }
-    let token = try SharedAccess.token()
+    let token: String
+    do {
+      token = try SharedAccess.token()
+    } catch {
+      throw TunnelFailure("listen", "no token: \(error)")
+    }
     let status = concord_listen(socket, token)
-    guard status == 0 else { throw TunnelFailure("concord_listen returned \(status)") }
+    guard status == 0 else { throw TunnelFailure("listen", "concord_listen returned \(status)") }
     TunnelLog.write("listening for the app")
   }
 
@@ -175,15 +195,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
   }
 
   private func step(
-    _ core: TunnelCore, _ method: String, _ params: [String: Any],
+    _ core: TunnelCore, _ method: String, code: String, _ params: [String: Any],
     timeout: TimeInterval = 30
   ) async throws {
     do {
       try await core.call(method, params, timeout: timeout)
       TunnelLog.write("\(method) ok")
     } catch {
-      TunnelLog.write("\(method) failed: \(error)")
-      throw error
+      throw TunnelFailure(code, "\(method) failed: \(error)")
     }
   }
 }

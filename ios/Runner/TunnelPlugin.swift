@@ -196,12 +196,14 @@ final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
     }
   }
 
-  /// A declined "Add VPN Configurations" prompt fails the save this way.
+  /// A declined "Add VPN Configurations" prompt fails the save this way; any other
+  /// read or write failure shares the code, so it shows with the system's reason.
   private static func saveFailure(_ error: Error) -> FlutterError {
     let ns = error as NSError
     let declined =
       ns.domain == NEVPNErrorDomain
       && ns.code == NEVPNError.configurationReadWriteFailed.rawValue
+      && ns.localizedDescription.lowercased().contains("permission denied")
     return failure(declined ? "permission_denied" : "save_failed", error)
   }
 

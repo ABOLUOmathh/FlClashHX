@@ -23,6 +23,7 @@ final class IosRun {
   final Future<bool> Function() _homeShared;
   final Future<bool> Function() _tunnelOutdated;
   final bool Function() _autoConnect;
+  final Future<String?> Function() _lastTunnelFailure;
   final Duration _connectTimeout;
   final Duration _stopTimeout;
   final Duration _pollEvery;
@@ -45,6 +46,7 @@ final class IosRun {
     required Future<bool> Function() homeShared,
     Future<bool> Function()? tunnelOutdated,
     bool Function()? autoConnect,
+    Future<String?> Function()? lastTunnelFailure,
     Duration connectTimeout = const Duration(seconds: 210),
     Duration stopTimeout = const Duration(seconds: 10),
     Duration pollEvery = const Duration(seconds: 1),
@@ -59,6 +61,7 @@ final class IosRun {
        _homeShared = homeShared,
        _tunnelOutdated = tunnelOutdated ?? _current,
        _autoConnect = autoConnect ?? _never,
+       _lastTunnelFailure = lastTunnelFailure ?? _noFailure,
        _connectTimeout = connectTimeout,
        _stopTimeout = stopTimeout,
        _pollEvery = pollEvery,
@@ -69,6 +72,8 @@ final class IosRun {
   static Future<bool> _current() async => false;
 
   static bool _never() => false;
+
+  static Future<String?> _noFailure() async => null;
 
   void observe() {
     if (_subscriptions.isNotEmpty) {
@@ -138,18 +143,23 @@ final class IosRun {
         _step('system asked in ${took()}: $steps');
       }
 
-      await _waitWhile(start, (status) {
-        if (status == TunnelStatus.connecting) {
-          connecting = true;
+      try {
+        await _waitWhile(start, (status) {
+          if (status == TunnelStatus.connecting) {
+            connecting = true;
+          }
+          if (status == TunnelStatus.disconnected && connecting) {
+            throw const IosTunnelException('tunnel_stopped');
+          }
+          return status == TunnelStatus.connected;
+        }, _connectTimeout);
+      } on IosTunnelException catch (error) {
+        if (error.code != 'tunnel_stopped') {
+          rethrow;
         }
-        if (status == TunnelStatus.disconnected && connecting) {
-          throw const IosTunnelException(
-            'start_failed',
-            'the tunnel stopped while starting',
-          );
-        }
-        return status == TunnelStatus.connected;
-      }, _connectTimeout);
+        final code = await _lastTunnelFailure();
+        throw IosTunnelException(code == null ? error.code : 'tunnel_$code');
+      }
       _step('tunnel connected after ${took()}');
     } else {
       _step('tunnel already up');
@@ -271,6 +281,23 @@ Future<bool> iosTunnelOutdated() async {
     return (jsonDecode(record) as Map<String, Object?>)['commit'] != app;
   } catch (_) {
     return false;
+  }
+}
+
+/// The code the tunnel extension left when its last start failed.
+Future<String?> iosLastTunnelFailure() async {
+  try {
+    final home = await appPath.homeDirPath;
+    final record = await File(
+      join(home, 'ios', 'last_failure.json'),
+    ).readAsString();
+    return switch (jsonDecode(record)) {
+      {'code': final String code} when RegExp(r'^[a-z_]+$').hasMatch(code) =>
+        code,
+      _ => null,
+    };
+  } catch (_) {
+    return null;
   }
 }
 

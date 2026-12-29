@@ -8,6 +8,7 @@ import 'package:fl_clash/core/desktop/helper_client.dart';
 import 'package:fl_clash/core/desktop/launch_policy.dart';
 import 'package:fl_clash/core/core.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/plugins/ios_tunnel.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,6 +34,46 @@ void main() {
           : Response<void>(requestOptions: options, statusCode: statusCode),
     );
   }
+
+  group('iOS VPN failures read in the user language', () {
+    final zh = lookupAppLocalizations(const Locale('zh'));
+    String shown(IosTunnelException error) => userFacingErrorMessage(error, zh);
+
+    test('a tunnel that left a reason names it', () {
+      expect(
+        shown(const IosTunnelException('tunnel_no_snapshot')),
+        'VPN 没有启动：还没有可用的配置。请在 App 里点一次启动。',
+      );
+      expect(
+        shown(const IosTunnelException('tunnel_apply')),
+        'VPN 没有启动：配置没能加载到扩展里。',
+      );
+    });
+
+    test(
+      'a tunnel that left no reason, or an unknown one, is a plain stop',
+      () {
+        const stopped = 'VPN 没有启动：扩展启动后立刻退出了。请稍后再试，仍不行时请回传 tunnel.log。';
+        expect(shown(const IosTunnelException('tunnel_stopped')), stopped);
+        expect(shown(const IosTunnelException('tunnel_later_code')), stopped);
+      },
+    );
+
+    test('a failed stop is no failed start', () {
+      final message = shown(
+        const IosTunnelException('stop_failed', 'IPC failed'),
+      );
+      expect(message, 'VPN 没能停止：IPC failed');
+      expect(message, isNot(contains('没有启动')));
+    });
+
+    test('a failed save carries the system reason', () {
+      expect(
+        shown(const IosTunnelException('save_failed', 'IPC failed')),
+        'VPN 配置没能保存：IPC failed',
+      );
+    });
+  });
 
   group('Dio failures name their cause', () {
     final cases = <String, (DioException, String Function(AppLocalizations))>{

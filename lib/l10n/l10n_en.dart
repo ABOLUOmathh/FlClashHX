@@ -5471,7 +5471,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get iosTunnelHomeNotShared =>
-      'The app data didn\'t move into the shared folder, so the VPN can\'t connect yet. Restart the app and try again.';
+      'The app data couldn\'t be placed in the shared folder, so the VPN can\'t connect yet. Reinstall the app, and send the logs if that doesn\'t help.';
 
   @override
   String iosTunnelStartFailed(String reason) {
@@ -5484,6 +5484,40 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get iosAutoConnectDesc =>
       'iOS connects the VPN again on its own after it drops, also after the phone restarts. Stopping in the app pauses this until the next start.';
+
+  @override
+  String get iosTunnelStopped =>
+      'The VPN didn\'t start: the extension quit right after starting. Try again shortly, and send tunnel.log if it keeps happening.';
+
+  @override
+  String get iosTunnelNoSnapshot =>
+      'The VPN didn\'t start: there is no config for it yet. Tap start in the app once.';
+
+  @override
+  String get iosTunnelCoreFailed =>
+      'The VPN didn\'t start: the core in the extension didn\'t start.';
+
+  @override
+  String get iosTunnelApplyFailed =>
+      'The VPN didn\'t start: the config didn\'t load in the extension.';
+
+  @override
+  String get iosTunnelNetworkFailed =>
+      'The VPN didn\'t start: iOS didn\'t accept the tunnel\'s network settings.';
+
+  @override
+  String get iosTunnelListenFailed =>
+      'The VPN didn\'t start: the app couldn\'t reach the extension.';
+
+  @override
+  String iosTunnelStopFailed(String reason) {
+    return 'The VPN didn\'t stop: $reason';
+  }
+
+  @override
+  String iosTunnelSaveFailed(String reason) {
+    return 'The VPN configuration wasn\'t saved: $reason';
+  }
 
   @override
   String get mitmIosInstallTip =>

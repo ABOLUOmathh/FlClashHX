@@ -81,6 +81,7 @@ void main() {
   late Completer<void>? applying;
   late bool outdated;
   late bool autoConnect;
+  late String? lastFailure;
   late IosRun run;
 
   setUp(() {
@@ -107,6 +108,7 @@ void main() {
     applying = null;
     outdated = false;
     autoConnect = false;
+    lastFailure = null;
     run = IosRun(
       tunnel: tunnel,
       core: core,
@@ -134,6 +136,7 @@ void main() {
       homeShared: () async => shared,
       tunnelOutdated: () async => outdated,
       autoConnect: () => autoConnect,
+      lastTunnelFailure: () async => lastFailure,
       connectTimeout: const Duration(seconds: 1),
       stopTimeout: const Duration(seconds: 1),
       pollEvery: const Duration(milliseconds: 10),
@@ -232,7 +235,24 @@ void main() {
     },
   );
 
-  test('a tunnel that stops while starting is a start failure', () async {
+  test('a tunnel that stops while starting tells the reason it left', () async {
+    tunnel.onStart = [TunnelStatus.connecting, TunnelStatus.disconnected];
+    lastFailure = 'no_snapshot';
+
+    await expectLater(
+      run.listen(true, engine),
+      throwsA(
+        isA<IosTunnelException>().having(
+          (it) => it.code,
+          'code',
+          'tunnel_no_snapshot',
+        ),
+      ),
+    );
+    expect(asked, isEmpty);
+  });
+
+  test('a tunnel that left no reason is a plain stop', () async {
     tunnel.onStart = [TunnelStatus.connecting, TunnelStatus.disconnected];
 
     await expectLater(
@@ -241,11 +261,10 @@ void main() {
         isA<IosTunnelException>().having(
           (it) => it.code,
           'code',
-          'start_failed',
+          'tunnel_stopped',
         ),
       ),
     );
-    expect(asked, isEmpty);
   });
 
   test('a tunnel that never connects is a timeout of the start', () async {

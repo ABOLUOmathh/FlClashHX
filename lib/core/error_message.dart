@@ -46,6 +46,12 @@ String _message(Object error, AppLocalizations appLocalizations) {
           appLocalizations.iosTunnelHomeNotShared,
         IosTunnelException(code: 'timeout') =>
           appLocalizations.iosTunnelStartFailed(appLocalizations.timeout),
+        IosTunnelException(code: 'stop_failed', :final message) =>
+          appLocalizations.iosTunnelStopFailed(message ?? 'stop_failed'),
+        IosTunnelException(code: 'save_failed', :final message) =>
+          appLocalizations.iosTunnelSaveFailed(message ?? 'save_failed'),
+        IosTunnelException(:final code) when code.startsWith('tunnel_') =>
+          _tunnelLeft(code, appLocalizations),
         IosTunnelException(:final code, :final message) =>
           appLocalizations.iosTunnelStartFailed(message ?? code),
         AgeSecretKeyRequiredException() =>
@@ -63,6 +69,19 @@ String _message(Object error, AppLocalizations appLocalizations) {
         _ => error.toString(),
       };
 }
+
+/// Why the tunnel extension gave up its start, by the code it left behind.
+String _tunnelLeft(String code, AppLocalizations appLocalizations) =>
+    switch (code) {
+      'tunnel_no_snapshot' => appLocalizations.iosTunnelNoSnapshot,
+      'tunnel_core_start' ||
+      'tunnel_core_open' ||
+      'tunnel_fd' => appLocalizations.iosTunnelCoreFailed,
+      'tunnel_apply' => appLocalizations.iosTunnelApplyFailed,
+      'tunnel_network' => appLocalizations.iosTunnelNetworkFailed,
+      'tunnel_listen' => appLocalizations.iosTunnelListenFailed,
+      _ => appLocalizations.iosTunnelStopped,
+    };
 
 String coreStopReason(Object error, AppLocalizations appLocalizations) {
   final cause = _displayError(error);

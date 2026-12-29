@@ -5226,7 +5226,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get iosTunnelHomeNotShared =>
-      'アプリのデータを共有フォルダに移行できなかったため、まだ VPN に接続できません。アプリを再起動してからもう一度お試しください。';
+      'アプリのデータを共有フォルダに置けなかったため、まだ VPN に接続できません。アプリを再インストールしてください。解決しない場合はログを送ってください。';
 
   @override
   String iosTunnelStartFailed(String reason) {
@@ -5239,6 +5239,38 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get iosAutoConnectDesc =>
       'VPN が切れたときや端末の再起動後に、iOS が自動で接続し直します。アプリで停止すると次に開始するまで止まります。';
+
+  @override
+  String get iosTunnelStopped =>
+      'VPN を開始できませんでした：拡張機能が起動直後に終了しました。しばらくしてから再度お試しください。続く場合は tunnel.log を送ってください。';
+
+  @override
+  String get iosTunnelNoSnapshot =>
+      'VPN を開始できませんでした：まだ使える設定がありません。アプリで一度開始してください。';
+
+  @override
+  String get iosTunnelCoreFailed => 'VPN を開始できませんでした：拡張機能内のコアが起動しませんでした。';
+
+  @override
+  String get iosTunnelApplyFailed => 'VPN を開始できませんでした：設定を拡張機能に読み込めませんでした。';
+
+  @override
+  String get iosTunnelNetworkFailed =>
+      'VPN を開始できませんでした：iOS がトンネルのネットワーク設定を受け付けませんでした。';
+
+  @override
+  String get iosTunnelListenFailed =>
+      'VPN を開始できませんでした：アプリと拡張機能の間の通信を確立できませんでした。';
+
+  @override
+  String iosTunnelStopFailed(String reason) {
+    return 'VPN を停止できませんでした：$reason';
+  }
+
+  @override
+  String iosTunnelSaveFailed(String reason) {
+    return 'VPN 構成を保存できませんでした：$reason';
+  }
 
   @override
   String get mitmIosInstallTip =>
