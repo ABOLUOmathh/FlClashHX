@@ -51,7 +51,7 @@
 
 | # | 操作 | 预期 |
 |---|---|---|
-| 1 | 覆盖安装后打开 App | 1a 导入的配置、当前配置、设置都还在。`<App Group>/home/.adopted` 存在；App 原来的 `Library/Application Support` 已改名为 `Application Support.1a-backup`（这是迁移前的备份，先不要删） |
+| 1 | 覆盖安装后打开 App | 1a 导入的配置、当前配置、设置都还在。`<App Group>/home/.adopted` 存在；App 原来的 `Library/Application Support` 已改名为 `Application Support.1a-backup`（这是迁移前的备份，先不要删）。装包时 VPN 还连着的话，App 会把旧版隧道断开重连一次（`ios_start.log` 里有 `tunnel from another build, starting it again`），之后 `tunnel.log` 的 `tunnel start` 行里 `commit=` 和这次产物的提交号一致 |
 | 2 | 第一次点启动 | 系统弹出“添加 VPN 配置”。选“允许”：状态变成运行中，Safari 能打开网页。再在“设置 → 通用 → VPN 与设备管理”里删掉 FlClashHX 的 VPN 配置，回 App 点启动并选“不允许”：顶部提示需要允许添加 VPN 配置，状态回到未运行，不会一直转圈 |
 | 3 | 运行中看出口 IP；在策略组里换一个节点；测延迟 | 出口 IP 是节点的 IP；换节点后出口 IP 跟着变；延迟有数字 |
 | 4 | 连接页、日志页、首页流量 | 连接页有连接，日志页有内容，流量数字在走；首页没有“未能启动的服务”的红色提示（例如 DNS 服务器地址已被占用） |

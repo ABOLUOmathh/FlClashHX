@@ -116,6 +116,11 @@ jobs:
           mkdir -p build/ios/iphoneos/Runner.app/PlugIns
           rm -rf build/ios/iphoneos/Runner.app/PlugIns/Tunnel.appex
           cp -R "$RUNNER_TEMP/tunnel/Release-iphoneos/Tunnel.appex" build/ios/iphoneos/Runner.app/PlugIns/
+          # The app compares the two to restart a tunnel an update left running.
+          commit=$(git rev-parse --short=8 HEAD)
+          for plist in build/ios/iphoneos/Runner.app/Info.plist build/ios/iphoneos/Runner.app/PlugIns/Tunnel.appex/Info.plist; do
+            /usr/libexec/PlistBuddy -c "Add :FlClashHXCommit string $commit" "$plist"
+          done
 
       - name: Install ldid
         run: |

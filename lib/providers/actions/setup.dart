@@ -92,6 +92,7 @@ class SetupAction extends _$SetupAction
         status.value = CoreStatus.connected;
       },
       homeShared: iosHomeShared,
+      tunnelOutdated: iosTunnelOutdated,
       step: noteIosStart,
     ),
     _ => null,

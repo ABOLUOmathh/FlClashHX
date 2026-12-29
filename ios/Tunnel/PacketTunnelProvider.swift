@@ -44,7 +44,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
   override func startTunnel(
     options: [String: NSObject]?, completionHandler: @escaping (Error?) -> Void
   ) {
-    TunnelLog.write("---- tunnel start pid=\(getpid())")
+    TunnelLog.write("---- tunnel start pid=\(getpid()) version=\(Self.version) commit=\(Self.commit)")
     Task {
       do {
         try await run()
@@ -144,7 +144,9 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
   private func writeRunning(_ snapshot: TunnelSnapshot) throws {
     guard let running else { return }
-    let record: [String: Any] = ["revision": snapshot.revision, "tun": snapshot.tun]
+    let record: [String: Any] = [
+      "revision": snapshot.revision, "tun": snapshot.tun, "commit": Self.commit,
+    ]
     let data = try JSONSerialization.data(withJSONObject: record)
     try data.write(to: running, options: .atomic)
   }
@@ -166,6 +168,10 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
   private static var version: String {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+  }
+
+  private static var commit: String {
+    Bundle.main.object(forInfoDictionaryKey: "FlClashHXCommit") as? String ?? ""
   }
 
   private func step(

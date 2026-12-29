@@ -33,6 +33,8 @@ final class IosHostPlugin: NSObject, FlutterPlugin {
       }
     case "appGroupPath":
       result(SharedAccess.container?.path)
+    case "commit":
+      result(Bundle.main.object(forInfoDictionaryKey: "FlClashHXCommit") as? String)
     case "tunnelAccess":
       DispatchQueue.global(qos: .userInitiated).async {
         let answer = Self.tunnelAccess()

@@ -18,6 +18,9 @@ final class IosSystem {
   Future<String?> appGroupPath() =>
       _channel.invokeMethod<String>('appGroupPath');
 
+  /// The commit CI stamped into the build; null in a local build.
+  Future<String?> commit() => _channel.invokeMethod<String>('commit');
+
   Future<void> holdBackground(Duration duration) =>
       _channel.invokeMethod('holdBackground', {'seconds': duration.inSeconds});
 }

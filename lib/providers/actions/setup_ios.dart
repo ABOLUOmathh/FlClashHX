@@ -1,11 +1,13 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:fl_clash/common/ios_system.dart';
 import 'package:fl_clash/common/path.dart';
 import 'package:fl_clash/core/ios/ios_core.dart';
 import 'package:fl_clash/core/ios/tunnel_status.dart';
 import 'package:fl_clash/plugins/ios_tunnel.dart';
-import 'package:path/path.dart' show isWithin;
+import 'package:path/path.dart' show isWithin, join;
 
 /// The iOS run is the system's VPN: a start brings the tunnel up and moves
 /// the app onto its core, a stop takes it down. The tunnel can also start or
@@ -19,6 +21,7 @@ final class IosRun {
   final bool Function() _wantsRunning;
   final void Function() _resubscribe;
   final Future<bool> Function() _homeShared;
+  final Future<bool> Function() _tunnelOutdated;
   final Duration _connectTimeout;
   final Duration _stopTimeout;
   final Duration _pollEvery;
@@ -27,6 +30,7 @@ final class IosRun {
   Future<void>? _starting;
   Future<bool>? _moving;
   var _stopping = false;
+  var _buildChecked = false;
 
   IosRun({
     required IosTunnel tunnel,
@@ -37,6 +41,7 @@ final class IosRun {
     required bool Function() wantsRunning,
     required void Function() resubscribe,
     required Future<bool> Function() homeShared,
+    Future<bool> Function()? tunnelOutdated,
     Duration connectTimeout = const Duration(seconds: 210),
     Duration stopTimeout = const Duration(seconds: 10),
     Duration pollEvery = const Duration(seconds: 1),
@@ -49,12 +54,15 @@ final class IosRun {
        _wantsRunning = wantsRunning,
        _resubscribe = resubscribe,
        _homeShared = homeShared,
+       _tunnelOutdated = tunnelOutdated ?? _current,
        _connectTimeout = connectTimeout,
        _stopTimeout = stopTimeout,
        _pollEvery = pollEvery,
        _step = step ?? _quiet;
 
   static void _quiet(String _) {}
+
+  static Future<bool> _current() async => false;
 
   void observe() {
     if (_subscriptions.isNotEmpty) {
@@ -108,6 +116,7 @@ final class IosRun {
     final clock = Stopwatch()..start();
     String took() => '${clock.elapsedMilliseconds}ms';
     _step(_core.carriesTraffic ? 'engine start asked' : 'vpn start asked');
+    await _replaceOutdated();
     if (await _tunnel.status() != TunnelStatus.connected) {
       if (!await _homeShared()) {
         throw const IosTunnelException('home_not_shared');
@@ -153,6 +162,19 @@ final class IosRun {
     }
     await engine(true);
     _step('engine started after ${took()}');
+  }
+
+  /// An update leaves the old extension running until the VPN restarts.
+  Future<void> _replaceOutdated() async {
+    if (_buildChecked) {
+      return;
+    }
+    _buildChecked = true;
+    if (await _tunnel.status() == TunnelStatus.connected &&
+        await _tunnelOutdated()) {
+      _step('tunnel from another build, starting it again');
+      await _down();
+    }
   }
 
   Future<void> _down() async {
@@ -217,6 +239,20 @@ final class IosRun {
       await subscription.cancel();
     }
     _subscriptions.clear();
+  }
+}
+
+Future<bool> iosTunnelOutdated() async {
+  final app = await iosSystem?.commit();
+  if (app == null || app.isEmpty) {
+    return false;
+  }
+  try {
+    final home = await appPath.homeDirPath;
+    final record = await File(join(home, 'ios', 'running.json')).readAsString();
+    return (jsonDecode(record) as Map<String, Object?>)['commit'] != app;
+  } catch (_) {
+    return false;
   }
 }
 

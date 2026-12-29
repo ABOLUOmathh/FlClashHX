@@ -72,6 +72,7 @@ void main() {
   late List<String> asked;
   late List<String> steps;
   late Completer<void>? moving;
+  late bool outdated;
   late IosRun run;
 
   setUp(() {
@@ -95,6 +96,7 @@ void main() {
     asked = [];
     steps = [];
     moving = null;
+    outdated = false;
     run = IosRun(
       tunnel: tunnel,
       core: core,
@@ -117,6 +119,7 @@ void main() {
       wantsRunning: () => running,
       resubscribe: () => asked.add('resubscribe'),
       homeShared: () async => shared,
+      tunnelOutdated: () async => outdated,
       connectTimeout: const Duration(seconds: 1),
       stopTimeout: const Duration(seconds: 1),
       pollEvery: const Duration(milliseconds: 10),
@@ -369,5 +372,20 @@ void main() {
 
     expect(asked, ['relaunchCore']);
     expect(running, isTrue);
+  });
+
+  test('a tunnel from another build is started again once', () async {
+    running = true;
+    tunnel.become(TunnelStatus.connected);
+    outdated = true;
+
+    await run.listen(true, engine);
+    await pumpEventQueue();
+    await run.listen(true, engine);
+
+    expect(tunnel.stops, 1);
+    expect(tunnel.starts, 1);
+    expect(asked, ['relaunchCore', 'engine(true)']);
+    expect(steps, contains('tunnel from another build, starting it again'));
   });
 }
