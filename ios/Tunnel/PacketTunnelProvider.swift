@@ -101,8 +101,12 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
       options.memory_limit = UInt64(limit.readBack - 16) << 20
       options.memory_safety_margin = 8 << 20
     }
+    options.mitm = 1
     guard concord_start(&options) == 0 else { throw TunnelFailure("core_start", "concord_start failed") }
+    let budget = options.memory_limit == 0 ? "default" : "\(options.memory_limit >> 20)"
+    TunnelLog.write("mitm on budgetMiB=\(budget)")
     memory.start { level in concord_memory_pressure(level) }
+    ScriptNotifications.watch()
 
     let core = TunnelCore()
     try core.open()

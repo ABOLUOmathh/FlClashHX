@@ -2,6 +2,7 @@ import Darwin
 import Flutter
 import Security
 import UIKit
+import UserNotifications
 
 /// Starts the core the app links in, which the Dart side then opens sessions on through FFI.
 final class IosHostPlugin: NSObject, FlutterPlugin {
@@ -39,6 +40,10 @@ final class IosHostPlugin: NSObject, FlutterPlugin {
       DispatchQueue.global(qos: .userInitiated).async {
         let answer = Self.tunnelAccess()
         DispatchQueue.main.async { result(answer) }
+      }
+    case "requestNotifications":
+      UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+        DispatchQueue.main.async { result(granted) }
       }
     case "holdBackground":
       let seconds = (call.arguments as? [String: Any])?["seconds"] as? Int ?? 0

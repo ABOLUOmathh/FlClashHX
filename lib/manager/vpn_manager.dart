@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/ios_system.dart';
+import 'package:fl_clash/common/script_notification_ask.dart';
 import 'package:fl_clash/core/ios/ios_core_instance.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/app.dart';
+import 'package:fl_clash/providers/database.dart';
 import 'package:fl_clash/providers/state.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,6 +46,10 @@ class VpnManager extends ConsumerStatefulWidget {
 }
 
 class _VpnContainerState extends ConsumerState<VpnManager> {
+  final _notificationAsk = ScriptNotificationAsk(
+    () async => iosSystem?.requestNotifications(),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +71,11 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
             unawaited(_tipIfTunnelChanged(next.mtu, next.ipv6));
           }
         },
+      );
+      ref.listenManual(
+        mitmModulesProvider,
+        (_, next) => _notificationAsk.take(next.value ?? const []),
+        fireImmediately: true,
       );
     }
   }

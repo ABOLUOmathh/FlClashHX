@@ -321,7 +321,17 @@ final class RoutedCoreApi implements CoreApi {
   Future<JsonMap?> mitmCertificate() => _app.mitmCertificate();
 
   @override
-  Future<JsonMap> generateMitmCertificate() => _app.generateMitmCertificate();
+  Future<JsonMap> generateMitmCertificate() async {
+    final made = await _app.generateMitmCertificate();
+    if (_onTunnel()) {
+      try {
+        await _live().reloadMitmCertificate();
+      } catch (error) {
+        _step('the tunnel kept its mitm certificate: $error');
+      }
+    }
+    return made;
+  }
 
   @override
   Future<JsonMap?> reloadMitmCertificate() => _live().reloadMitmCertificate();

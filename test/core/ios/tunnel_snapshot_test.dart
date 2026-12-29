@@ -1,6 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fl_clash/common/recipe.dart';
+import 'package:fl_clash/core/api/core_api.dart';
+import 'package:fl_clash/core/api/rpc_core_api.dart';
 import 'package:fl_clash/core/ios/tunnel_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
@@ -49,6 +52,48 @@ void main() {
       'tun': {'mtu': 1500, 'ipv6': true},
       'patches': [],
     });
+  });
+
+  test('the snapshot keeps the mitm section the tunnel starts with', () async {
+    const mitm = {
+      'enable': true,
+      'modules': [
+        {'name': 'check', 'text': '[Script]'},
+        {'name': 'off', 'path': 'mitm/2.txt', 'enabled': false},
+      ],
+    };
+    final apply = configApplyParams(
+      profile: const ComposeProfile(
+        Recipe(
+          source: 'profiles/1.yaml',
+          patch: [
+            PatchEntry.replace(['mitm'], mitm),
+          ],
+        ),
+      ),
+      selection: const {},
+      options: const CoreOptionsArg(testUrl: ''),
+      host: const HostSettings(
+        externalController: '',
+        secret: '',
+        externalControllerCors: ControllerCorsArg(
+          allowOrigins: [],
+          allowPrivateNetwork: false,
+        ),
+        hostCredential: '',
+      ),
+      tailscaleInbound: const {},
+    );
+    await TunnelSnapshot.save(file, apply: apply, mtu: 1500, ipv6: false);
+
+    final read = await TunnelSnapshot.read(file);
+    final source = read?.apply['source'] as Map<String, Object?>;
+    final recipe = (source['compose'] as Map<String, Object?>)['compose'];
+    final patch = (recipe as Map<String, Object?>)['patch'] as List<Object?>;
+
+    expect(patch, [
+      {'op': 'replace', 'path': '/mitm', 'value': mitm},
+    ]);
   });
 
   test('a patch after the config is carried to the next start', () async {

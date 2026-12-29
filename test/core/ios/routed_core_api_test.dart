@@ -77,7 +77,6 @@ void main() {
     _ask(() => api.dumpRuleSet('p'));
     _ask(() => api.validateMitm({}));
     _ask(() => api.mitmCertificate());
-    _ask(() => api.generateMitmCertificate());
     _ask(() => api.issueMitmCertificate('example.com'));
     _ask(() => api.readMitmModule<int>('', read: (_) => 0));
 
@@ -93,7 +92,6 @@ void main() {
         'dumpRuleSet',
         'validateMitm',
         'mitmCertificate',
-        'generateMitmCertificate',
         'issueMitmCertificate',
         'readMitmModule',
       ])
@@ -135,6 +133,49 @@ void main() {
     expect(applied, [
       configApplyParamsFor(const {'GLOBAL': 'a'}),
     ]);
+  });
+
+  group('a certificate made', () {
+    late _Certifying madeBy;
+    late _Certifying reloadedBy;
+    late bool onTunnel;
+    late List<String> steps;
+    late RoutedCoreApi routed;
+
+    setUp(() {
+      madeBy = _Certifying();
+      reloadedBy = _Certifying();
+      onTunnel = true;
+      steps = [];
+      routed = RoutedCoreApi(
+        app: madeBy,
+        live: () => reloadedBy,
+        onApplied: (_) async {},
+        onPatched: (_) async {},
+        onSelected: (_, _) async {},
+        onTunnel: () => onTunnel,
+        step: steps.add,
+      );
+    });
+
+    test('while the tunnel runs is reloaded there', () async {
+      expect(await routed.generateMitmCertificate(), {'fingerprint': 'new'});
+      expect(madeBy.asked, [#generateMitmCertificate]);
+      expect(reloadedBy.asked, [#reloadMitmCertificate]);
+    });
+
+    test('with the tunnel down asks only the app core', () async {
+      onTunnel = false;
+      await routed.generateMitmCertificate();
+      expect(madeBy.asked, [#generateMitmCertificate]);
+      expect(reloadedBy.asked, isEmpty);
+    });
+
+    test('still returns when the tunnel cannot reload it', () async {
+      reloadedBy.reloads = false;
+      expect(await routed.generateMitmCertificate(), {'fingerprint': 'new'});
+      expect(steps, ['the tunnel kept its mitm certificate: Bad state: down']);
+    });
   });
 
   test('a move onto the tunnel notes the config apply', () async {
@@ -291,4 +332,20 @@ final class _Applying extends _Recording {
     required JsonMap tailscaleInbound,
     int? generation,
   }) async => answer ?? (throw StateError('refused'));
+}
+
+final class _Certifying extends _Recording {
+  bool reloads = true;
+
+  @override
+  Future<JsonMap> generateMitmCertificate() async {
+    asked.add(#generateMitmCertificate);
+    return {'fingerprint': 'new'};
+  }
+
+  @override
+  Future<JsonMap?> reloadMitmCertificate() async {
+    asked.add(#reloadMitmCertificate);
+    return reloads ? {'fingerprint': 'new'} : throw StateError('down');
+  }
 }

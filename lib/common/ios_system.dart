@@ -21,6 +21,10 @@ final class IosSystem {
   /// The commit CI stamped into the build; null in a local build.
   Future<String?> commit() => _channel.invokeMethod<String>('commit');
 
+  /// Whether the user lets the tunnel post its scripts' notifications.
+  Future<bool> requestNotifications() async =>
+      await _channel.invokeMethod<bool>('requestNotifications') ?? false;
+
   Future<void> holdBackground(Duration duration) =>
       _channel.invokeMethod('holdBackground', {'seconds': duration.inSeconds});
 }
