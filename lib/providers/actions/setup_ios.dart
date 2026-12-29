@@ -32,6 +32,7 @@ final class IosRun {
   Future<void>? _starting;
   Future<void>? _adopting;
   Future<bool>? _moving;
+  var _endedWhileMoving = false;
   var _stopping = false;
   var _buildChecked = false;
 
@@ -87,6 +88,10 @@ final class IosRun {
 
   /// A late connected from the tunnel a stop is taking down is no start.
   Future<void> _onStatus(TunnelStatus status) async {
+    if (status == TunnelStatus.disconnected && _moving != null) {
+      _step('tunnel ended while the core moved');
+      _endedWhileMoving = true;
+    }
     if (status != TunnelStatus.connected || _wantsRunning()) {
       return;
     }
@@ -112,6 +117,10 @@ final class IosRun {
       _step('old tunnel ended while starting');
       return;
     }
+    await _endRun();
+  }
+
+  Future<void> _endRun() async {
     if (_wantsRunning()) {
       await _setRunning(false);
     }
@@ -132,6 +141,10 @@ final class IosRun {
     final clock = Stopwatch()..start();
     String took() => '${clock.elapsedMilliseconds}ms';
     _step(_core.carriesTraffic ? 'engine start asked' : 'vpn start asked');
+    if (_endedWhileMoving) {
+      _step('not started again: the tunnel ended while the core moved');
+      return;
+    }
     await _replaceOutdated();
     if (await _tunnel.status() != TunnelStatus.connected) {
       if (!await _homeShared()) {
@@ -171,9 +184,13 @@ final class IosRun {
       }
       _step('core moving to the tunnel');
       // The relaunch leaves the run to the tunnel core, which sends it again.
-      final moving = _moving = _relaunchCore().whenComplete(
-        () => _moving = null,
-      );
+      final moving = _moving = _relaunchCore().whenComplete(() {
+        _moving = null;
+        if (_endedWhileMoving) {
+          _endedWhileMoving = false;
+          unawaited(_endRun());
+        }
+      });
       unawaited(
         moving.then(
           (ok) => _step('core on the tunnel after ${took()}, ok=$ok'),

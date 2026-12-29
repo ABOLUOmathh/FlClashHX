@@ -429,6 +429,22 @@ void main() {
     expect(core.carriesTraffic, isTrue);
   });
 
+  test('a settings stop while the core moves leaves the run stopped', () async {
+    running = true;
+    moving = Completer<void>();
+
+    await run.listen(true, engine);
+    tunnel.become(TunnelStatus.disconnected);
+    await pumpEventQueue();
+    await run.listen(true, engine);
+    moving!.complete();
+    await pumpEventQueue();
+
+    expect(tunnel.starts, 1);
+    expect(asked.where((it) => it == 'setRunning(false)'), hasLength(1));
+    expect(running, isFalse);
+  });
+
   test('the old tunnel ending while a new one starts keeps the run', () async {
     tunnel.become(TunnelStatus.connected);
     running = true;
