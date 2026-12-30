@@ -192,6 +192,7 @@
 
 - 已有的 YouTube 模块保持打开，在 YouTube App 里播放几个视频：没有贴片广告；刷 Shorts 也没有广告。
 - QUIC 必须被拦住（UDP 443），否则解密不到。MITM 的 `auto-quic-block` 默认开着：
+  - 日志等级调成 debug 后，日志页里有 `--> s.youtube.com:443 failed: QUIC dropped for MITM`、`--> youtubei.googleapis.com:443 failed: QUIC dropped for MITM` 这样的行，说明 QUIC 被拦住了。同一个来源和目标 30 秒内只记一行，下一行末尾的 `(N more since the last such line)` 是这段时间里被合并的次数；
   - 日志里 `youtubei.googleapis.com` 的请求都经过 MITM；
   - 连接页里看不到 YouTube 相关主机（`googlevideo.com`、`youtubei.googleapis.com` 等）的 UDP 443 连接。
 - 如果仍看到 UDP 443：把连接页截图回传，再临时在配置的规则最前面加一条 `AND,((NETWORK,UDP),(DST-PORT,443)),REJECT`，重测一次并记下结果。
