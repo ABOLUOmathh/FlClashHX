@@ -4498,6 +4498,19 @@ class AppLocalizationsRu extends AppLocalizations {
       'Эта ссылка возвращает веб-страницу, а не файл модуля.';
 
   @override
+  String get mitmModuleSentHome =>
+      'Ссылка перенаправлена на главную страницу сайта: автор мог ограничить клиентов или удалить файл. Укажите другую ссылку на модуль.';
+
+  @override
+  String get mitmModuleStoredWebPage =>
+      'Не модуль: вместо него сохранена веб-страница. Обновите его или смените ссылку.';
+
+  @override
+  String mitmModuleUpdateFailed(Object error) {
+    return 'Не удалось обновить: $error';
+  }
+
+  @override
   String get arguments => 'Аргументы';
 
   @override

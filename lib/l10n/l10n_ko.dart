@@ -4385,6 +4385,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get mitmModuleIsWebPage => '이 링크는 모듈 파일이 아니라 웹 페이지를 반환합니다.';
 
   @override
+  String get mitmModuleSentHome =>
+      '링크가 사이트 홈페이지로 이동되었습니다. 작성자가 클라이언트를 제한했거나 파일이 내려갔을 수 있습니다. 다른 모듈 링크를 사용하세요.';
+
+  @override
+  String get mitmModuleStoredWebPage =>
+      '잘못된 내용: 모듈 대신 웹 페이지가 저장되어 있습니다. 업데이트하거나 링크를 바꾸세요.';
+
+  @override
+  String mitmModuleUpdateFailed(Object error) {
+    return '업데이트 실패: $error';
+  }
+
+  @override
   String get arguments => '인수';
 
   @override

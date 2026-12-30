@@ -4263,6 +4263,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mitmModuleIsWebPage => '这个链接返回的是网页，不是模块文件。';
 
   @override
+  String get mitmModuleSentHome => '链接被跳转到了网站首页，作者可能限制了客户端，或者文件已下架。请换一个模块链接。';
+
+  @override
+  String get mitmModuleStoredWebPage => '内容无效：存的是网页，不是模块。请更新或换一个链接。';
+
+  @override
+  String mitmModuleUpdateFailed(Object error) {
+    return '更新失败：$error';
+  }
+
+  @override
   String get arguments => '参数';
 
   @override

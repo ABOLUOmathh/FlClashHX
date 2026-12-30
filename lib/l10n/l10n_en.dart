@@ -4498,6 +4498,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'This link returns a web page, not a module file.';
 
   @override
+  String get mitmModuleSentHome =>
+      'This link was sent on to the site\'s home page: its author may serve the module only to some clients, or may have taken it down. Use another module link.';
+
+  @override
+  String get mitmModuleStoredWebPage =>
+      'Not a module: a web page was stored in its place. Update it or change its link.';
+
+  @override
+  String mitmModuleUpdateFailed(Object error) {
+    return 'Update failed: $error';
+  }
+
+  @override
   String get arguments => 'Arguments';
 
   @override

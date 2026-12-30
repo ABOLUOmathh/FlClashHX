@@ -4542,6 +4542,19 @@ class AppLocalizationsEs extends AppLocalizations {
       'Este enlace devuelve una página web, no un archivo de módulo.';
 
   @override
+  String get mitmModuleSentHome =>
+      'El enlace se redirigió a la página principal del sitio: puede que su autor limite los clientes o que haya retirado el archivo. Usa otro enlace de módulo.';
+
+  @override
+  String get mitmModuleStoredWebPage =>
+      'No es un módulo: se guardó una página web en su lugar. Actualízalo o cambia su enlace.';
+
+  @override
+  String mitmModuleUpdateFailed(Object error) {
+    return 'Error al actualizar: $error';
+  }
+
+  @override
   String get arguments => 'Argumentos';
 
   @override

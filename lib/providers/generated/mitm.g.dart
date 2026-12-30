@@ -33,7 +33,7 @@ final class MitmCaProvider
   MitmCa create() => MitmCa();
 }
 
-String _$mitmCaHash() => r'b9eb891bad648d39542a4fbb520ebabad8a02267';
+String _$mitmCaHash() => r'c623c11864199b8d0a67fc584f293d1dab986d50';
 
 abstract class _$MitmCa extends $AsyncNotifier<MitmCertificate?> {
   FutureOr<MitmCertificate?> build();
@@ -375,7 +375,7 @@ final class MitmBodyProvider
   }
 }
 
-String _$mitmBodyHash() => r'e64fd6edd90479902b345749f20febe1d47cd54a';
+String _$mitmBodyHash() => r'3245c03f83f27a03474166a844fae97048cc423c';
 
 final class MitmBodyFamily extends $Family
     with
@@ -868,7 +868,7 @@ final class MitmModuleContentProvider
   }
 }
 
-String _$mitmModuleContentHash() => r'89792450506f1d73141c653867abc37452e5aac4';
+String _$mitmModuleContentHash() => r'849d0bdde753f5bd4d2cbee864f8d1188b3d7acf';
 
 /// Null while the module's file is not on disk.
 
@@ -921,4 +921,136 @@ abstract class _$MitmModuleContent extends $AsyncNotifier<MitmModuleDetails?> {
             >;
     return element.handleCreate(ref, () => build(_$args));
   }
+}
+
+@ProviderFor(MitmModuleUpdateErrors)
+final mitmModuleUpdateErrorsProvider = MitmModuleUpdateErrorsProvider._();
+
+final class MitmModuleUpdateErrorsProvider
+    extends $NotifierProvider<MitmModuleUpdateErrors, Map<int, String>> {
+  MitmModuleUpdateErrorsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'mitmModuleUpdateErrorsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$mitmModuleUpdateErrorsHash();
+
+  @$internal
+  @override
+  MitmModuleUpdateErrors create() => MitmModuleUpdateErrors();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Map<int, String> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Map<int, String>>(value),
+    );
+  }
+}
+
+String _$mitmModuleUpdateErrorsHash() =>
+    r'63822351ba1ae2e6ca8fb15451ea9782ed5c0bf2';
+
+abstract class _$MitmModuleUpdateErrors extends $Notifier<Map<int, String>> {
+  Map<int, String> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Map<int, String>, Map<int, String>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Map<int, String>, Map<int, String>>,
+              Map<int, String>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// A page an older build stored in place of the module.
+
+@ProviderFor(mitmModuleStoredPage)
+final mitmModuleStoredPageProvider = MitmModuleStoredPageFamily._();
+
+/// A page an older build stored in place of the module.
+
+final class MitmModuleStoredPageProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// A page an older build stored in place of the module.
+  MitmModuleStoredPageProvider._({
+    required MitmModuleStoredPageFamily super.from,
+    required int super.argument,
+  }) : super(
+         retry: null,
+         name: r'mitmModuleStoredPageProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$mitmModuleStoredPageHash();
+
+  @override
+  String toString() {
+    return r'mitmModuleStoredPageProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool> create(Ref ref) {
+    final argument = this.argument as int;
+    return mitmModuleStoredPage(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MitmModuleStoredPageProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$mitmModuleStoredPageHash() =>
+    r'355406dbaaba3d1398750856dd15b6842d1b0e8e';
+
+/// A page an older build stored in place of the module.
+
+final class MitmModuleStoredPageFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<bool>, int> {
+  MitmModuleStoredPageFamily._()
+    : super(
+        retry: null,
+        name: r'mitmModuleStoredPageProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// A page an older build stored in place of the module.
+
+  MitmModuleStoredPageProvider call(int id) =>
+      MitmModuleStoredPageProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'mitmModuleStoredPageProvider';
 }

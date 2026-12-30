@@ -8013,6 +8013,24 @@ abstract class AppLocalizations {
   /// **'This link returns a web page, not a module file.'**
   String get mitmModuleIsWebPage;
 
+  /// No description provided for @mitmModuleSentHome.
+  ///
+  /// In en, this message translates to:
+  /// **'This link was sent on to the site\'s home page: its author may serve the module only to some clients, or may have taken it down. Use another module link.'**
+  String get mitmModuleSentHome;
+
+  /// No description provided for @mitmModuleStoredWebPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a module: a web page was stored in its place. Update it or change its link.'**
+  String get mitmModuleStoredWebPage;
+
+  /// No description provided for @mitmModuleUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Update failed: {error}'**
+  String mitmModuleUpdateFailed(Object error);
+
   /// No description provided for @arguments.
   ///
   /// In en, this message translates to:

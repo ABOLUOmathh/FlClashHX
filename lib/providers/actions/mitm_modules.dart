@@ -55,6 +55,7 @@ class MitmModulesAction extends _$MitmModulesAction {
 
   Future<MitmModule?> _refresh(MitmModule module, {String? moveTo}) async {
     final keys = ref.read(updatingKeysProvider.notifier);
+    final errors = ref.read(mitmModuleUpdateErrorsProvider.notifier);
     final operation = keys.start(module.updatingKey);
     try {
       final url = moveTo ?? module.url;
@@ -62,22 +63,32 @@ class MitmModulesAction extends _$MitmModulesAction {
           ? await mitmModuleText(module)
           : await _moduleText(url);
       if (text == null) return null;
-      return await _save(module, text, moveTo: moveTo);
+      final saved = await _save(module, text, moveTo: moveTo);
+      errors.clear(module.id);
+      return saved;
+    } catch (e) {
+      errors.fail(
+        module.id,
+        userFacingErrorMessage(e, currentAppLocalizations),
+      );
+      rethrow;
     } finally {
       keys.stop(module.updatingKey, operation);
     }
   }
 
-  Future<String> _moduleText(String url) => mitmModuleTextOf((userAgent) async {
-    final response = await request.getTextResponseForUrl(
-      url,
-      userAgent: userAgent,
-    );
-    return (
-      text: response.data ?? '',
-      contentType: response.headers.value(HttpHeaders.contentTypeHeader),
-    );
-  });
+  Future<String> _moduleText(String url) =>
+      mitmModuleTextOf(url, (userAgent) async {
+        final response = await request.getTextResponseForUrl(
+          url,
+          userAgent: userAgent,
+        );
+        return (
+          text: response.data ?? '',
+          contentType: response.headers.value(HttpHeaders.contentTypeHeader),
+          landed: response.realUri,
+        );
+      });
 
   Future<MitmModule?> _change(
     MitmModule module,

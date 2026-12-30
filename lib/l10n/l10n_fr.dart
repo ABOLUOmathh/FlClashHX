@@ -4543,6 +4543,19 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce lien renvoie une page web, pas un fichier de module.';
 
   @override
+  String get mitmModuleSentHome =>
+      'Le lien a été redirigé vers la page d\'accueil du site : son auteur limite peut-être les clients, ou a retiré le fichier. Utilisez un autre lien de module.';
+
+  @override
+  String get mitmModuleStoredWebPage =>
+      'Pas un module : une page web a été enregistrée à sa place. Mettez-le à jour ou changez son lien.';
+
+  @override
+  String mitmModuleUpdateFailed(Object error) {
+    return 'Échec de la mise à jour : $error';
+  }
+
+  @override
   String get arguments => 'Arguments';
 
   @override

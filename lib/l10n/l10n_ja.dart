@@ -4303,6 +4303,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get mitmModuleIsWebPage => 'このリンクはモジュールファイルではなく、ウェブページを返します。';
 
   @override
+  String get mitmModuleSentHome =>
+      'リンクがサイトのトップページに転送されました。作者がクライアントを制限しているか、ファイルが削除された可能性があります。別のモジュールのリンクを使ってください。';
+
+  @override
+  String get mitmModuleStoredWebPage =>
+      '無効な内容：モジュールではなくウェブページが保存されています。更新するかリンクを変更してください。';
+
+  @override
+  String mitmModuleUpdateFailed(Object error) {
+    return '更新に失敗しました: $error';
+  }
+
+  @override
   String get arguments => '引数';
 
   @override

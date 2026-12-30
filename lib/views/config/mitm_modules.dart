@@ -216,7 +216,18 @@ class _MitmModuleRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final isUpdating = ref.watch(isUpdatingProvider(module.updatingKey));
-    final unread = module.enabled && !isUpdating
+    final updateError = ref.watch(
+      mitmModuleUpdateErrorsProvider.select((errors) => errors[module.id]),
+    );
+    final storedPage =
+        ref.watch(mitmModuleStoredPageProvider(module.id)).value ?? false;
+    final unread = isUpdating
+        ? null
+        : updateError != null
+        ? appLocalizations.mitmModuleUpdateFailed(updateError)
+        : storedPage
+        ? appLocalizations.mitmModuleStoredWebPage
+        : module.enabled
         ? _unreadReason(ref, appLocalizations)
         : null;
     return SortableItem(
@@ -283,8 +294,9 @@ class _MitmModuleRow extends ConsumerWidget {
                 ? const ActivityIndicator(size: 24)
                 : Switch(
                     value: module.enabled,
-                    onChanged: (value) =>
-                        setMitmModuleEnabled(ref, module, value),
+                    onChanged: storedPage && !module.enabled
+                        ? null
+                        : (value) => setMitmModuleEnabled(ref, module, value),
                   ),
             onPressed: () =>
                 BaseNavigator.push(context, MitmModuleView(id: module.id)),

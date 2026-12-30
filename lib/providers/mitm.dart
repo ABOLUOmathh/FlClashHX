@@ -685,7 +685,9 @@ class MitmModuleContent extends _$MitmModuleContent {
 
   Future<MitmModuleDetails?> _read(Ref ref, MitmModule module) async {
     final text = await mitmModuleText(module);
-    return text == null ? null : readMitmModule(ref, module, text);
+    return text == null
+        ? null
+        : readMitmModule(ref, module, checkMitmModuleStored(text));
   }
 
   // Not Riverpod's retry, which holds `future`, and so every apply, until it ends.
@@ -700,6 +702,31 @@ class MitmModuleContent extends _$MitmModuleContent {
     });
     ref.onDispose(timer.cancel);
   }
+}
+
+@Riverpod(keepAlive: true)
+class MitmModuleUpdateErrors extends _$MitmModuleUpdateErrors {
+  @override
+  Map<int, String> build() => const {};
+
+  void fail(int id, String message) => state = {...state, id: message};
+
+  void clear(int id) {
+    if (state.containsKey(id)) state = {...state}..remove(id);
+  }
+}
+
+/// A page an older build stored in place of the module.
+@riverpod
+Future<bool> mitmModuleStoredPage(Ref ref, int id) async {
+  final module = ref.watch(
+    mitmModulesProvider.select(
+      (state) => state.value?.firstWhereOrNull((item) => item.id == id),
+    ),
+  );
+  if (module == null) return false;
+  final text = await mitmModuleText(module);
+  return text != null && looksLikeWebPage(text);
 }
 
 Future<String?> mitmModuleText(MitmModule module) async {

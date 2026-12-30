@@ -7,6 +7,7 @@ import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
 import 'package:fl_clash/providers/core.dart';
 import 'package:fl_clash/providers/database.dart';
+import 'package:fl_clash/providers/mitm.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
@@ -40,7 +41,11 @@ void main() {
     server.listen((request) async {
       final agent = request.headers.value(HttpHeaders.userAgentHeader);
       agents.add(agent);
-      final module = !pageOnly && agent == mitmModuleClientUa;
+      if (request.uri.path.startsWith('/moved/')) {
+        await request.response.redirect(Uri.parse('/'));
+        return;
+      }
+      final module = !pageOnly && agent == mitmModuleClientUas.first;
       request.response.headers.contentType = module
           ? ContentType.text
           : ContentType.html;
@@ -118,8 +123,41 @@ void main() {
         ),
       ),
     );
-    expect(agents, hasLength(2));
+    expect(agents, hasLength(1 + mitmModuleClientUas.length));
     await pumpEventQueue();
     expect(await db.database.mitmModulesDao.query().get(), isEmpty);
+  });
+
+  test('a module link sent to its site\'s home page says so', () async {
+    await expectLater(
+      action().addFromUrl('http://127.0.0.1:${server.port}/moved/Ads.conf'),
+      throwsA(
+        isA<MessageException>().having(
+          (error) => error.message,
+          'message',
+          currentAppLocalizations.mitmModuleSentHome,
+        ),
+      ),
+    );
+  });
+
+  test('an update that answers a web page keeps the module it had', () async {
+    final added = await action().addFromUrl(url());
+    final kept = await mitmModuleText(added);
+    pageOnly = true;
+
+    await expectLater(
+      action().updateModule(added),
+      throwsA(isA<MessageException>()),
+    );
+
+    expect(await mitmModuleText(added), kept);
+    expect(
+      container.read(mitmModuleUpdateErrorsProvider)[added.id],
+      currentAppLocalizations.mitmModuleIsWebPage,
+    );
+    pageOnly = false;
+    await action().updateModule(added);
+    expect(container.read(mitmModuleUpdateErrorsProvider), isEmpty);
   });
 }

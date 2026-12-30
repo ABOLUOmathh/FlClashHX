@@ -20,8 +20,14 @@ Map<String, String> mitmAttachments(MitmModule module) => {
 /// The prefix of a resource key a module writes inline.
 const mitmInlineResource = 'inline:';
 
-/// Some sites answer a browser with a page and send their modules to this.
-const mitmModuleClientUa = 'Quantumult%20X/1.5.0';
+/// Some sites send their modules only to one of these clients.
+const mitmModuleClientUas = [
+  'Quantumult%20X/1.5.0',
+  'Surge iOS/3374',
+  'Loon/3.2.1',
+  'Shadowrocket/2070',
+  'Stash/2.4.6 Clash/1.9.0',
+];
 
 /// No module format starts with a tag, so an html label counts only for a
 /// text that does.
@@ -34,14 +40,36 @@ bool looksLikeWebPage(String text, {String? contentType}) {
 }
 
 typedef MitmModuleDownload =
-    Future<({String text, String? contentType})> Function(String? userAgent);
+    Future<({String text, String? contentType, Uri landed})> Function(
+      String? userAgent,
+    );
 
-Future<String> mitmModuleTextOf(MitmModuleDownload download) async {
-  for (final userAgent in [null, mitmModuleClientUa]) {
-    final (:text, :contentType) = await download(userAgent);
-    if (!looksLikeWebPage(text, contentType: contentType)) return text;
+Future<String> mitmModuleTextOf(String url, MitmModuleDownload download) async {
+  final asked = Uri.tryParse(url);
+  bool sentHome(Uri landed) =>
+      landed.path.replaceAll('/', '').isEmpty &&
+      (asked?.path.replaceAll('/', '').isNotEmpty ?? false);
+  var wasSentHome = false;
+  for (final userAgent in [null, ...mitmModuleClientUas]) {
+    final (:text, :contentType, :landed) = await download(userAgent);
+    if (sentHome(landed)) {
+      wasSentHome = true;
+    } else if (!looksLikeWebPage(text, contentType: contentType)) {
+      return text;
+    }
   }
-  throw MessageException(currentAppLocalizations.mitmModuleIsWebPage);
+  throw MessageException(
+    wasSentHome
+        ? currentAppLocalizations.mitmModuleSentHome
+        : currentAppLocalizations.mitmModuleIsWebPage,
+  );
+}
+
+String checkMitmModuleStored(String text) {
+  if (looksLikeWebPage(text)) {
+    throw MessageException(currentAppLocalizations.mitmModuleStoredWebPage);
+  }
+  return text;
 }
 
 /// Named by content, so a resource that changes changes the line naming it

@@ -7,16 +7,23 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUpAll(() => loadAppLocalizations(const Locale('en')));
+
   group('a module link', () {
-    setUpAll(() => loadAppLocalizations(const Locale('en')));
+    const link = 'https://modules.test/rewrite/ads.conf';
+    ({String text, String? contentType, Uri landed}) answer(
+      String text, {
+      String? contentType,
+      String landed = link,
+    }) => (text: text, contentType: contentType, landed: Uri.parse(landed));
 
     test('that answers a web page is asked again as a module client', () async {
       final asked = <String?>[];
-      final text = await mitmModuleTextOf((userAgent) async {
+      final text = await mitmModuleTextOf(link, (userAgent) async {
         asked.add(userAgent);
         return userAgent == null
-            ? (text: '<html></html>', contentType: 'text/html')
-            : (text: '#!name=x', contentType: 'text/plain');
+            ? answer('<html></html>', contentType: 'text/html')
+            : answer('#!name=x', contentType: 'text/plain');
       });
 
       expect(text, '#!name=x');
@@ -25,20 +32,40 @@ void main() {
 
     test('that answers a module is asked once', () async {
       var asked = 0;
-      final text = await mitmModuleTextOf((_) async {
+      final text = await mitmModuleTextOf(link, (_) async {
         asked++;
-        return (text: '[rewrite_local]', contentType: null);
+        return answer('[rewrite_local]');
       });
 
       expect(text, '[rewrite_local]');
       expect(asked, 1);
     });
 
+    test('is asked as each module client until one is answered', () async {
+      final asked = <String?>[];
+      final text = await mitmModuleTextOf(link, (userAgent) async {
+        asked.add(userAgent);
+        return userAgent != null && userAgent.startsWith('Loon')
+            ? answer('#!name=x')
+            : answer('<!DOCTYPE html>');
+      });
+
+      expect(text, '#!name=x');
+      expect(asked, [
+        null,
+        'Quantumult%20X/1.5.0',
+        'Surge iOS/3374',
+        'Loon/3.2.1',
+      ]);
+    });
+
     test('that keeps answering a web page says so', () async {
+      final asked = <String?>[];
       await expectLater(
-        mitmModuleTextOf(
-          (_) async => (text: '<!DOCTYPE html>', contentType: null),
-        ),
+        mitmModuleTextOf(link, (userAgent) async {
+          asked.add(userAgent);
+          return answer('<!DOCTYPE html>');
+        }),
         throwsA(
           isA<MessageException>().having(
             (error) => error.message,
@@ -47,7 +74,70 @@ void main() {
           ),
         ),
       );
+      expect(asked, [null, ...mitmModuleClientUas]);
     });
+
+    test('sent to the home page of its site is asked again', () async {
+      final text = await mitmModuleTextOf(
+        link,
+        (userAgent) async => userAgent == null
+            ? answer('#!name=home', landed: 'https://modules.test/')
+            : answer('#!name=x'),
+      );
+
+      expect(text, '#!name=x');
+    });
+
+    test('that keeps being sent to the home page says so', () async {
+      await expectLater(
+        mitmModuleTextOf(
+          link,
+          (_) async =>
+              answer('<!DOCTYPE html>', landed: 'https://modules.test'),
+        ),
+        throwsA(
+          isA<MessageException>().having(
+            (error) => error.message,
+            'message',
+            currentAppLocalizations.mitmModuleSentHome,
+          ),
+        ),
+      );
+    });
+
+    test('sent on to another path is read where it lands', () async {
+      var asked = 0;
+      final text = await mitmModuleTextOf(link, (_) async {
+        asked++;
+        return answer('#!name=x', landed: 'https://cdn.test/a/ads.conf');
+      });
+
+      expect(text, '#!name=x');
+      expect(asked, 1);
+    });
+
+    test('naming the home page itself is read as it answers', () async {
+      final text = await mitmModuleTextOf(
+        'https://modules.test/',
+        (_) async => answer('#!name=x', landed: 'https://modules.test/'),
+      );
+
+      expect(text, '#!name=x');
+    });
+  });
+
+  test('a module stored as a web page is told apart', () {
+    expect(
+      () => checkMitmModuleStored('\n<!DOCTYPE html><html></html>'),
+      throwsA(
+        isA<MessageException>().having(
+          (error) => error.message,
+          'message',
+          currentAppLocalizations.mitmModuleStoredWebPage,
+        ),
+      ),
+    );
+    expect(checkMitmModuleStored('#!name=x'), '#!name=x');
   });
 
   test('a web page is told from a module', () {
