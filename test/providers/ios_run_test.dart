@@ -404,6 +404,27 @@ void main() {
     expect(asked, ['setRunning(true)']);
   });
 
+  for (final on in [true, false]) {
+    test(
+      'a tunnel already up takes auto connect ${on ? 'back' : 'as off'}',
+      () async {
+        running = true;
+        autoConnect = on;
+        tunnel.now = TunnelStatus.connected;
+
+        await run.listen(true, engine);
+
+        expect(tunnel.onDemandSet, on ? [true] : isEmpty);
+      },
+    );
+  }
+
+  test('a launch with no tunnel running says so', () async {
+    expect(await run.restore(false), isNull);
+
+    expect(steps, ['vpn not running at launch']);
+  });
+
   test('a tunnel already up at launch is taken over as running', () async {
     expect(await run.restore(false), isNull);
     expect(await run.restore(true), 0);

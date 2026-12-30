@@ -144,8 +144,11 @@ final class IosRun {
   }
 
   /// A tunnel left running, by the app or by Settings, is the run to restore.
-  Future<int?> restore(bool autoRun) async =>
-      autoRun || await _tunnel.status() == TunnelStatus.connected ? 0 : null;
+  Future<int?> restore(bool autoRun) async {
+    if (autoRun || await _tunnel.status() == TunnelStatus.connected) return 0;
+    _step('vpn not running at launch');
+    return null;
+  }
 
   Future<void> listen(bool on, Future<void> Function(bool on) engine) =>
       on ? _up(engine) : _down();
@@ -193,6 +196,7 @@ final class IosRun {
       _step('tunnel connected after ${took()}');
     } else {
       _step('tunnel already up');
+      await _onDemandBack();
     }
     if (!_core.carriesTraffic) {
       if (_moving != null) {
@@ -223,6 +227,17 @@ final class IosRun {
   Future<void> autoConnectChanged(bool on) async {
     if (!on || await _tunnel.status() == TunnelStatus.connected) {
       await _tunnel.setOnDemand(on);
+    }
+  }
+
+  /// Settings starts a tunnel without the auto connect a stop in the app took.
+  Future<void> _onDemandBack() async {
+    if (!_autoConnect()) return;
+    try {
+      await _tunnel.setOnDemand(true);
+      _step('auto connect turned on again');
+    } on Object catch (error) {
+      _step('auto connect not turned on again: $error');
     }
   }
 
