@@ -4,8 +4,7 @@ import Security
 
 /// The tunnel core's socket and the token both sides prove; built into both targets.
 enum SharedAccess {
-  static let appGroup = "group.io.github.aboluomathh.flclashhx"
-  static let keychainGroup = "FLCLASHHX0.io.github.aboluomathh.flclashhx"
+  static var appGroup: String { AppIdentity.current.appGroup }
   /// sockaddr_un holds 104 bytes with the terminator.
   static let socketLimit = 103
 
@@ -30,9 +29,12 @@ enum SharedAccess {
   }
 
   /// The keychain's token, made on first use; a file in the app group when the
-  /// keychain refuses, which a TrollStore install without the group can do.
+  /// keychain refuses or the signature names no keychain group.
   static func token() throws -> String {
-    switch keychainToken() {
+    guard let keychainGroup = AppIdentity.current.keychainGroup else {
+      return try fileToken(after: errSecMissingEntitlement)
+    }
+    switch keychainToken(keychainGroup) {
     case .found(let token):
       return token
     case .refused(let status):
@@ -45,7 +47,7 @@ enum SharedAccess {
     case refused(OSStatus)
   }
 
-  private static var query: [String: Any] {
+  private static func query(_ keychainGroup: String) -> [String: Any] {
     [
       kSecClass as String: kSecClassGenericPassword,
       kSecAttrService as String: service,
@@ -54,8 +56,8 @@ enum SharedAccess {
     ]
   }
 
-  private static func keychainToken() -> Stored {
-    var read = query
+  private static func keychainToken(_ keychainGroup: String) -> Stored {
+    var read = query(keychainGroup)
     read[kSecReturnData as String] = true
     var item: CFTypeRef?
     let status = SecItemCopyMatching(read as CFDictionary, &item)
@@ -66,13 +68,13 @@ enum SharedAccess {
     }
     guard status == errSecItemNotFound else { return .refused(status) }
     let fresh = generate()
-    var add = query
+    var add = query(keychainGroup)
     add[kSecValueData as String] = Data(fresh.utf8)
     add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
     let added = SecItemAdd(add as CFDictionary, nil)
     if added == errSecSuccess { return .found(fresh) }
     // The other side wrote one first.
-    if added == errSecDuplicateItem { return keychainToken() }
+    if added == errSecDuplicateItem { return keychainToken(keychainGroup) }
     return .refused(added)
   }
 

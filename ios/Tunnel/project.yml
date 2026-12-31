@@ -24,6 +24,7 @@ targets:
       - path: MemoryLimit.swift
       - path: ScriptNotifications.swift
       - path: ../Shared/SharedAccess.swift
+      - path: ../Shared/AppIdentity.swift
     settings:
       base:
         PRODUCT_NAME: Tunnel
