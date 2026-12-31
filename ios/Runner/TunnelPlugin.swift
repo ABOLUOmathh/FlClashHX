@@ -4,7 +4,19 @@ import NetworkExtension
 /// The app's VPN through NETunnelProviderManager: made on the first start,
 /// started and stopped on request, its status pushed to Dart as it changes.
 final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
-  static let providerBundle = "io.github.aboluomathh.flclashhx.tunnel"
+  /// The packet tunnel this install carries: a resigning tool renames it with the app.
+  static let providerBundle: String = {
+    let plugIns = Bundle.main.builtInPlugInsURL
+    let found = (try? FileManager.default.contentsOfDirectory(
+      at: plugIns ?? URL(fileURLWithPath: "/"), includingPropertiesForKeys: nil))?
+      .filter { $0.pathExtension == "appex" }
+      .compactMap(Bundle.init(url:))
+      .first {
+        ($0.object(forInfoDictionaryKey: "NSExtension") as? [String: Any])?[
+          "NSExtensionPointIdentifier"] as? String == "com.apple.networkextension.packet-tunnel"
+      }?.bundleIdentifier
+    return found ?? "\(Bundle.main.bundleIdentifier ?? "").tunnel"
+  }()
 
   private var sink: FlutterEventSink?
   private var observers: [NSObjectProtocol] = []
