@@ -1,4 +1,6 @@
 import 'package:fl_clash/common/ios_identity.dart';
+import 'package:fl_clash/l10n/l10n.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _signed = IosIdentity(
@@ -8,6 +10,8 @@ const _signed = IosIdentity(
 );
 
 void main() {
+  group('resign text', resignTextTests);
+
   test('a derived group warns', () {
     expect(
       iosResignWarning(
@@ -73,5 +77,36 @@ void main() {
       [identity.appGroup, identity.derived, identity.tunnelBundle],
       ['group.a.b', true, 'a.b.tunnel'],
     );
+  });
+}
+
+void resignTextTests() {
+  final zh = lookupAppLocalizations(const Locale('zh'));
+
+  test('a guessed group names the guess', () {
+    expect(
+      iosResignText(
+        zh,
+        const IosIdentity(
+          appGroup: 'group.a.b',
+          derived: true,
+          tunnelBundle: 'a.b.tunnel',
+        ),
+      ),
+      contains('推算的名称 group.a.b'),
+    );
+  });
+
+  test('groups that differ name both', () {
+    final text = iosResignText(
+      zh,
+      const IosIdentity(
+        appGroup: 'group.a.b',
+        derived: false,
+        tunnelBundle: 'a.b.tunnel',
+        tunnelGroup: 'group.other',
+      ),
+    );
+    expect(text, allOf(contains('group.a.b'), contains('group.other')));
   });
 }

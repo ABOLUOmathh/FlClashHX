@@ -39,10 +39,12 @@ final class IosHostPlugin: NSObject, FlutterPlugin {
       result(SharedAccess.container?.path)
     case "appIdentity":
       let identity = AppIdentity.current
-      result([
+      var map: [String: Any] = [
         "appGroup": identity.appGroup, "derived": identity.derived,
         "tunnelBundle": TunnelPlugin.providerBundle,
-      ])
+      ]
+      map["tunnelGroup"] = TunnelPlugin.tunnelGroup
+      result(map)
     case "commit":
       result(Bundle.main.object(forInfoDictionaryKey: "FlClashHXCommit") as? String)
     case "tunnelAccess":

@@ -5624,6 +5624,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'extension de cette version fonctionne avec environ 50 Mio : les réponses de plus de 1 Mio passent sans modification, certaines publicités peuvent donc s\'afficher.';
 
   @override
+  String iosGroupMismatch(Object app, Object tunnel) {
+    return 'L\'app est signée dans l\'App Group $app, mais son extension VPN dans $tunnel : le VPN ne peut pas démarrer. Re-signez les deux avec le même App Group.';
+  }
+
+  @override
   String get mitmIosInstallTip =>
       'Safari s’ouvre pour télécharger le profil du certificat. Touchez Autoriser, puis allez dans Réglages › Profil téléchargé et touchez Installer. Activez ensuite la confiance totale dans Réglages › Général › Informations › Réglages des certificats.';
 

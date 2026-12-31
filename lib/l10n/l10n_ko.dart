@@ -5403,6 +5403,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 빌드의 확장 프로그램 메모리 한도는 약 50 MiB입니다. 1 MiB를 넘는 응답은 수정하지 않고 그대로 통과시키므로 일부 광고가 보일 수 있습니다.';
 
   @override
+  String iosGroupMismatch(Object app, Object tunnel) {
+    return '앱은 App Group $app(으)로, VPN 확장 프로그램은 $tunnel(으)로 서명되어 VPN을 시작할 수 없습니다. 둘 다 같은 App Group으로 재서명하세요.';
+  }
+
+  @override
   String get mitmIosInstallTip =>
       'Safari가 열려 인증서 프로파일을 다운로드합니다. \'허용\'을 탭한 다음 설정 › 프로파일이 다운로드됨에서 \'설치\'를 탭하세요. 그런 다음 설정 › 일반 › 정보 › 인증서 신뢰 설정에서 전체 신뢰를 켜세요.';
 

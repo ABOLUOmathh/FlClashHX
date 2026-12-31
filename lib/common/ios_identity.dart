@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fl_clash/l10n/l10n.dart';
 import 'package:path/path.dart' show join;
 
 import 'ios_system.dart';
@@ -11,22 +12,34 @@ class IosIdentity {
   final bool derived;
   final String tunnelBundle;
 
+  /// Read from the tunnel's own signature; null when it could not be read.
+  final String? tunnelGroup;
+
   const IosIdentity({
     required this.appGroup,
     required this.derived,
     required this.tunnelBundle,
+    this.tunnelGroup,
   });
 
   factory IosIdentity.fromMap(Map<Object?, Object?> map) => IosIdentity(
     appGroup: map['appGroup'] as String? ?? '',
     derived: map['derived'] as bool? ?? true,
     tunnelBundle: map['tunnelBundle'] as String? ?? '',
+    tunnelGroup: map['tunnelGroup'] as String?,
   );
 }
 
-bool iosResignWarning(IosIdentity identity, {String? tunnelGroup}) =>
+bool iosResignWarning(IosIdentity identity) =>
     identity.derived ||
-    (tunnelGroup != null && tunnelGroup != identity.appGroup);
+    (identity.tunnelGroup != null && identity.tunnelGroup != identity.appGroup);
+
+String iosResignText(AppLocalizations l10n, IosIdentity identity) =>
+    switch (identity.tunnelGroup) {
+      final tunnel? when !identity.derived && tunnel != identity.appGroup =>
+        l10n.iosGroupMismatch(identity.appGroup, tunnel),
+      _ => l10n.iosResignWarning(identity.appGroup),
+    };
 
 /// Only TrollStore's entitlement raises the system's 50 MiB.
 bool? iosStrictTier(Map<String, Object?>? memory) {
@@ -47,15 +60,13 @@ Future<Map<String, Object?>?> iosRecord(String name) async {
   }
 }
 
-Future<String?> checkIosIdentity(void Function(String step) note) async {
+Future<IosIdentity?> checkIosIdentity(void Function(String step) note) async {
   final identity = await iosSystem?.appIdentity();
   if (identity == null) return null;
-  final tunnelGroup = (await iosRecord('identity'))?['app_group'] as String?;
   note(
     'app identity group=${identity.appGroup} derived=${identity.derived} '
-    'tunnel=${identity.tunnelBundle} tunnelGroup=${tunnelGroup ?? 'none'}',
+    'tunnel=${identity.tunnelBundle} '
+    'tunnelGroup=${identity.tunnelGroup ?? 'none'}',
   );
-  return iosResignWarning(identity, tunnelGroup: tunnelGroup)
-      ? identity.appGroup
-      : null;
+  return iosResignWarning(identity) ? identity : null;
 }

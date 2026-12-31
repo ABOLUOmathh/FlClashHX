@@ -25,6 +25,18 @@ struct AppIdentity: CustomStringConvertible {
   static func appBundleID(_ bundleID: String) -> String {
     bundleID.hasSuffix(".tunnel") ? String(bundleID.dropLast(".tunnel".count)) : bundleID
   }
+
+  /// A binary's signature ends the file and keeps its entitlements as an XML plist.
+  static func signedGroups(in binary: Data) -> [String]? {
+    let tail = binary.suffix(4 << 20)
+    guard let start = tail.range(of: Data("<?xml".utf8), options: .backwards),
+      let end = tail.range(of: Data("</plist>".utf8), in: start.lowerBound..<tail.endIndex),
+      let plist = try? PropertyListSerialization.propertyList(
+        from: tail[start.lowerBound..<end.upperBound], format: nil) as? [String: Any],
+      plist["application-identifier"] != nil
+    else { return nil }
+    return plist["com.apple.security.application-groups"] as? [String] ?? []
+  }
 }
 
 #if os(iOS)

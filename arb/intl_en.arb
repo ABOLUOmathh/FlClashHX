@@ -1872,6 +1872,13 @@
     }
   },
   "iosStrictTierNote": "This build's extension runs within about 50 MiB: responses over 1 MiB pass through unchanged, so some ads may get through.",
+  "iosGroupMismatch": "The app is signed into the app group {app}, but its VPN extension into {tunnel}, so the VPN cannot start. Resign both with the same App Group.",
+  "@iosGroupMismatch": {
+    "placeholders": {
+      "app": {},
+      "tunnel": {}
+    }
+  },
   "mitmIosInstallTip": "Safari opens to download the certificate's profile. Tap Allow there, then go to Settings › Profile Downloaded and tap Install. Then turn on full trust for it in Settings › General › About › Certificate Trust Settings.",
   "mitmCertificateIosTip": "After installing, full trust has to be turned on: Settings › Profile Downloaded › Install, then the switch in Settings › General › About › Certificate Trust Settings. The status is checked again when you come back to FlClashHX.",
   "mitmRemoveIosProfileTip": "iOS doesn't let apps remove profiles. In Settings › General › VPN & Device Management, choose {name} and tap Remove Profile.",

@@ -1599,6 +1599,7 @@
   "iosTunnelRestartTip": "隧道设置已改变，重新连接 VPN 后生效。",
   "iosResignWarning": "没有从签名里读到 App Group，正在使用推算的名称 {group}。重签可能有问题：请确认证书带 App Group 和 Network Extension 权限。",
   "iosStrictTierNote": "这个版本的扩展内存上限约 50 MiB：超过 1 MiB 的响应会原样放行，不做改写，部分广告可能漏出来。",
+  "iosGroupMismatch": "主 App 签进了 App Group {app}，VPN 扩展却签进了 {tunnel}，VPN 无法启动。请把两者重签成同一个 App Group。",
   "mitmIosInstallTip": "将打开 Safari 下载证书描述文件。在 Safari 里点“允许”，然后打开 设置 › 已下载描述文件，点“安装”；再到 设置 › 通用 › 关于本机 › 证书信任设置，为它打开完全信任。",
   "mitmCertificateIosTip": "安装后还要打开完全信任：设置 › 已下载描述文件 › 安装；再到 设置 › 通用 › 关于本机 › 证书信任设置 打开开关。回到 FlClashHX 后状态会重新检查。",
   "mitmRemoveIosProfileTip": "iOS 不允许应用移除描述文件。请在 设置 › 通用 › VPN与设备管理 中选中 {name}，点“移除描述文件”。",

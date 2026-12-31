@@ -5,18 +5,32 @@ import NetworkExtension
 /// started and stopped on request, its status pushed to Dart as it changes.
 final class TunnelPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
   /// The packet tunnel this install carries: a resigning tool renames it with the app.
-  static let providerBundle: String = {
+  static let tunnelExtension: Bundle? = {
     let plugIns = Bundle.main.builtInPlugInsURL
-    let found = (try? FileManager.default.contentsOfDirectory(
+    return (try? FileManager.default.contentsOfDirectory(
       at: plugIns ?? URL(fileURLWithPath: "/"), includingPropertiesForKeys: nil))?
       .filter { $0.pathExtension == "appex" }
       .compactMap(Bundle.init(url:))
       .first {
         ($0.object(forInfoDictionaryKey: "NSExtension") as? [String: Any])?[
           "NSExtensionPointIdentifier"] as? String == "com.apple.networkextension.packet-tunnel"
-      }?.bundleIdentifier
-    return found ?? "\(Bundle.main.bundleIdentifier ?? "").tunnel"
+      }
   }()
+
+  static let providerBundle =
+    tunnelExtension?.bundleIdentifier ?? "\(Bundle.main.bundleIdentifier ?? "").tunnel"
+
+  /// The group the tunnel picks from its own signature, by the app's rules.
+  static var tunnelGroup: String? {
+    guard let binary = tunnelExtension?.executableURL,
+      let data = try? Data(contentsOf: binary, options: .alwaysMapped),
+      let groups = AppIdentity.signedGroups(in: data)
+    else { return nil }
+    return AppIdentity.resolve(
+      groups: groups, keychainGroups: nil, bundleID: providerBundle,
+      opens: { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil }
+    ).appGroup
+  }
 
   private var sink: FlutterEventSink?
   private var observers: [NSObjectProtocol] = []

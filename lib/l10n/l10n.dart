@@ -9705,6 +9705,12 @@ abstract class AppLocalizations {
   /// **'This build\'s extension runs within about 50 MiB: responses over 1 MiB pass through unchanged, so some ads may get through.'**
   String get iosStrictTierNote;
 
+  /// No description provided for @iosGroupMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The app is signed into the app group {app}, but its VPN extension into {tunnel}, so the VPN cannot start. Resign both with the same App Group.'**
+  String iosGroupMismatch(Object app, Object tunnel);
+
   /// No description provided for @mitmIosInstallTip.
   ///
   /// In en, this message translates to:

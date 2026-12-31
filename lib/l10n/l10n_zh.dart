@@ -5256,6 +5256,11 @@ class AppLocalizationsZh extends AppLocalizations {
       '这个版本的扩展内存上限约 50 MiB：超过 1 MiB 的响应会原样放行，不做改写，部分广告可能漏出来。';
 
   @override
+  String iosGroupMismatch(Object app, Object tunnel) {
+    return '主 App 签进了 App Group $app，VPN 扩展却签进了 $tunnel，VPN 无法启动。请把两者重签成同一个 App Group。';
+  }
+
+  @override
   String get mitmIosInstallTip =>
       '将打开 Safari 下载证书描述文件。在 Safari 里点“允许”，然后打开 设置 › 已下载描述文件，点“安装”；再到 设置 › 通用 › 关于本机 › 证书信任设置，为它打开完全信任。';
 

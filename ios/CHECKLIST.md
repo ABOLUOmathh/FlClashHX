@@ -234,7 +234,8 @@
 ## 第 2 项：模拟重签
 
 - 用巨魔安装 `FlClashHX-ios-resign-sim.ipa`，和巨魔版并存，桌面多一个 “FlClashHX Sim”。
-- Sim 的 `ios_start.log` 里有 `app identity group=group.io.github.example.resigned derived=false tunnel=io.github.example.resigned.tunnel tunnelGroup=...`；第一次连上之后再打开 App，`tunnelGroup` 也是 `group.io.github.example.resigned`。App 顶部没有“没有从签名里读到 App Group”的横幅。
+- Sim 的 `ios_start.log` 里有 `app identity group=group.io.github.example.resigned derived=false tunnel=io.github.example.resigned.tunnel tunnelGroup=group.io.github.example.resigned`（`tunnelGroup` 是 App 从扩展的签名里读到的）；Sim 的 `tunnel.log` 里有 `app identity group=group.io.github.example.resigned keychain=RESIGNED01.io.github.example.resigned derived=false`。App 顶部没有 App Group 相关的横幅。
+- 巨魔版升级到这个包后，首页照常能看到策略组（App 和扩展的令牌改为以 App Group 里的文件为准，第一次会从钥匙串里取原来的令牌写进文件）。
 - 系统设置的 VPN 列表多一条 Sim 的配置，巨魔版的配置还在，两边都能各自连上。
 - 在 Sim 里导入一个订阅，连上后能代理；首页能看到策略组和延迟（说明 App 和扩展之间的令牌正常）。
 - 两个 App 的订阅、日志互不影响：巨魔版里看不到 Sim 导入的订阅，反过来也一样。

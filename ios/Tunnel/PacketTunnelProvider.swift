@@ -105,7 +105,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     guard concord_start(&options) == 0 else { throw TunnelFailure("core_start", "concord_start failed") }
     let budget = options.memory_limit == 0 ? "default" : "\(options.memory_limit >> 20)"
     TunnelLog.write("mitm on budgetMiB=\(budget)")
-    writeIdentity()
+    TunnelLog.write("app identity \(AppIdentity.current)")
     memory.start { level in concord_memory_pressure(level) }
     ScriptNotifications.watch()
 
@@ -165,17 +165,6 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     let status = concord_listen(socket, token)
     guard status == 0 else { throw TunnelFailure("listen", "concord_listen returned \(status)") }
     TunnelLog.write("listening for the app")
-  }
-
-  /// The app compares the group the tunnel was signed with against its own.
-  private func writeIdentity() {
-    let identity = AppIdentity.current
-    TunnelLog.write("app identity \(identity)")
-    guard let file = home?.appendingPathComponent("ios/identity.json") else { return }
-    try? FileManager.default.createDirectory(
-      at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-    let record: [String: Any] = ["app_group": identity.appGroup, "derived": identity.derived]
-    try? JSONSerialization.data(withJSONObject: record).write(to: file, options: .atomic)
   }
 
   private func writeRunning(_ snapshot: TunnelSnapshot) throws {

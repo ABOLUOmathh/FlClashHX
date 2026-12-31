@@ -5566,6 +5566,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'This build\'s extension runs within about 50 MiB: responses over 1 MiB pass through unchanged, so some ads may get through.';
 
   @override
+  String iosGroupMismatch(Object app, Object tunnel) {
+    return 'The app is signed into the app group $app, but its VPN extension into $tunnel, so the VPN cannot start. Resign both with the same App Group.';
+  }
+
+  @override
   String get mitmIosInstallTip =>
       'Safari opens to download the certificate\'s profile. Tap Allow there, then go to Settings › Profile Downloaded and tap Install. Then turn on full trust for it in Settings › General › About › Certificate Trust Settings.';
 

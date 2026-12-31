@@ -5621,6 +5621,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'La extensión de esta versión funciona con unos 50 MiB: las respuestas de más de 1 MiB pasan sin cambios, así que puede colarse algún anuncio.';
 
   @override
+  String iosGroupMismatch(Object app, Object tunnel) {
+    return 'La app está firmada con el App Group $app, pero su extensión VPN con $tunnel, así que la VPN no puede iniciarse. Vuelve a firmar ambas con el mismo App Group.';
+  }
+
+  @override
   String get mitmIosInstallTip =>
       'Safari se abrirá para descargar el perfil del certificado. Toca Permitir y luego ve a Ajustes › Perfil descargado y toca Instalar. Después activa la confianza total en Ajustes › General › Información › Ajustes de confianza de certificados.';
 

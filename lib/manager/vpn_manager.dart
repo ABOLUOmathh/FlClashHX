@@ -85,10 +85,10 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
   }
 
   Future<void> _warnIfResignLostTheGroup() async {
-    final group = await checkIosIdentity(noteIosStart);
-    if (group != null && mounted) {
+    final identity = await checkIosIdentity(noteIosStart);
+    if (identity != null && mounted) {
       dialogs.showBanner(
-        currentAppLocalizations.iosResignWarning(group),
+        iosResignText(currentAppLocalizations, identity),
         level: BannerLevel.warning,
       );
     }
