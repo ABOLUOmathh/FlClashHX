@@ -141,48 +141,13 @@ jobs:
           chmod +x "$RUNNER_TEMP/bin/ldid"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - name: Check, fakesign and package the IPA
+      - name: Check, fakesign and package the IPAs
         run: |
           app=build/ios/iphoneos/Runner.app
-          exe="$app/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
-          id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
-          test "$id" = io.github.aboluomathh.flclashhx
-          # Dart looks these up in the app with DynamicLibrary.process().
-          for symbol in concord_init_dart_api concord_open concord_send concord_close concord_start; do
-            nm -gU "$exe" | grep -q " _${symbol}$" || { echo "::error::$exe does not export _$symbol"; exit 1; }
-          done
-          embedded=$(grep -a -c 'BEGIN CERTIFICATE' "$exe" || true)
-          echo "$embedded certificates in $exe"
-          test "$embedded" -ge 100
-          appex="$app/PlugIns/Tunnel.appex"
-          tunnel="$appex/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$appex/Info.plist")"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$appex/Info.plist")" = com.apple.networkextension.packet-tunnel
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$appex/Info.plist")" = "$id.tunnel"
-          for symbol in concord_start concord_listen concord_adopt_fd concord_open_callback; do
-            nm -gU "$tunnel" | grep -q " _${symbol}$" || { echo "::error::$tunnel does not export _$symbol"; exit 1; }
-          done
-          ldid -Sios/Tunnel/Tunnel.entitlements "$tunnel"
-          ldid -e "$tunnel" > "$RUNNER_TEMP/tunnel-ent.plist"
-          case "$(/usr/libexec/PlistBuddy -c 'Print :application-identifier' "$RUNNER_TEMP/tunnel-ent.plist")" in
-            *.tunnel) ;;
-            *) echo "::error::the tunnel's application-identifier does not end in .tunnel"; exit 1 ;;
-          esac
-          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.networking.networkextension:0' "$RUNNER_TEMP/tunnel-ent.plist")" = packet-tunnel-provider
-          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.private.memorystatus' "$RUNNER_TEMP/tunnel-ent.plist")" = true
-          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$RUNNER_TEMP/tunnel-ent.plist")" = "group.$id"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :keychain-access-groups:0' "$RUNNER_TEMP/tunnel-ent.plist")" = "FLCLASHHX0.$id"
-          for framework in "$app"/Frameworks/*.framework; do
-            ldid -S "$framework/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$framework/Info.plist")"
-          done
-          ldid -Sios/Runner/Runner.entitlements "$exe"
-          ldid -e "$exe" > "$RUNNER_TEMP/ent.plist"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :application-identifier' "$RUNNER_TEMP/ent.plist")" = "FLCLASHHX0.$id"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.team-identifier' "$RUNNER_TEMP/ent.plist")" = FLCLASHHX0
-          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.networking.networkextension:0' "$RUNNER_TEMP/ent.plist")" = packet-tunnel-provider
-          mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$app" "$RUNNER_TEMP/ipa/Payload/"
-          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/FlClashHX-ios-trollstore.ipa" Payload)
-          ls -lh "$GITHUB_WORKSPACE/FlClashHX-ios-trollstore.ipa"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = io.github.aboluomathh.flclashhx
+          bash tool/ios/package_ipa.sh "$app" trollstore "$GITHUB_WORKSPACE/FlClashHX-ios-trollstore.ipa"
+          bash tool/ios/package_ipa.sh "$app" standard "$GITHUB_WORKSPACE/FlClashHX-ios.ipa"
+          bash tool/ios/package_ipa.sh "$app" resign-sim "$GITHUB_WORKSPACE/FlClashHX-ios-resign-sim.ipa"
 
       - name: Upload the build log
         if: failure()
@@ -199,4 +164,16 @@ jobs:
         with:
           name: FlClashHX-ios-trollstore-${{ matrix.runner }}
           path: FlClashHX-ios-trollstore.ipa
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlClashHX-ios-standard-${{ matrix.runner }}
+          path: FlClashHX-ios.ipa
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FlClashHX-ios-resign-sim-${{ matrix.runner }}
+          path: FlClashHX-ios-resign-sim.ipa
           retention-days: 7
