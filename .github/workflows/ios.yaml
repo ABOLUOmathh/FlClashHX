@@ -42,6 +42,11 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_26.3.app 2>/dev/null || sudo xcode-select -s /Applications/Xcode_26.2.app 2>/dev/null || true
           xcodebuild -version
 
+      - name: Check the app identity rules
+        run: |
+          xcrun swiftc -o "$RUNNER_TEMP/app_identity_check" ios/Shared/AppIdentity.swift tool/ios/app_identity_check/main.swift
+          "$RUNNER_TEMP/app_identity_check"
+
       - name: Setup Rust toolchains
         run: |
           channel() { sed -n 's/^channel = "\(.*\)"$/\1/p' "$1/rust-toolchain.toml"; }
