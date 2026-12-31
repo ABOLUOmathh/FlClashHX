@@ -5615,6 +5615,15 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les réglages du tunnel ont changé. Reconnectez le VPN pour les appliquer.';
 
   @override
+  String iosResignWarning(Object group) {
+    return 'La signature ne nomme aucun App Group : le nom déduit $group est utilisé. La re-signature a peut-être échoué : vérifiez que le certificat porte les droits App Group et Network Extension.';
+  }
+
+  @override
+  String get iosStrictTierNote =>
+      'L\'extension de cette version fonctionne avec environ 50 Mio : les réponses de plus de 1 Mio passent sans modification, certaines publicités peuvent donc s\'afficher.';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari s’ouvre pour télécharger le profil du certificat. Touchez Autoriser, puis allez dans Réglages › Profil téléchargé et touchez Installer. Activez ensuite la confiance totale dans Réglages › Général › Informations › Réglages des certificats.';
 

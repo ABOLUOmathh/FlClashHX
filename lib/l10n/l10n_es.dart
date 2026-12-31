@@ -5612,6 +5612,15 @@ class AppLocalizationsEs extends AppLocalizations {
       'Los ajustes del túnel cambiaron. Vuelve a conectar la VPN para aplicarlos.';
 
   @override
+  String iosResignWarning(Object group) {
+    return 'La firma no indica ningún App Group, así que se usa el nombre deducido $group. Puede que la refirma haya fallado: comprueba que el certificado incluye los permisos App Group y Network Extension.';
+  }
+
+  @override
+  String get iosStrictTierNote =>
+      'La extensión de esta versión funciona con unos 50 MiB: las respuestas de más de 1 MiB pasan sin cambios, así que puede colarse algún anuncio.';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari se abrirá para descargar el perfil del certificado. Toca Permitir y luego ve a Ajustes › Perfil descargado y toca Instalar. Después activa la confianza total en Ajustes › General › Información › Ajustes de confianza de certificados.';
 

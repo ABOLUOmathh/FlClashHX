@@ -9693,6 +9693,18 @@ abstract class AppLocalizations {
   /// **'The tunnel settings changed. Reconnect the VPN for them to take effect.'**
   String get iosTunnelRestartTip;
 
+  /// No description provided for @iosResignWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'The signature names no app group, so the guessed name {group} is in use. The resign may have gone wrong: check that the certificate carries the App Group and Network Extension entitlements.'**
+  String iosResignWarning(Object group);
+
+  /// No description provided for @iosStrictTierNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This build\'s extension runs within about 50 MiB: responses over 1 MiB pass through unchanged, so some ads may get through.'**
+  String get iosStrictTierNote;
+
   /// No description provided for @mitmIosInstallTip.
   ///
   /// In en, this message translates to:

@@ -5306,6 +5306,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get iosTunnelRestartTip => 'トンネルの設定が変わりました。VPN を接続し直すと反映されます。';
 
   @override
+  String iosResignWarning(Object group) {
+    return '署名から App Group を読み取れなかったため、推定した名前 $group を使っています。再署名に問題がある可能性があります。証明書に App Group と Network Extension の権限があるか確認してください。';
+  }
+
+  @override
+  String get iosStrictTierNote =>
+      'このビルドの拡張機能のメモリ上限は約 50 MiB です。1 MiB を超えるレスポンスは書き換えずにそのまま通すため、一部の広告が表示されることがあります。';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari が開き、証明書のプロファイルをダウンロードします。「許可」をタップし、設定 › プロファイルがダウンロードされました で「インストール」をタップします。その後、設定 › 一般 › 情報 › 証明書信頼設定 で完全な信頼をオンにしてください。';
 

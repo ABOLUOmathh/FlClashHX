@@ -5557,6 +5557,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'The tunnel settings changed. Reconnect the VPN for them to take effect.';
 
   @override
+  String iosResignWarning(Object group) {
+    return 'The signature names no app group, so the guessed name $group is in use. The resign may have gone wrong: check that the certificate carries the App Group and Network Extension entitlements.';
+  }
+
+  @override
+  String get iosStrictTierNote =>
+      'This build\'s extension runs within about 50 MiB: responses over 1 MiB pass through unchanged, so some ads may get through.';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari opens to download the certificate\'s profile. Tap Allow there, then go to Settings › Profile Downloaded and tap Install. Then turn on full trust for it in Settings › General › About › Certificate Trust Settings.';
 

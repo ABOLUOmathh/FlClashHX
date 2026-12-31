@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/ios_identity.dart';
+import 'package:fl_clash/common/step_log.dart';
 import 'package:fl_clash/common/ios_system.dart';
 import 'package:fl_clash/common/script_notification_ask.dart';
 import 'package:fl_clash/core/ios/ios_core_instance.dart';
@@ -78,6 +80,17 @@ class _VpnContainerState extends ConsumerState<VpnManager> {
         fireImmediately: true,
       );
       iosSystem?.watchScriptLinks((url) => unawaited(dialogs.openUrl(url)));
+      unawaited(_warnIfResignLostTheGroup());
+    }
+  }
+
+  Future<void> _warnIfResignLostTheGroup() async {
+    final group = await checkIosIdentity(noteIosStart);
+    if (group != null && mounted) {
+      dialogs.showBanner(
+        currentAppLocalizations.iosResignWarning(group),
+        level: BannerLevel.warning,
+      );
     }
   }
 

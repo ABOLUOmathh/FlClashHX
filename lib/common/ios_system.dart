@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 
 import 'constant.dart';
+import 'ios_identity.dart';
 import 'network.dart';
 import 'system.dart';
 
@@ -20,6 +21,13 @@ final class IosSystem {
   /// Null when the app was signed without its app group.
   Future<String?> appGroupPath() =>
       _channel.invokeMethod<String>('appGroupPath');
+
+  Future<IosIdentity?> appIdentity() async {
+    final map = await _channel.invokeMethod<Map<Object?, Object?>>(
+      'appIdentity',
+    );
+    return map == null ? null : IosIdentity.fromMap(map);
+  }
 
   /// The commit CI stamped into the build; null in a local build.
   Future<String?> commit() => _channel.invokeMethod<String>('commit');

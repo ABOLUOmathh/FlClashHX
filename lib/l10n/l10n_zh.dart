@@ -5247,6 +5247,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get iosTunnelRestartTip => '隧道设置已改变，重新连接 VPN 后生效。';
 
   @override
+  String iosResignWarning(Object group) {
+    return '没有从签名里读到 App Group，正在使用推算的名称 $group。重签可能有问题：请确认证书带 App Group 和 Network Extension 权限。';
+  }
+
+  @override
+  String get iosStrictTierNote =>
+      '这个版本的扩展内存上限约 50 MiB：超过 1 MiB 的响应会原样放行，不做改写，部分广告可能漏出来。';
+
+  @override
   String get mitmIosInstallTip =>
       '将打开 Safari 下载证书描述文件。在 Safari 里点“允许”，然后打开 设置 › 已下载描述文件，点“安装”；再到 设置 › 通用 › 关于本机 › 证书信任设置，为它打开完全信任。';
 

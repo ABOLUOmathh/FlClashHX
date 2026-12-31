@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/common/ios_identity.dart';
 import 'package:fl_clash/features/form/form.dart';
 import 'package:fl_clash/l10n/l10n.dart';
 import 'package:fl_clash/models/models.dart';
@@ -80,16 +81,25 @@ class MitmOptionsView extends StatelessWidget {
   }
 }
 
-class MitmSection extends StatelessWidget {
+final _iosStrictTierProvider = FutureProvider.autoDispose<bool?>(
+  (ref) async => system.isIOS ? iosStrictTier(await iosRecord('memory')) : null,
+);
+
+class MitmSection extends ConsumerWidget {
   const MitmSection({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final appLocalizations = context.appLocalizations;
     final isAndroid = system.isAndroid;
+    final strict = ref.watch(_iosStrictTierProvider).value ?? false;
     return generateSection(
       title: appLocalizations.mitm,
-      footer: isAndroid ? appLocalizations.mitmAndroidRootDesc : null,
+      footer: isAndroid
+          ? appLocalizations.mitmAndroidRootDesc
+          : strict
+          ? appLocalizations.iosStrictTierNote
+          : null,
       items: [
         const MitmEnableItem(),
         MitmCertificateItem(isAndroid: isAndroid, isIOS: system.isIOS),

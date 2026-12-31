@@ -1597,6 +1597,8 @@
   "iosTunnelStopFailed": "Le VPN ne s'est pas arrêté : {reason}",
   "iosTunnelSaveFailed": "La configuration VPN n'a pas été enregistrée : {reason}",
   "iosTunnelRestartTip": "Les réglages du tunnel ont changé. Reconnectez le VPN pour les appliquer.",
+  "iosResignWarning": "La signature ne nomme aucun App Group : le nom déduit {group} est utilisé. La re-signature a peut-être échoué : vérifiez que le certificat porte les droits App Group et Network Extension.",
+  "iosStrictTierNote": "L'extension de cette version fonctionne avec environ 50 Mio : les réponses de plus de 1 Mio passent sans modification, certaines publicités peuvent donc s'afficher.",
   "mitmIosInstallTip": "Safari s’ouvre pour télécharger le profil du certificat. Touchez Autoriser, puis allez dans Réglages › Profil téléchargé et touchez Installer. Activez ensuite la confiance totale dans Réglages › Général › Informations › Réglages des certificats.",
   "mitmCertificateIosTip": "Après l’installation, il faut activer la confiance totale : Réglages › Profil téléchargé › Installer, puis l’interrupteur dans Réglages › Général › Informations › Réglages des certificats. L’état est revérifié au retour dans FlClashHX.",
   "mitmRemoveIosProfileTip": "iOS ne permet pas aux apps de supprimer des profils. Dans Réglages › Général › VPN et gestion de l’appareil, choisissez {name} et touchez Supprimer le profil.",

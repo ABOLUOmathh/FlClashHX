@@ -1,0 +1,57 @@
+import 'package:fl_clash/common/ios_identity.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _signed = IosIdentity(
+  appGroup: 'group.a.b',
+  derived: false,
+  tunnelBundle: 'a.b.tunnel',
+);
+
+void main() {
+  test('a derived group warns', () {
+    expect(
+      iosResignWarning(
+        const IosIdentity(
+          appGroup: 'group.a.b',
+          derived: true,
+          tunnelBundle: 'a.b.tunnel',
+        ),
+      ),
+      isTrue,
+    );
+  });
+
+  test('a signed group the tunnel shares does not warn', () {
+    expect(iosResignWarning(_signed, tunnelGroup: 'group.a.b'), isFalse);
+    expect(iosResignWarning(_signed), isFalse);
+  });
+
+  test('a tunnel in another group warns', () {
+    expect(iosResignWarning(_signed, tunnelGroup: 'group.other'), isTrue);
+  });
+
+  test('no memory record yet decides nothing', () {
+    expect(iosStrictTier(null), isNull);
+    expect(iosStrictTier(const {}), isNull);
+  });
+
+  test('a limit the system kept is the strict tier', () {
+    expect(iosStrictTier(const {'limit_mib': 50}), isTrue);
+  });
+
+  test('a raised limit is not', () {
+    expect(iosStrictTier(const {'limit_mib': 200}), isFalse);
+  });
+
+  test('identity reads from the channel map', () {
+    final identity = IosIdentity.fromMap(const {
+      'appGroup': 'group.a.b',
+      'derived': true,
+      'tunnelBundle': 'a.b.tunnel',
+    });
+    expect(
+      [identity.appGroup, identity.derived, identity.tunnelBundle],
+      ['group.a.b', true, 'a.b.tunnel'],
+    );
+  });
+}

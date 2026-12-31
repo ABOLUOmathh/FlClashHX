@@ -5394,6 +5394,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get iosTunnelRestartTip => '터널 설정이 바뀌었습니다. VPN을 다시 연결하면 적용됩니다.';
 
   @override
+  String iosResignWarning(Object group) {
+    return '서명에서 App Group을 읽지 못해 추정한 이름 $group을(를) 사용하고 있습니다. 재서명에 문제가 있을 수 있습니다. 인증서에 App Group과 Network Extension 권한이 있는지 확인하세요.';
+  }
+
+  @override
+  String get iosStrictTierNote =>
+      '이 빌드의 확장 프로그램 메모리 한도는 약 50 MiB입니다. 1 MiB를 넘는 응답은 수정하지 않고 그대로 통과시키므로 일부 광고가 보일 수 있습니다.';
+
+  @override
   String get mitmIosInstallTip =>
       'Safari가 열려 인증서 프로파일을 다운로드합니다. \'허용\'을 탭한 다음 설정 › 프로파일이 다운로드됨에서 \'설치\'를 탭하세요. 그런 다음 설정 › 일반 › 정보 › 인증서 신뢰 설정에서 전체 신뢰를 켜세요.';
 
