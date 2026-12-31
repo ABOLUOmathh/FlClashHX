@@ -25,6 +25,7 @@ targets:
       - path: ScriptNotifications.swift
       - path: ../Shared/SharedAccess.swift
       - path: ../Shared/AppIdentity.swift
+      - path: ../Shared/SharedToken.swift
     settings:
       base:
         PRODUCT_NAME: Tunnel

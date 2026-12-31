@@ -19,6 +19,7 @@
 		F1C1A5000000000000000002 /* IosHostPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000001 /* IosHostPlugin.swift */; };
 		F1C1A5000000000000000009 /* SharedAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000008 /* SharedAccess.swift */; };
 		F1C1A5000000000000000021 /* AppIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000020 /* AppIdentity.swift */; };
+		F1C1A5000000000000000023 /* SharedToken.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000022 /* SharedToken.swift */; };
 		F1C1A500000000000000000B /* TunnelPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1C1A500000000000000000A /* TunnelPlugin.swift */; };
 		F1C1A5000000000000000007 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = F1C1A5000000000000000004 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
@@ -67,6 +68,7 @@
 		F1C1A5000000000000000001 /* IosHostPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IosHostPlugin.swift; sourceTree = "<group>"; };
 		F1C1A5000000000000000008 /* SharedAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SharedAccess.swift; path = Shared/SharedAccess.swift; sourceTree = SOURCE_ROOT; };
 		F1C1A5000000000000000020 /* AppIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppIdentity.swift; path = Shared/AppIdentity.swift; sourceTree = SOURCE_ROOT; };
+		F1C1A5000000000000000022 /* SharedToken.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SharedToken.swift; path = Shared/SharedToken.swift; sourceTree = SOURCE_ROOT; };
 		F1C1A500000000000000000A /* TunnelPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelPlugin.swift; sourceTree = "<group>"; };
 		F1C1A5000000000000000003 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		F1C1A5000000000000000005 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -138,6 +140,7 @@
 				F1C1A5000000000000000001 /* IosHostPlugin.swift */,
 				F1C1A5000000000000000008 /* SharedAccess.swift */,
 				F1C1A5000000000000000020 /* AppIdentity.swift */,
+				F1C1A5000000000000000022 /* SharedToken.swift */,
 				F1C1A500000000000000000A /* TunnelPlugin.swift */,
 				F1C1A5000000000000000003 /* Runner.entitlements */,
 				F1C1A5000000000000000004 /* InfoPlist.strings */,
@@ -307,6 +310,7 @@
 				F1C1A5000000000000000002 /* IosHostPlugin.swift in Sources */,
 				F1C1A5000000000000000009 /* SharedAccess.swift in Sources */,
 				F1C1A5000000000000000021 /* AppIdentity.swift in Sources */,
+				F1C1A5000000000000000023 /* SharedToken.swift in Sources */,
 				F1C1A500000000000000000B /* TunnelPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

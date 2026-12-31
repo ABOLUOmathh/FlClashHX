@@ -28,23 +28,13 @@ enum SharedAccess {
     return path
   }
 
-  /// The keychain's token, made on first use; a file in the app group when the
-  /// keychain refuses or the signature names no keychain group.
   static func token() throws -> String {
-    guard let keychainGroup = AppIdentity.current.keychainGroup else {
-      return try fileToken(after: errSecMissingEntitlement)
-    }
-    switch keychainToken(keychainGroup) {
-    case .found(let token):
-      return token
-    case .refused(let status):
-      return try fileToken(after: status)
-    }
-  }
-
-  private enum Stored {
-    case found(String)
-    case refused(OSStatus)
+    guard let container else { throw Failure.noAppGroup }
+    let path = container.appendingPathComponent(fileName).path
+    let keychainGroup = AppIdentity.current.keychainGroup
+    let choice = SharedToken.pick(
+      file: readFile(path), keychain: { keychainGroup.flatMap(keychainToken) }, fresh: generate)
+    return try choice.writeFile ? writeFile(path, choice.token) : choice.token
   }
 
   private static func query(_ keychainGroup: String) -> [String: Any] {
@@ -56,45 +46,30 @@ enum SharedAccess {
     ]
   }
 
-  private static func keychainToken(_ keychainGroup: String) -> Stored {
+  private static func keychainToken(_ keychainGroup: String) -> String? {
     var read = query(keychainGroup)
     read[kSecReturnData as String] = true
     var item: CFTypeRef?
-    let status = SecItemCopyMatching(read as CFDictionary, &item)
-    if status == errSecSuccess, let data = item as? Data,
-      let token = String(data: data, encoding: .utf8), valid(token)
-    {
-      return .found(token)
-    }
-    guard status == errSecItemNotFound else { return .refused(status) }
-    let fresh = generate()
-    var add = query(keychainGroup)
-    add[kSecValueData as String] = Data(fresh.utf8)
-    add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-    let added = SecItemAdd(add as CFDictionary, nil)
-    if added == errSecSuccess { return .found(fresh) }
-    // The other side wrote one first.
-    if added == errSecDuplicateItem { return keychainToken(keychainGroup) }
-    return .refused(added)
+    guard SecItemCopyMatching(read as CFDictionary, &item) == errSecSuccess,
+      let data = item as? Data, let token = String(data: data, encoding: .utf8), valid(token)
+    else { return nil }
+    return token
   }
 
-  private static func fileToken(after status: OSStatus) throws -> String {
-    guard let container else { throw Failure.noAppGroup }
-    let path = container.appendingPathComponent(fileName).path
-    if let token = readFile(path) { return token }
-    let fresh = generate()
+  /// Whichever side writes first wins; the other reads what it wrote.
+  private static func writeFile(_ path: String, _ token: String) throws -> String {
     let fd = open(path, O_CREAT | O_EXCL | O_WRONLY, 0o600)
     if fd < 0 {
-      if errno == EEXIST, let token = readFile(path) { return token }
-      throw Failure.noToken("keychain \(status), file errno \(errno)")
+      if errno == EEXIST, let stored = readFile(path) { return stored }
+      throw Failure.noToken("file errno \(errno)")
     }
     defer { close(fd) }
-    let bytes = Array(fresh.utf8)
+    let bytes = Array(token.utf8)
     guard write(fd, bytes, bytes.count) == bytes.count else {
       unlink(path)
-      throw Failure.noToken("keychain \(status), short write")
+      throw Failure.noToken("short write")
     }
-    return fresh
+    return token
   }
 
   private static func readFile(_ path: String) -> String? {
