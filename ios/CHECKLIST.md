@@ -217,3 +217,29 @@
 
 - 同 1c：每一项的编号和是否符合预期；`tunnel.log`、`ios_start.log`、`memory.json`、`flutter_errors.log`。
 - 另外回传：通知的截图；`<App Group>/home/mitm/store.json` 的大小（不用传内容）。
+
+# iOS 3 真机验证清单（证书版和模拟重签）
+
+同一次 CI 运行出三个包：`FlClashHX-ios-trollstore.ipa`（巨魔版）、`FlClashHX-ios.ipa`（证书版，不带放宽内存上限的权限）、`FlClashHX-ios-resign-sim.ipa`（模拟重签，换了 Bundle ID、App Group 和团队号）。手上没有签名证书，所以证书版用巨魔安装来测严格档，重签用模拟包来测。
+
+## 第 1 项：严格档内存
+
+- 用巨魔把 `FlClashHX-ios.ipa` 覆盖安装到现有的巨魔版上（同一个 Bundle ID，数据保留）。
+- `tunnel.log` 里 `limit requested=... readBack=50`，接着是 `mitm on budgetMiB=default`，不再是 `budgetMiB=184`。
+- 打开 MITM 页，区块底部有“这个版本的扩展内存上限约 50 MiB”的提示。
+- 开着现有的模块，YouTube 连续播放 10 分钟、刷 Shorts；Safari 打开 `https://httpbin.org/get` 仍有 `"flclashhx": "rewritten"`；等到两次定时通知。
+- 记下 `memory.json` 的 `peak_mib` 和 `limit_mib`（应是 50）；确认隧道 pid 没变、系统没有 jetsam 记录。
+- 测完用巨魔版覆盖回来，`tunnel.log` 里回到 `budgetMiB=184`。
+
+## 第 2 项：模拟重签
+
+- 用巨魔安装 `FlClashHX-ios-resign-sim.ipa`，和巨魔版并存，桌面多一个 “FlClashHX Sim”。
+- Sim 的 `ios_start.log` 里有 `app identity group=group.io.github.example.resigned derived=false tunnel=io.github.example.resigned.tunnel tunnelGroup=...`；第一次连上之后再打开 App，`tunnelGroup` 也是 `group.io.github.example.resigned`。App 顶部没有“没有从签名里读到 App Group”的横幅。
+- 系统设置的 VPN 列表多一条 Sim 的配置，巨魔版的配置还在，两边都能各自连上。
+- 在 Sim 里导入一个订阅，连上后能代理；首页能看到策略组和延迟（说明 App 和扩展之间的令牌正常）。
+- 两个 App 的订阅、日志互不影响：巨魔版里看不到 Sim 导入的订阅，反过来也一样。
+
+## 回传
+
+- 每一项是否符合预期；两边的 `tunnel.log`、`ios_start.log`、`memory.json`。
+- 严格档如果被系统杀掉，或 `peak_mib` 离 50 不到 6，单独说明，后面按设计文档的方案把脚本改成默认关闭。
