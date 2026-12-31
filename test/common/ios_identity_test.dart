@@ -22,12 +22,32 @@ void main() {
   });
 
   test('a signed group the tunnel shares does not warn', () {
-    expect(iosResignWarning(_signed, tunnelGroup: 'group.a.b'), isFalse);
     expect(iosResignWarning(_signed), isFalse);
+    expect(
+      iosResignWarning(
+        IosIdentity.fromMap(const {
+          'appGroup': 'group.a.b',
+          'derived': false,
+          'tunnelBundle': 'a.b.tunnel',
+          'tunnelGroup': 'group.a.b',
+        }),
+      ),
+      isFalse,
+    );
   });
 
-  test('a tunnel in another group warns', () {
-    expect(iosResignWarning(_signed, tunnelGroup: 'group.other'), isTrue);
+  test('a tunnel signed into another group warns', () {
+    expect(
+      iosResignWarning(
+        IosIdentity.fromMap(const {
+          'appGroup': 'group.a.b',
+          'derived': false,
+          'tunnelBundle': 'a.b.tunnel',
+          'tunnelGroup': 'group.other',
+        }),
+      ),
+      isTrue,
+    );
   });
 
   test('no memory record yet decides nothing', () {

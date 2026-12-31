@@ -44,7 +44,7 @@ jobs:
 
       - name: Check the app identity rules
         run: |
-          xcrun swiftc -o "$RUNNER_TEMP/app_identity_check" ios/Shared/AppIdentity.swift tool/ios/app_identity_check/main.swift
+          xcrun swiftc -o "$RUNNER_TEMP/app_identity_check" ios/Shared/AppIdentity.swift ios/Shared/SharedToken.swift tool/ios/app_identity_check/main.swift
           "$RUNNER_TEMP/app_identity_check"
 
       - name: Setup Rust toolchains
